@@ -19,6 +19,9 @@ use super::{compact_port, proj_color, short_port};
 /// 行构建与概览带共用同一份过滤结果 —— 概览带的数字必须与列表一致。
 /// compose 层级**不参与过滤**（树是分组不是筛选器，见 ui_rows/compose_tree.rs）。
 pub fn filtered_containers(s: &AppState) -> Vec<&ContainerInfo> {
+    // 查询词只小写化一次（原来在 filter 闭包里每容器一次，N 个容器就多 N 次分配）。
+    // 不用 chars().flat_map(to_lowercase)：docs/arch/threading.md 实测否掉了该写法。
+    let q = s.container_query.to_lowercase();
     s.containers
         .iter()
         .filter(|c| {
@@ -29,10 +32,9 @@ pub fn filtered_containers(s: &AppState) -> Vec<&ContainerInfo> {
                 "stopped" if running => return false,
                 _ => {}
             }
-            if s.container_query.is_empty() {
+            if q.is_empty() {
                 return true;
             }
-            let q = s.container_query.to_lowercase();
             c.name.to_lowercase().contains(&q)
                 || c.short_id().contains(&q)
                 || c.image.to_lowercase().contains(&q)

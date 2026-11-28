@@ -92,7 +92,7 @@ fn bind_top_bar(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
                 st.image_query = q;
                 // 搜索框同时过滤容器与镜像，网络 / 卷不受影响
                 st.rows_dirty(ROWS_CONTAINERS | ROWS_IMAGES);
-                st.persist();
+                // 搜索词高频变更，不在每次按键时同步落盘；退出时 main 统一 persist
             }
             // 网络/卷无定时刷新，必须立即重建，否则过滤看不到效果
             if let Some(st) = crate::lock::acquire(&s, "callbacks") {

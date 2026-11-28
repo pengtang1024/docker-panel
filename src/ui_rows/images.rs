@@ -4,22 +4,43 @@ use std::cmp::Ordering;
 
 use slint::SharedString;
 
-use crate::detail_fmt::{dash, hit_any, rel_time};
+use crate::detail_fmt::{dash, hit_any_lower, rel_time};
 use crate::models::ImageInfo;
 use crate::slint_gen::ImageRow;
 use crate::ui_rows::sort;
 use crate::ui_state::AppState;
 
+/// 排序键：镜像引用 + 预计算的小写名称（Schwartzian transform）
+///
+/// 名称列比较器原来每次比较都对两侧 `to_lowercase()`，N 项约 O(N log N) 次比较
+/// → 2·N·log N 次字符串分配。预计算后每个镜像只小写化一次，排序结果完全一致。
+struct ImageSortKey<'a> {
+    img: &'a ImageInfo,
+    name_lower: String,
+}
+
 pub fn build_image_rows(s: &AppState) -> Vec<ImageRow> {
+    // 查询词在循环外只小写化一次，行内只小写化字段（见 hit_any_lower）
+    let q = s.image_query.to_lowercase();
+    let keyed: Vec<ImageSortKey<'_>> = s
+        .images
+        .iter()
+        .map(|img| ImageSortKey {
+            img,
+            name_lower: img.name.to_lowercase(),
+        })
+        .collect();
     sort::build(
-        &s.images,
+        &keyed,
         s.sort_images,
-        |img| {
+        |k| {
+            let img = k.img;
             let tags_join = img.tags.join(" ");
-            hit_any(&s.image_query, &[&img.name, img.short_id(), &tags_join])
+            hit_any_lower(&q, &[&img.name, img.short_id(), &tags_join])
         },
         cmp_images,
-        |img| {
+        |k| {
+            let img = k.img;
             // 列表 API 不返回层数，由后台 inspect 回填；未回填时占位
             let layers = match s.image_layers.get(&img.id) {
                 Some(n) if *n > 0 => n.to_string(),
@@ -47,11 +68,11 @@ pub fn build_image_rows(s: &AppState) -> Vec<ImageRow> {
 /// 镜像字段比较器（0=名称 1=大小 2=创建时间）
 ///
 /// ⚠️ 基线一律自然升序（小的在前），`desc` 只负责反向 —— 与容器台账同口径。
-fn cmp_images(a: &ImageInfo, b: &ImageInfo, field: u8) -> Ordering {
+fn cmp_images(a: &ImageSortKey<'_>, b: &ImageSortKey<'_>, field: u8) -> Ordering {
     match field {
-        1 => a.size.cmp(&b.size),
-        2 => a.created.cmp(&b.created),
-        _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+        1 => a.img.size.cmp(&b.img.size),
+        2 => a.img.created.cmp(&b.img.created),
+        _ => a.name_lower.cmp(&b.name_lower),
     }
 }
 
@@ -75,7 +96,14 @@ mod tests {
 
     /// 过滤 → 排序 → 映射 走与生产同一条流水线，只保留名称便于断言
     fn sorted_names(list: &[ImageInfo], sort: ResourceSort) -> Vec<String> {
-        self::sort::build(list, sort, |_| true, cmp_images, |i| i.name.clone())
+        let keyed: Vec<ImageSortKey<'_>> = list
+            .iter()
+            .map(|img| ImageSortKey {
+                img,
+                name_lower: img.name.to_lowercase(),
+            })
+            .collect();
+        self::sort::build(&keyed, sort, |_| true, cmp_images, |k| k.img.name.clone())
     }
 
     fn by_field(field: u8, desc: bool) -> ResourceSort {

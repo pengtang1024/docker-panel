@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 
 use slint::SharedString;
 
-use crate::detail_fmt::{dash, hit_any, network_counts};
+use crate::detail_fmt::{dash, hit_any_lower, network_counts};
 use crate::models::{NetworkInfo, VolumeInfo};
 use crate::slint_gen::{NetworkRow, VolumeRow};
 use crate::ui_rows::sort;
@@ -13,50 +13,87 @@ use crate::ui_state::AppState;
 /// 匿名卷展示名截断（prototype：前 12 字符 + …），tooltip 仍给全名
 const ANON_KEEP: usize = 12;
 
+/// 网络排序键：引用 + 预计算的小写名称（避免每次比较两侧都 to_lowercase）
+struct NetworkSortKey<'a> {
+    net: &'a NetworkInfo,
+    name_lower: String,
+}
+
+/// 卷排序键：引用 + 预计算的小写名称 + 缓存体积（比较器不再依赖 AppState）
+struct VolumeSortKey<'a> {
+    vol: &'a VolumeInfo,
+    name_lower: String,
+    size: Option<u64>,
+}
+
 pub fn build_network_rows(s: &AppState) -> Vec<NetworkRow> {
     // bollard 的 Network 结构不含连接容器数，由容器列表反推
     let counts = network_counts(s);
+    let q = s.container_query.to_lowercase();
+    let keyed: Vec<NetworkSortKey<'_>> = s
+        .networks
+        .iter()
+        .map(|net| NetworkSortKey {
+            net,
+            name_lower: net.name.to_lowercase(),
+        })
+        .collect();
     sort::build(
-        &s.networks,
+        &keyed,
         s.sort_networks,
-        |n| {
-            hit_any(
-                &s.container_query,
-                &[&n.name, &n.driver, &n.scope, &n.short_id],
-            )
+        |k| {
+            let n = k.net;
+            hit_any_lower(&q, &[&n.name, &n.driver, &n.scope, &n.short_id])
         },
         cmp_networks,
-        |n| NetworkRow {
-            id: SharedString::from(n.id.clone()),
-            short_id: SharedString::from(n.short_id.clone()),
-            name: SharedString::from(n.name.clone()),
-            driver: SharedString::from(n.driver.clone()),
-            scope: SharedString::from(n.scope.clone()),
-            subnet: SharedString::from(n.subnet.clone()),
-            containers: *counts.get(n.name.as_str()).unwrap_or(&0) as i32,
-            builtin: n.builtin,
+        |k| {
+            let n = k.net;
+            NetworkRow {
+                id: SharedString::from(n.id.clone()),
+                short_id: SharedString::from(n.short_id.clone()),
+                name: SharedString::from(n.name.clone()),
+                driver: SharedString::from(n.driver.clone()),
+                scope: SharedString::from(n.scope.clone()),
+                subnet: SharedString::from(n.subnet.clone()),
+                containers: *counts.get(n.name.as_str()).unwrap_or(&0) as i32,
+                builtin: n.builtin,
+            }
         },
     )
 }
 
 /// 网络字段比较器（0=名称 1=driver 2=子网）
-fn cmp_networks(a: &NetworkInfo, b: &NetworkInfo, field: u8) -> Ordering {
+fn cmp_networks(a: &NetworkSortKey<'_>, b: &NetworkSortKey<'_>, field: u8) -> Ordering {
     match field {
-        1 => a.driver.cmp(&b.driver),
-        2 => a.subnet.cmp(&b.subnet),
-        _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+        1 => a.net.driver.cmp(&b.net.driver),
+        2 => a.net.subnet.cmp(&b.net.subnet),
+        _ => a.name_lower.cmp(&b.name_lower),
     }
 }
 
 pub fn build_volume_rows(s: &AppState) -> Vec<VolumeRow> {
+    let q = s.container_query.to_lowercase();
+    let keyed: Vec<VolumeSortKey<'_>> = s
+        .volumes
+        .iter()
+        .map(|vol| VolumeSortKey {
+            size: s.volume_sizes.get(&vol.name).copied(),
+            name_lower: vol.name.to_lowercase(),
+            vol,
+        })
+        .collect();
     sort::build(
-        &s.volumes,
+        &keyed,
         s.sort_volumes,
-        |v| hit_any(&s.container_query, &[&v.name, &v.driver, &v.mountpoint]),
-        |a, b, field| cmp_volumes(s, a, b, field),
-        |v| {
-            let size = match s.volume_sizes.get(&v.name) {
-                Some(bytes) => crate::format::format_bytes(*bytes),
+        |k| {
+            let v = k.vol;
+            hit_any_lower(&q, &[&v.name, &v.driver, &v.mountpoint])
+        },
+        cmp_volumes,
+        |k| {
+            let v = k.vol;
+            let size = match k.size {
+                Some(bytes) => crate::format::format_bytes(bytes),
                 None => dash(),
             };
             VolumeRow {
@@ -74,17 +111,12 @@ pub fn build_volume_rows(s: &AppState) -> Vec<VolumeRow> {
 /// 卷字段比较器（0=名称 1=大小 2=挂载点）
 ///
 /// 大小取低频 `/system/df` 缓存；未采样的卷按 0 参与排序（沉到末尾）。
-fn cmp_volumes(s: &AppState, a: &VolumeInfo, b: &VolumeInfo, field: u8) -> Ordering {
+fn cmp_volumes(a: &VolumeSortKey<'_>, b: &VolumeSortKey<'_>, field: u8) -> Ordering {
     match field {
-        1 => volume_size(s, &a.name).cmp(&volume_size(s, &b.name)),
-        2 => a.mountpoint.cmp(&b.mountpoint),
-        _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+        1 => a.size.unwrap_or(0).cmp(&b.size.unwrap_or(0)),
+        2 => a.vol.mountpoint.cmp(&b.vol.mountpoint),
+        _ => a.name_lower.cmp(&b.name_lower),
     }
-}
-
-/// 卷体积（字节；未采样 = 0）
-fn volume_size(s: &AppState, name: &str) -> u64 {
-    s.volume_sizes.get(name).copied().unwrap_or(0)
 }
 
 fn display_name(name: &str, anonymous: bool) -> String {
@@ -124,7 +156,14 @@ mod tests {
     }
 
     fn net_names(list: &[NetworkInfo], sort: ResourceSort) -> Vec<String> {
-        sort::build(list, sort, |_| true, cmp_networks, |n| n.name.clone())
+        let keyed: Vec<NetworkSortKey<'_>> = list
+            .iter()
+            .map(|net| NetworkSortKey {
+                net,
+                name_lower: net.name.to_lowercase(),
+            })
+            .collect();
+        sort::build(&keyed, sort, |_| true, cmp_networks, |k| k.net.name.clone())
     }
 
     /// 网络列：名称忽略大小写，driver / 子网按字符串升序，desc 只负责反向
@@ -156,15 +195,17 @@ mod tests {
             volume("big", "/var/lib/docker/volumes/big", false),
             volume("small", "/var/lib/docker/volumes/small", false),
         ];
+        let keyed: Vec<VolumeSortKey<'_>> = list
+            .iter()
+            .map(|vol| VolumeSortKey {
+                size: s.volume_sizes.get(&vol.name).copied(),
+                name_lower: vol.name.to_lowercase(),
+                vol,
+            })
+            .collect();
         let by = |field: u8| ResourceSort { field, desc: false };
         let names = |sort: ResourceSort| {
-            sort::build(
-                &list,
-                sort,
-                |_| true,
-                |a, b, f| cmp_volumes(&s, a, b, f),
-                |v| v.name.clone(),
-            )
+            sort::build(&keyed, sort, |_| true, cmp_volumes, |k| k.vol.name.clone())
         };
 
         assert_eq!(names(by(1)), vec!["small", "mid", "big"]);

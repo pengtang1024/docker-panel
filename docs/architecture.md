@@ -34,7 +34,7 @@
 | bollard | **0.21** | Docker Engine API 纯 async 客户端；`LogOutput` 是 struct 不是 tuple——详见 [arch/docker-bollard.md](arch/docker-bollard.md) |
 | tokio | **1.x** | `rt-multi-thread` + `macros` + `time` + `sync` + `rt`（default-features=false）；必须多线程 runtime，不能 `current_thread`；spawn 前必须 `handle().clone()`——详见 AGENTS.md「tokio 1.x 版本关键用法」 |
 | futures / futures-util | **0.3** | `futures-util` 提供 `StreamExt`（`.next().await`），需显式引入 |
-| sha2 | **0.10** | 自动更新包 SHA-256 校验；HTTP 走系统 `curl`（不引入 TLS crate） |
+| sha2 | **0.11** | 自动更新包 SHA-256 校验；HTTP 走系统 `curl`（不引入 TLS crate） |
 | 渲染 | — | 纯软件渲染器（`renderer-software`），**无 Vulkan / GL / WGPU 依赖**，deb 包不依赖 `libgl1` |
 | 构建优化 | — | `opt-level="z"` + LTO + `codegen-units=1` + `panic="abort"` + strip（release profile） |
 
@@ -59,7 +59,7 @@ docker-panel/
 ├── rust-toolchain.toml       stable 通道 + rustfmt / clippy（本地统一；CI 另钉 1.99.1）
 ├── build.rs                  slint_build::compile_with_config + with_bundled_translations("translations")
 │
-├── src/                       Rust 层（所有 ≤ 300 行）
+├── src/                       Rust 层（绝大多数文件正文 ≤ 300 行；3 个历史文件待拆分，见 docs/evolution-assessment.md）
 │   ├── main.rs                组装入口：i18n → AppState → MainWindow → consumer/bootstrap 启动 → ui.run() → 优雅退出
 │   ├── slint_gen.rs           include_modules!() 集中入口
 │   ├── i18n.rs                locale 检测（zh*→zh_CN）+ Rust 侧 t()/trf()/trfp()（复数，对齐 @tr 的 `"sing" | "plural" % n`）+ slint_language()

@@ -64,14 +64,14 @@ cargo build --release --locked
 # 1. 从 develop 切出发布分支
 git flow release start 0.1.1
 
-# 2. 同步版本号 + 写版本更新日志（四处必须一致，缺一不可）
+# 2. 同步版本号 + 写版本更新日志（六处必须一致，缺一不可）
 #    a) Cargo.toml 的 version 字段
-#    b) packaging/debian/control 的 Version 字段
-#    c) CHANGELOG.md：把 [Unreleased] 段落改写成 ## [X.Y.Z] - YYYY-MM-DD，
-#       并在底部链接区补一行 [X.Y.Z]: .../releases/tag/X.Y.Z
-#    c) 最容易漏 —— 漏了就出现「有 tag、没更新日志」的断档版本。
-#    d) Cargo.lock 里 name = "docker-panel" 的 version（跑一次 cargo build 自动写）
-#       改完用 scripts/check-version.sh 核一遍四处是否一致。
+#    b) launcher/Cargo.toml 的 version 字段（启动器随同一个 deb 发布）
+#    c) Cargo.lock 里 name = "docker-panel" 与 name = "docker-panel-launcher" 两处 version（跑一次 cargo build 自动写）
+#    d) packaging/debian/control 的 Version 字段
+#    e) CHANGELOG.md：把 [Unreleased] 段落改写成 ## [X.Y.Z] - YYYY-MM-DD，
+#       并在底部链接区补一行 [X.Y.Z]: .../releases/tag/X.Y.Z（最容易漏 —— 漏了就出现「有 tag、没更新日志」的断档版本）
+#       改完用 scripts/check-version.sh 核一遍六处是否一致。
 
 # 3. 提交发版准备改动
 git commit -am "chore: 发版 0.1.1"
@@ -136,23 +136,25 @@ git tag -v X.Y.Z                         # 必须 Good signature，签名者 = �
   签名约定只约束**今后新建**的 tag。
 - `scripts/check-release-guards.sh` 发版收尾会核对本地签名配置与文档约定；配置缺失或文档未写清即报错。
 
-### 版本号同步的四个位置
+### 版本号同步的六个位置
 
-> 第四处是 `Cargo.lock`：它记录本包自身的 `version`，改 `Cargo.toml` 后必须再跑一次 `cargo build`（或 `cargo update -p docker-panel`）让它同步。**漏掉它在本地毫无症状，但 CI 用 `cargo build --release --locked`，会直接报 `cannot update the lock file … because --locked was passed`（0.7.16 就这么炸过一次）。** `scripts/check-version.sh` 已把这一项纳入核对。
+> 六处由 `scripts/check-version.sh` 逐一核对。其中 `Cargo.lock` 的两处（`docker-panel` / `docker-panel-launcher`）记录 workspace 两个包的 `version`，改完两份 `Cargo.toml` 后必须再跑一次 `cargo build`（或 `cargo update -p`）让它同步。**漏掉它在本地毫无症状，但 CI 用 `cargo build --release --locked`，会直接报 `cannot update the lock file … because --locked was passed`（0.7.16 就这么炸过一次）。**
 
 | 文件 | 字段 | 改法 |
 |------|------|------|
 | `Cargo.toml` | `version` | 改成 `X.Y.Z` |
+| `launcher/Cargo.toml` | `version` | 改成 `X.Y.Z`（启动器随同一个 deb 发布，版本必须与主包一致） |
+| `Cargo.lock` | `name = "docker-panel"` 的 `version` | 改完 `Cargo.toml` 后跑一次 `cargo build` 自动写；**不要手改** |
+| `Cargo.lock` | `name = "docker-panel-launcher"` 的 `version` | 同上，随 `launcher/Cargo.toml` 自动写；**不要手改** |
 | `packaging/debian/control` | `Version` | 改成 `X.Y.Z` |
 | `CHANGELOG.md` | `## [X.Y.Z]` 段落与底部链接 | `[Unreleased]` 段落**改写**为 `## [X.Y.Z] - YYYY-MM-DD`（内容按 新增/变更/修复/移除 分类），底部链接区补 `[X.Y.Z]: .../releases/tag/X.Y.Z` |
-| `Cargo.lock` | `name = "docker-panel"` 的 `version` | 改完 `Cargo.toml` 后跑一次 `cargo build`（或 `cargo update -p docker-panel`）自动写；**不要手改** |
 
 漏掉任何一处都会导致 deb 包里的版本号与实际不符，或更新日志断档。
 
 核对命令：
 
 ```bash
-scripts/check-version.sh            # 比较四处版本（含 Cargo.lock）+ CHANGELOG 段落 + 当前 tag
+scripts/check-version.sh            # 比较六处版本（含 Cargo.lock 两条 + launcher）+ CHANGELOG 段落 + 当前 tag
 ```
 
 ### 发布之后：双平台补齐与核对
@@ -213,7 +215,7 @@ sha256sum /tmp/x.deb
 ## 4. 线上紧急修复
 
 hotfix 同样产出补丁版本，**同样要写版本更新日志**——热修不是"偷偷发个补丁"，
-`CHANGELOG.md` 必须新增 `[X.Y.Z]` 段落，版本号四处同步不能省（含 `Cargo.lock`）。
+`CHANGELOG.md` 必须新增 `[X.Y.Z]` 段落，版本号六处同步不能省（含 `launcher/Cargo.toml` 与 `Cargo.lock` 两条）。
 
 ```bash
 # 1. 从 master 切出热修分支
@@ -222,11 +224,10 @@ git flow hotfix start 0.1.2
 # 2. 修复并提交
 git commit -am "fix: ..."
 
-# 3. 同步版本号 + 写版本更新日志（四处，与发版流程同）
-#    a) Cargo.toml: version = "0.1.2"
-#    b) packaging/debian/control: Version: 0.1.2
-#    c) CHANGELOG.md: 新增 ## [0.1.2] - YYYY-MM-DD 段落 + 底部链接
-git commit -am "chore: bump version v0.1.2 (three-way sync)"
+# 3. 同步版本号 + 写版本更新日志（六处，与发版流程同，见上文清单）
+#    Cargo.toml / launcher/Cargo.toml / Cargo.lock（docker-panel + docker-panel-launcher 两条）
+#    / packaging/debian/control / CHANGELOG.md（新增 ## [0.1.2] - YYYY-MM-DD 段落 + 底部链接）
+git commit -am "chore: bump version v0.1.2 (six-way sync)"
 scripts/check-version.sh
 
 # 4. 门禁（同发版流程）
@@ -272,7 +273,7 @@ hotfix 同样会触发 Release 流水线，产出补丁版本。
 scripts/release-notes.sh 0.3.1
 ```
 
-不启用 Dependabot 自动开 PR。
+依赖更新走 [`.github/dependabot.yml`](../.github/dependabot.yml)：`cargo` 与 `github-actions` 两类依赖**每周一 04:00（Asia/Shanghai）自动开分组 PR**（Cargo 依赖按 `rust-dependencies` 分组，Actions 单独一组；各最多 5 个未关闭 PR，commit 前缀分别为 `chore(deps)` / `chore(actions)`）。这些 PR 由维护者 review 后再合入，不自动合并。
 
 ### CI 的系统依赖（改工作流前必读）
 
@@ -302,7 +303,7 @@ PKG_CONFIG_LIBDIR=/tmp/fake-pc cargo build --release --locked   # 复现缺 font
 | Release 页面没有更新日志（只有一行 Full Changelog） | 流水线只用了 `generate_release_notes` | 用 `body_path` 传 `scripts/release-notes.sh` 抽出的 CHANGELOG 段落 |
 | CI 在 `cargo build` 处失败且报 fontconfig 缺失 | apt 列表缺 `libfontconfig1-dev` | 见上文「CI 的系统依赖」 |
 | Release 页面没有更新日志 / CHANGELOG 断档 | 漏改 `[Unreleased]` 段落 | 发版与 hotfix 都要把 `[Unreleased]` 改写为 `## [X.Y.Z]` 并补底部链接 |
-| deb 包版本号不对 | 只改了 Cargo.toml | 四处版本号一起改（含 `Cargo.lock`；`scripts/check-version.sh` 可一键核对） |
+| deb 包版本号不对 | 只改了 Cargo.toml | 六处版本号一起改（含 `launcher/Cargo.toml` 与 `Cargo.lock` 两条；`scripts/check-version.sh` 可一键核对） |
 | 推了 tag 但流水线没触发，重推后却跑出**两个** run，第二个报 `Cannot delete asset from an immutable release` | 第一次 run 已发布 Release 并把它设为 immutable；重推 tag 又触发一次 run，它想先删同名旧资产 → 被 immutable 拒绝 | 第二个 run 失败**不影响结果**（Release 与资产已由第一个 run 生成好）；排查时先确认 `gh release list` 里有没有该版本，再决定要不要重推。推 tag 前先 `git push origin refs/tags/X.Y.Z`，若 `gh run list` 查不到，等 1~2 分钟再重推（重推会留下两条流水线记录） |
 | finish 报「无标签说明」 | tag 说明输入为空 | 回车用默认说明，或输入说明文字 |
 | `git tag -v` 报 `error: ssh 签名验证需要 gpg.ssh.allowedSignersFile 被设置且存在` | SSH 验签缺少 allowed signers 文件 | 仓库本地配 `gpg.ssh.allowedSignersFile=.git/allowed_signers`，内容为 `git <公钥行>` |

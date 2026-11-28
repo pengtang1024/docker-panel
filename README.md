@@ -389,7 +389,7 @@ docker-panel/
 │   ├── arch/               # 架构主题文档：threading / ui-interaction / list-layout / docker-bollard / update-manifest
 │   ├── configuration.md    # 配置手册（config.json 15 字段 / 环境变量 / CLI / 快捷键 / 更新调度）
 │   ├── troubleshooting.md  # 故障排查（启动 / 连接 / 列表 / 更新 / 日志 / 安装卸载 / 数据安全）
-│   ├── translations.md     # 翻译指南（264 条 msgid / t·trf·trfp / 新增语言步骤）
+│   ├── translations.md     # 翻译指南（274 条 msgid / t·trf·trfp / 新增语言步骤）
 │   ├── agents-rules.md     # 规则配置层（规则地图 + 红线约束 + 四阶段门禁 + 冲突记录）
 │   └── git-flow.md         # Git Flow 分支与发版规范
 ├── launcher/               # deb 里的 /usr/bin/docker-panel 验签启动器（独立 workspace 成员）
@@ -432,7 +432,7 @@ docker-panel/
 | serde_json | **1.x** | bollard 内部序列化 |
 | anyhow | **1.x** | 错误上下文 |
 | arboard | **3.x** | 剪贴板；Wayland 走 data-control 协议（无需外部 `wl-copy`） |
-| sha2 | **0.10** | 自动更新包的 SHA-256 校验（HTTP 走系统 `curl`，不引入 TLS crate） |
+| sha2 | **0.11** | 自动更新包的 SHA-256 校验（HTTP 走系统 `curl`，不引入 TLS crate） |
 
 > [!NOTE]
 > 完整技术栈精确版本和**版本特有的 API 限制**（Slint 1.18 已踩的坑、bollard 0.21 类型变化、tokio 用法约束）见 [AGENTS.md](AGENTS.md) 与 [docs/arch/](docs/arch/)。

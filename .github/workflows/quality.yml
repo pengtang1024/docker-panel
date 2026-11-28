@@ -4,8 +4,8 @@ name: Quality
 # release.yml 只在打 tag 时跑 `cargo build --release`，不校验格式与警告；
 # 这条门禁补上「fmt / clippy(-D warnings) / test 不过，不得合入 develop/master」。
 #
-# 测试不依赖 Docker 守护进程（本地实测 62 passed，0.22s）：全部是纯逻辑用例
-# （版本比较 / Markdown 清洗 / 日志同步账 / 台账行构建 / raw_http 分块解析等），
+# 测试均为纯逻辑用例，不依赖 Docker 守护进程；用例数以 cargo test 输出为准。
+# 覆盖版本比较 / Markdown 清洗 / 日志同步账 / 台账行构建 / raw_http 分块解析等，
 # 唯一碰 Docker 的用例 `raw_http::tests::socket_path_follows_docker_host` 只解析
 # DOCKER_HOST 环境变量得到 socket 路径，不建立任何真实连接。
 on:
@@ -23,7 +23,7 @@ env:
 
 jobs:
   quality:
-    name: fmt + clippy + test
+    name: fmt + clippy + test + 版本一致性
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -54,3 +54,8 @@ jobs:
 
       - name: cargo test
         run: cargo test
+
+      # 纯本地脚本（sed/grep/awk，无网络、无 cargo 构建），每次 PR 都核对六处版本一致：
+      # Cargo.toml / deb control / Cargo.lock / CHANGELOG / launcher/Cargo.toml 及其 lock 版本。
+      - name: 版本一致性检查
+        run: bash scripts/check-version.sh

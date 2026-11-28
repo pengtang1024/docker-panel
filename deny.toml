@@ -1,5 +1,5 @@
 # cargo-deny 配置：许可证门禁
-# 运行：cargo deny check licenses
+# 运行：cargo deny check licenses advisories bans（CI 已全部启用）
 # 规则：只允许宽松许可 + 本项目明确选择的 Slint Royalty-free 2.0 分支。
 # 引入 GPL / AGPL / LGPL / SSPL / BUSL / Commons Clause 时本检查必须失败。
 
@@ -21,3 +21,16 @@ allow = [
     "Unicode-3.0",
     "LicenseRef-Slint-Royalty-free-2.0",
 ]
+
+# 供应链门禁：RustSec 公告数据库（cargo deny check advisories）。
+# db-urls 显式指向官方 git 源，避免默认值漂移；ignore 留空——
+# 任何公告/停用条目默认拦截，确需豁免必须在此逐条登记 id 与理由。
+[advisories]
+db-urls = ["https://github.com/RustSec/advisory-db"]
+ignore = []
+#   { id = "RUSTSEC-0000-0000", reason = "登记具体理由：影响范围 / 缓解措施 / 复核日期" },
+
+# 依赖重复版本门禁（cargo deny check bans）：warn 只告警不阻断合入，
+# 升级到 deny 前需先清理传递依赖的多版本。
+[bans]
+multiple-versions = "warn"

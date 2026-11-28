@@ -88,7 +88,7 @@ pub fn view_snapshot(s: &AppState) -> UpdateView {
     }
 }
 
-/// 启动时检查 + 常驻轮询（24h 节流；关闭开关后不自动检查）。
+/// 启动时检查 + 常驻轮询（1h 节流、30min 唤醒判断；关闭开关后不自动检查）。
 pub fn spawn_scheduler(state: &SharedState) {
     let state_t = state.clone();
     let rt = {

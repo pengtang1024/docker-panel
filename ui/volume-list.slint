@@ -17,7 +17,7 @@ component VolumeRowView inherits Rectangle {
 
     callback select(string);
 
-    height: 30px;
+    height: ListCols.row_h;
     background: touch.has-hover ? Theme.row_hover : transparent;
 
     // 行热区：必须声明在内容**之前**（命中顺序铁律，规范 #19）

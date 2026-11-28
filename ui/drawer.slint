@@ -70,8 +70,8 @@ export component Drawer inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1; spacing: 4px; alignment: start;
                     padding-right: 30px;
-                    VCenterText { text: root.title; font-size: 18px; font-weight: 700; color: Theme.ink; overflow: elide; }
-                    VCenterText { text: root.sub; font-size: 12px; color: Theme.ink_2; font-family: Theme.mono; overflow: elide; }
+                    VCenterText { text: root.title; font-size: Theme.fs_xl; font-weight: 700; color: Theme.ink; overflow: elide; }
+                    VCenterText { text: root.sub; font-size: Theme.fs; color: Theme.ink_2; font-family: Theme.mono; overflow: elide; }
                 }
             }
             IconBtn {
@@ -147,7 +147,7 @@ export component Drawer inherits Rectangle {
                     VCenterText {
                         text: root.log_status;
                         color: Theme.ink_3;
-                        font-size: 11px;
+                        font-size: Theme.fs_sm;
                         visible: root.log_status != "";
                         horizontal-stretch: 1;
                     }

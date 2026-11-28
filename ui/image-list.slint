@@ -28,7 +28,7 @@ component ImageRowView inherits Rectangle {
     private property <length> menu_mx: root.absolute-position.x + root.width - 14px - 124px;
     private property <length> menu_my: root.absolute-position.y + 26px;
 
-    height: 30px;
+    height: ListCols.row_h;
     background: touch.has-hover ? Theme.row_hover : transparent;
 
     // 行热区：必须声明在内容**之前**（命中顺序铁律，规范 #19）

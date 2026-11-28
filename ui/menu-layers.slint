@@ -142,13 +142,13 @@ export component CardMenuLayer inherits Dropdown {
         clicked => { root.stop_card(root.id); }
     }
     if root.kind == 0 : MenuItem {
-        icon_name: "more";
+        icon_name: "file-text";
         label: @tr("Logs");
         clicked => { root.logs(root.id); }
     }
     // 镜像 / 网络 / 卷：详情 + 删除（分组 kind=4 有自己的菜单项，不复用）
     if root.kind != 0 && root.kind != 4 : MenuItem {
-        icon_name: "more";
+        icon_name: "info";
         label: @tr("Details");
         clicked => { root.details(root.id); }
     }

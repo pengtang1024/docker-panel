@@ -11,7 +11,7 @@ import { LedgerArea } from "ledger.slint";
 import { ImageList } from "image-list.slint";
 import { NetworkList } from "network-list.slint";
 import { VolumeList } from "volume-list.slint";
-import { SkelGrid } from "skel.slint";
+import { TableSkeleton } from "skel.slint";
 
 // 资源列表排序打包值的解码（**唯一定义处**，三个列表共用）。
 // 与 Rust 侧 src/models.rs 的 ResourceSort::SORT_FIELD_MASK / SORT_DESC_BIT 一一对应：
@@ -88,8 +88,9 @@ export component ListArea inherits Rectangle {
         clicked => { CardMenu.close(); }
     }
 
-    // loading 骨架屏（首次数据拉取期间）
-    if UiState.loading : SkelGrid { width: 100%; height: 100%; }
+    // loading 骨架屏（首次数据拉取期间）：按视图切换形态，加载态与实际列结构连续
+    //   kind=0 台账列结构（LedgerCols）；kind=1/2/3 镜像/网络/卷三段表格列（ListCols）
+    if UiState.loading : TableSkeleton { width: 100%; height: 100%; kind: root.view; }
     // 空状态（prototype .empty：无数据 / 无匹配）
     if UiState.loading == false && root.n == 0 : EmptyState {
         width: 100%;

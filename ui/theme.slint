@@ -18,8 +18,8 @@ export global Theme {
 
     out property <color> ink: is_dark ? #fafafa : #0e0e11;
     out property <color> ink_2: is_dark ? #a1a1aa : #52525b;
-    out property <color> ink_3: is_dark ? #71717a : #a1a1aa;
-    out property <color> ink_4: is_dark ? #3f3f46 : #d4d4d8;
+    out property <color> ink_3: is_dark ? #8b8b95 : #a1a1aa;
+    out property <color> ink_4: is_dark ? #6b6b75 : #d4d4d8;
 
     out property <color> ok: is_dark ? #4ade80 : #16a34a;
     out property <color> stop: is_dark ? #71717a : #a1a1aa;
@@ -27,12 +27,18 @@ export global Theme {
     out property <color> err: is_dark ? #f87171 : #dc2626;
     out property <color> accent: is_dark ? #fafafa : #0e0e11;
 
+    // primary 主按钮（拉取）：两主题统一深灰底 + 亮白图标（原散落在 components-interact 的硬编码）
+    out property <color> primary_btn_bg: #1f1f23;
+    out property <color> primary_btn_ink: #fafafa;
+
     out property <color> pill_on_bg: is_dark ? rgba(74,222,128,0.14) : rgba(22,163,74,0.10);
     out property <color> pill_off_bg: is_dark ? rgba(113,113,122,0.18) : rgba(161,161,170,0.14);
 
     // 交互态（组件层统一引用，禁止各处硬编码）
     out property <color> row_hover: is_dark ? #232327 : #f4f4f5;
-    out property <color> row_sel: is_dark ? #27272a : #ebeaee;
+    // 选中态必须与 hover 拉开两级（原 dark #27272a 与 hover #232327 仅 1.05:1，
+    // 选中几乎看不出；选中行另有 ledger-row 的 3px 左侧色轨做冗余标识）。
+    out property <color> row_sel: is_dark ? #323238 : #e2e1e7;
     out property <color> err_bg: is_dark ? #3a2024 : #fdecec;
 
     out property <color> bar_bg: is_dark ? #27272a : #f0f0f3;
@@ -61,6 +67,7 @@ export global Theme {
     out property <length> fs_md: 13px;
     out property <length> fs_lg: 16px;
     out property <length> fs_xl: 18px;
+    out property <length> fs_2xl: 19px;
 
     // ===== 圆角 =====
     out property <length> r_xs: 4px;

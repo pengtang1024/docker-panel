@@ -6,6 +6,7 @@
 // 数字口径 = **当前筛选后的列表**（与台账行一致），与筛选栏芯片的
 // 全量计数不同 —— 选中「运行中」时这里显示的是筛选后的数。
 import { Theme } from "theme.slint";
+import { Layout } from "layout.slint";
 import { VCenterText, RightText } from "components-align.slint";
 import { MicroBar } from "components-chip.slint";
 import { LedgerSummary } from "models.slint";
@@ -67,6 +68,11 @@ component TopRow inherits Rectangle {
 
 export component LedgerBand inherits Rectangle {
     in property <LedgerSummary> data;
+    // CPU TOP4 显隐：档位到 standard（窗口 ≥880）起保留，
+    // 同时用本带自身宽度兜底 —— 抽屉打开时本带被挤窄，TOP4 内容需要
+    // 4×88(统计块) + 96+416(TOP 行) = 864px，不够就整块隐藏，避免半截溢出。
+    // 864 精确等于内容宽度：standard 档无抽屉时本带 880px 稳定显示，抽屉挤窄才隐藏。
+    private property <bool> show_top4: Layout.win-width >= 880px && root.width >= 864px;
     height: 66px;
     background: Theme.card;
     Rectangle {
@@ -97,8 +103,9 @@ export component LedgerBand inherits Rectangle {
             value_color: Theme.warn;
         }
 
-        // CPU TOP4：窄屏放不下就整块隐藏（宽度不够时半截内容比没有更糟）
-        if root.width >= 1100px : Rectangle {
+        // CPU TOP4：standard 档起保留；本带被抽屉挤窄到放不下时整块隐藏
+        // （宽度不够时半截内容比没有更糟）
+        if root.show_top4 : Rectangle {
             horizontal-stretch: 1;
             height: 100%;
             clip: true;

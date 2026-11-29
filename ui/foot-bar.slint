@@ -1,8 +1,9 @@
-// foot-bar.slint — 底栏
+// foot-bar.slint — 底栏（响应式：按 Layout 断点裁剪汇总项，插件态只留容器运行数 + 连接点）
 import { Theme } from "theme.slint";
 import { VCenterText } from "components-align.slint";
 import { UiState } from "ui-state.slint";
 import { IconPaths } from "icon-paths.slint";
+import { Layout } from "layout.slint";
 
 component OvItem inherits Rectangle {
     in property <string> label: "";
@@ -57,12 +58,19 @@ component OvItem inherits Rectangle {
 }
 
 export component FootBar inherits Rectangle {
-    height: Theme.foot_h;
+    // short（高度<480）把底栏从 Theme.foot_h(40px) 压到 32px
+    height: Layout.short ? 32px : Theme.foot_h;
     background: Theme.card;
     // prototype: .foot{border-top:1px solid var(--line)}
     Rectangle { y: 0px; width: 100%; height: 1px; background: Theme.line; }
 
     // 连接 / 版本 / 状态 / 资源汇总全部读 UiState（Rust 单写入方，规范 #27）
+    //
+    // 分档口径（≥640 用 win-width 直判，避免否定运算符前缀写法）：
+    //   roomy(full/wide ≥1100)：完整 9 项 + 右汇总文本（现状）
+    //   standard(880-1099)：容器数 / CPU / 内存 / 磁盘 + 连接状态
+    //   compact/tight(640-879)：容器数 + 连接状态 + CPU / 内存
+    //   micro/mini(<640)：仅容器运行数 + 连接状态点
 
     // ⚠️ cross-axis-alignment:center 让所有子元素（状态点/分隔线/OvItem/Text）垂直居中
     HorizontalLayout {
@@ -73,31 +81,32 @@ export component FootBar inherits Rectangle {
         cross-axis-alignment: center;
 
         Rectangle { width: 6px; height: 6px; border-radius: 3px; background: UiState.docker_ok ? Theme.ok : Theme.stop;}
-        Rectangle { width: Theme.s2; }
+        if Layout.win-width >= 640px : Rectangle { width: Theme.s2; }
         // 状态位只报**稳定状态**：连接正常 = 就绪，否则 = 已断开。
         // 操作结果（清理逐项结果 / 拉取进度 / 失败原因）不得写进底栏——多行文本会把
         // 后面的 OvItem 挤出去；它们要么待在所属弹窗里，要么走右下角浮层 toast。
-        VCenterText {
+        if Layout.win-width >= 640px : VCenterText {
             text: UiState.docker_ok ? @tr("Ready") : @tr("Disconnected");
             font-size: Theme.fs_xs;
             color: Theme.ink_3;
         }
 
-        Rectangle { width: 1px; height: 16px; background: Theme.line_2;}
+        if Layout.win-width >= 640px : Rectangle { width: 1px; height: 16px; background: Theme.line_2;}
 
-        OvItem { label: @tr("Docker"); val: UiState.docker_version == "" ? "—" : UiState.docker_version; ic: "docker";}
-        OvItem { label: @tr("Containers"); val: UiState.running_containers + "/" + UiState.total_containers; ic: "container";}
-        OvItem { label: @tr("Images"); val: UiState.total_images; ic: "image";}
-        OvItem { label: @tr("Networks"); val: UiState.total_networks; ic: "network";}
-        OvItem { label: @tr("Volumes"); val: UiState.total_volumes; ic: "volume";}
-        OvItem { label: @tr("CPU"); val: UiState.cpu_total; ic: "cpu";}
-        OvItem { label: @tr("Memory"); val: UiState.mem_total; ic: "memory";}
-        OvItem { label: @tr("Images size"); val: UiState.image_total; ic: "image";}
-        OvItem { label: @tr("Disk"); val: UiState.disk_total; ic: "disk"; show_border: false;}
+        if Layout.roomy : OvItem { label: @tr("Docker"); val: UiState.docker_version == "" ? "—" : UiState.docker_version; ic: "docker";}
+        // 容器数是唯一贯穿全部档位的汇总项；末项（窄档）去掉右分隔线
+        OvItem { label: @tr("Containers"); val: UiState.running_containers + "/" + UiState.total_containers; ic: "container"; show_border: Layout.win-width >= 640px;}
+        if Layout.roomy : OvItem { label: @tr("Images"); val: UiState.total_images; ic: "image";}
+        if Layout.roomy : OvItem { label: @tr("Networks"); val: UiState.total_networks; ic: "network";}
+        if Layout.roomy : OvItem { label: @tr("Volumes"); val: UiState.total_volumes; ic: "volume";}
+        if Layout.win-width >= 640px : OvItem { label: @tr("CPU"); val: UiState.cpu_total; ic: "cpu";}
+        if Layout.win-width >= 640px : OvItem { label: @tr("Memory"); val: UiState.mem_total; ic: "memory"; show_border: Layout.narrow == false;}
+        if Layout.roomy : OvItem { label: @tr("Images size"); val: UiState.image_total; ic: "image";}
+        if Layout.narrow == false : OvItem { label: @tr("Disk"); val: UiState.disk_total; ic: "disk"; show_border: false;}
 
         Rectangle { horizontal-stretch: 1; }
 
-        VCenterText {
+        if Layout.roomy : VCenterText {
             text: @tr("{0} containers · {1} images · {2} nets · {3} vols", UiState.total_containers, UiState.total_images, UiState.total_networks, UiState.total_volumes);
             font-size: Theme.fs_xs;
             color: Theme.ink_3;

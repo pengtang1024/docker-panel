@@ -250,7 +250,7 @@ export component LedgerArea inherits Rectangle {
                 if row.kind == 0 : LedgerRow {
                     data: row;
                     width: 100%;
-                    height: 30px;
+                    height: LedgerCols.row_h;
                     sel_mode: root.sel_mode;
                     menu_open: CardMenu.id == row.id;
                     name_w: root.name_w;

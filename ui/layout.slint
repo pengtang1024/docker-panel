@@ -1,0 +1,22 @@
+// layout.slint — 集中断点定义（响应式改造 R1 前置，R2–R5 共用）
+//
+// 纯 global 常量/计算：不 import 任何组件，符合项目「子文件不互相 import 组件」约定
+// （global 例外，参考 ui/icon-paths.slint）。
+// win-width / win-height 由 MainWindow 单向绑定 Window 的 root.width / root.height；
+// 其余属性全部是只读计算，宽度断点区间互不重叠，R2–R5 按此接口写代码。
+export global Layout {
+    in-out property <length> win-width;
+    in-out property <length> win-height;
+    out property <bool> micro:    win-width < 480px;
+    out property <bool> mini:     win-width >= 480px && win-width < 640px;
+    out property <bool> tight:    win-width >= 640px && win-width < 760px;
+    out property <bool> compact:  win-width >= 760px && win-width < 880px;
+    out property <bool> standard: win-width >= 880px && win-width < 1100px;
+    out property <bool> wide:     win-width >= 1100px && win-width < 1320px;
+    out property <bool> full:     win-width >= 1320px;
+    out property <bool> narrow:   win-width < 880px;
+    out property <bool> roomy:    win-width >= 1100px;
+    out property <bool> short:    win-height < 480px;
+    out property <length> gap:    win-width < 640px ? 4px : win-width < 880px ? 6px : 10px;
+    out property <length> pad-x:  win-width < 640px ? 8px : win-width < 880px ? 10px : 14px;
+}

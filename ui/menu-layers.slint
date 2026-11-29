@@ -2,6 +2,7 @@
 import { Theme } from "theme.slint";
 import { VCenterText, CenterText } from "components-align.slint";
 import { Dropdown, MenuItem } from "components-interact.slint";
+import { IconPaths } from "icon-paths.slint";
 
 component SortRow inherits Rectangle {
     in property <string> label: "";
@@ -40,7 +41,7 @@ component SortRow inherits Rectangle {
             width: 14px;
             Path {
                 width: 10px; height: 10px;
-                commands: root.desc ? "M12 5v14 M5 12l7 7 7-7" : "M12 19V5 M5 12l7-7 7 7";
+                commands: root.desc ? IconPaths.arrow_down : IconPaths.arrow_up;
                 viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
                 stroke: Theme.ink_3;
                 stroke-width: 1.5px;

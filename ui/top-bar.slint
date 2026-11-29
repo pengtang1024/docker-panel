@@ -4,6 +4,7 @@ import { VCenterText, CenterText } from "components-align.slint";
 import { IconBtn, Dot } from "components-interact.slint";
 import { UpdateState } from "update-state.slint";
 import { UiState } from "ui-state.slint";
+import { IconPaths } from "icon-paths.slint";
 
 export component TopBar inherits Rectangle {
     height: Theme.top_h;
@@ -42,7 +43,7 @@ export component TopBar inherits Rectangle {
             Path {   width: 18px; height: 18px;
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
-                commands: "M3 3h18v18H3z M3 9h18 M9 21V9";
+                commands: IconPaths.container;
                 viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
                 stroke: Theme.card;
                 stroke-width: 1.5px;
@@ -108,7 +109,7 @@ export component TopBar inherits Rectangle {
                     background: transparent;
                     Path {
                         width: 14px; height: 14px;
-                        commands: "M11 2a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M21 21l-4.35-4.35";
+                        commands: IconPaths.search;
                         viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
                         stroke: Theme.ink_3;
                         stroke-width: 1.5px;

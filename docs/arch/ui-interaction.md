@@ -178,6 +178,32 @@ VCenterText { text: root.data.name; width: root.name_w; horizontal-stretch: 0; o
 
 验收方式：MCP `get_element_tree` 取表头与各行的 `absolutePosition.x` / `size.width`，逐列比对必须完全相等（不要靠肉眼读截图，12px 的偏移肉眼很难发现）。
 
+### 响应式分档
+
+断点集中在 `ui/layout.slint` 的 global `Layout`：`win-width` / `win-height` 由 `MainActivity` 窗口**单向灌入**——Slint 1.18 不能对 global 写声明式绑定，所以用 `init` + `changed width` / `changed height` 命令式赋值，各区域**只读**该 global。
+
+| 宽度档 | 区间（px） |
+|--------|-----------|
+| micro | < 480 |
+| mini | 480–639 |
+| tight | 640–759 |
+| compact | 760–879 |
+| standard | 880–1099 |
+| wide | 1100–1319 |
+| full | ≥ 1320 |
+
+高度 / 复合位：`short` = 高 < 480、`narrow` = 宽 < 880、`roomy` = 宽 ≥ 1100；`gap` / `pad-x` 随档位取 4 / 6 / 10 与 8 / 10 / 14。
+
+各区分档形态：
+
+- **顶栏**：插件态只留 logo + 状态点 + 32px 搜索图标；short 档高度 48 → 40px。
+- **底栏**：插件态只留状态点 + N/N；short 档高度 40 → 32px。
+- **台账列显隐**：由父级统一算后下发（`show_disk` ≥ 880、`show_ports` ≥ 1100、`show_bars` ≥ 760、`show_image` / `show_actions` ≥ 640），表头 / 行 / 分组带共用同一组判定（规范 #20；⚠️ 改 `ledger-row.slint` 必同步 `ledger-tree-row.slint`）。
+- **抽屉**：micro/mini 全宽、tight/compact 340px、standard 及以上 400px。
+- **弹窗**：宽高收敛到 `win - 2·pad`，160px 下限。
+
+窗口最小 400×300、preferred 1280×760。验收统一走 `agkit shot` 截图（十档位），禁 X11。
+
 ### 台账内联树（Compose）：分组是分组，不是筛选器
 
 Compose 层级改为**台账内联树**（`ledger-tree-row.slint`），不再有左侧栏。踩过 / 固化下来的五条：

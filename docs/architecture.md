@@ -147,6 +147,7 @@ docker-panel/
     ├── ledger-band.slint      台账概览带：4 个计数 + CPU 占用 TOP4
     ├── ledger-cols.slint      台账列宽契约 global（表头与行共用同一组列宽）+ row_h 台账行高令牌
     ├── icon-paths.slint       Lucide SVG path commands 全局常量表（IconPaths，无环 DAG 叶子节点）
+    ├── layout.slint           响应式断点 global（7 档宽度 + short 高度档 + gap/pad-x）
     ├── image-list.slint       镜像表格列表（inherits TableShell）：repo:tag · 大小 · 创建时间 + 行内 play/more
     ├── network-list.slint     网络表格列表（inherits TableShell）：名称 · driver · 子网
     ├── volume-list.slint      卷表格列表（inherits TableShell）：名称 · 大小 · 挂载点

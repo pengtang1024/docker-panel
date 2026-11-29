@@ -61,6 +61,8 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 | **网络** | 同上 | 名称 · driver · 子网 |
 | **卷** | 同上 | 名称 · 大小 · 挂载点 |
 
+界面按窗口宽度切换内容形态，最小可缩到 400×300 的桌面插件态（顶栏 / 底栏 / 筛选栏 / 台账 / 抽屉 / 弹窗各自分档）。
+
 台账的几条硬规则：
 
 - 列起点严格固定：表头与每一行**逐列同 x 同宽**；窄窗自动隐去磁盘 / 端口列
@@ -296,6 +298,7 @@ docker-panel/
 │   ├── ledger-band.slint   # 台账概览带：4 个计数 + CPU 占用 TOP4
 │   ├── ledger-cols.slint   # 台账列宽契约 global（表头与行共用同一组列宽）+ row_h 台账行高令牌
 │   ├── icon-paths.slint    # Lucide SVG path commands 全局常量表（IconPaths，等值重构时禁止“清理”）
+│   ├── layout.slint        # 响应式断点 global：7 档宽度 micro/mini/tight/compact/standard/wide/full + short 高度档；gap/pad-x 随档位；各区只读
 │   ├── image-list.slint    # 镜像表格列表（inherits TableShell）：repo:tag · 大小 · 创建时间 + 行内 play/more
 │   ├── network-list.slint  # 网络表格列表（inherits TableShell）：名称 · driver · 子网
 │   ├── volume-list.slint   # 卷表格列表（inherits TableShell）：名称 · 大小 · 挂载点

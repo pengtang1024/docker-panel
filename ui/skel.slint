@@ -6,6 +6,8 @@
 // 纯 .slint markup 可实现 LinearGradient 光带（@linear-gradient brush literal），
 // 但必须由属性变化驱动动画。
 import { Theme } from "theme.slint";
+import { ListCols } from "components-list.slint";
+import { LedgerCols } from "ledger-cols.slint";
 
 // 骨架线：不同宽度（硬设百分比）
 export component SkelLine inherits Rectangle {
@@ -65,5 +67,98 @@ export component SkelGrid inherits Flickable {
             spacing: 12px;
             for i[i] in 3 : SkelCard { }
         }
+    }
+}
+
+// ============ 表格骨架屏（四个表格视图共用，加载态与表格形态连续）============
+// 表头条（ListCols.head_h）+ 10 行 30px 横条（ListCols.row_h）。列宽全部取自
+// ListCols / LedgerCols 契约，避免「加载态是 3×3 卡片、加载完突然变表格」的断层感。
+// kind=0 走台账列结构（LedgerCols），kind=1/2/3 走资源表格列结构（ListCols）。
+
+component SkelCell inherits Rectangle {
+    in property <length> cell_w: 100px;
+    /// 横条占单元格宽度的比例（名称列长、数值列短）
+    in property <float> bar_fill: 0.7;
+    /// 横条高度（表头条略矮、行条标准 10px）
+    in property <length> bar_h: 10px;
+
+    width: root.cell_w;
+    height: 100%;
+    horizontal-stretch: 0;
+    Rectangle {
+        width: parent.width * root.bar_fill;
+        height: root.bar_h;
+        x: 0px;
+        y: (parent.height - self.height) / 2;
+        border-radius: Theme.r_xs;
+        background: Theme.skel;
+    }
+}
+
+// 一行骨架的列集合：表头与行共用同一组列宽 → 列起点对齐。
+// 台账（kind=0）用 LedgerCols 的固定列，资源表格用 ListCols 契约下的三段列。
+component SkelCells inherits Rectangle {
+    in property <int> kind: 1;
+    in property <length> bar_h: 10px;
+
+    // 父级是普通 Rectangle（非布局）→ 必须显式撑满，否则列集合尺寸为 0
+    width: 100%;
+    height: 100%;
+    HorizontalLayout {
+        width: 100%; height: 100%;
+        spacing: ListCols.gap;
+        padding-left: ListCols.pad_x;
+        padding-right: ListCols.pad_x + ListCols.scrollbar_slot;
+        cross-axis-alignment: center;
+
+        // 台账列结构（kind=0）：固定列宽全部取 LedgerCols，名称列用弹性占位
+        if root.kind == 0 : SkelCell { cell_w: LedgerCols.dot_w; bar_fill: 1.0; bar_h: root.bar_h; }
+        if root.kind == 0 : SkelCell { cell_w: 180px; bar_fill: 0.75; bar_h: root.bar_h; }
+        if root.kind == 0 : SkelCell { cell_w: LedgerCols.cpu_bar_w; bar_fill: 1.0; bar_h: root.bar_h; }
+        if root.kind == 0 : SkelCell { cell_w: LedgerCols.cpu_val_w; bar_fill: 0.7; bar_h: root.bar_h; }
+        if root.kind == 0 : SkelCell { cell_w: LedgerCols.mem_bar_w; bar_fill: 1.0; bar_h: root.bar_h; }
+        if root.kind == 0 : SkelCell { cell_w: LedgerCols.mem_val_w; bar_fill: 0.7; bar_h: root.bar_h; }
+        if root.kind == 0 : SkelCell { cell_w: LedgerCols.disk_w; bar_fill: 0.7; bar_h: root.bar_h; }
+        if root.kind == 0 : SkelCell { cell_w: LedgerCols.act_w; bar_fill: 0.35; bar_h: root.bar_h; }
+
+        // 资源表格列结构（kind=1/2/3）：名称 + 数值 + 文本三段
+        if root.kind != 0 : SkelCell { cell_w: 200px; bar_fill: 0.8; bar_h: root.bar_h; }
+        if root.kind != 0 : SkelCell { cell_w: 96px; bar_fill: 0.6; bar_h: root.bar_h; }
+        if root.kind != 0 : SkelCell { cell_w: 160px; bar_fill: 0.5; bar_h: root.bar_h; }
+        Rectangle { horizontal-stretch: 1; }
+    }
+}
+
+component SkeletonHead inherits Rectangle {
+    in property <int> kind: 1;
+    vertical-stretch: 0;
+    height: ListCols.head_h;
+    background: Theme.bg;
+    Rectangle {
+        y: parent.height - 1px;
+        width: 100%; height: 1px;
+        background: Theme.line;
+    }
+    SkelCells { kind: root.kind; bar_h: 8px; }
+}
+
+component SkeletonBodyRow inherits Rectangle {
+    in property <int> kind: 1;
+    vertical-stretch: 0;
+    height: ListCols.row_h;
+    SkelCells { kind: root.kind; bar_h: 10px; }
+}
+
+export component TableSkeleton inherits Rectangle {
+    /// 0=台账列结构，1=镜像 2=网络 3=卷（资源表格三段列）
+    in property <int> kind: 1;
+    width: 100%;
+    height: 100%;
+    background: Theme.card;
+    VerticalLayout {
+        width: 100%; height: 100%;
+        spacing: 0px;
+        SkeletonHead { kind: root.kind; }
+        for i[i] in 10 : SkeletonBodyRow { kind: root.kind; }
     }
 }

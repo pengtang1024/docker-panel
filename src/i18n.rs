@@ -62,7 +62,11 @@ pub fn trfp(singular: &str, plural: &str, n: usize, args: &[&str]) -> String {
     let base = match (TABLE.get(), locale_has_plural_forms()) {
         (Some(Some(map)), true) => map
             .get(&format!("{singular}\x00{plural}"))
-            .and_then(|forms| forms.split('\x00').nth(plural_index(n)))
+            .and_then(|forms| {
+                forms
+                    .split('\x00')
+                    .nth(plural_index_for(current_locale(), n))
+            })
             .map(str::to_owned)
             .unwrap_or_else(|| fallback_plural(singular, plural, n)),
         _ => fallback_plural(singular, plural, n),
@@ -88,10 +92,13 @@ fn locale_has_plural_forms() -> bool {
         .is_some_and(|(_, po)| po.contains("\"Plural-Forms: "))
 }
 
-/// 当前 locale 的 plural 函数下标：zh_CN 取 0；fr_FR 取 (n > 1)；
-/// ru_RU 取三态规则；es_ES / de_DE / pt_PT 取 (n != 1)。
-fn plural_index(n: usize) -> usize {
-    match LOCALE.get().copied().unwrap_or("en") {
+fn current_locale() -> &'static str {
+    LOCALE.get().copied().unwrap_or("en")
+}
+
+/// 给定 locale 与数量，返回复数形式下标（纯函数，便于测边界值）。
+fn plural_index_for(locale: &str, n: usize) -> usize {
+    match locale {
         "zh_CN" => 0,
         "fr_FR" => usize::from(n > 1),
         "ru_RU" => russian_plural(n),
@@ -121,12 +128,12 @@ fn fill(mut s: String, args: &[&str]) -> String {
 }
 
 fn translate(msgid: &str) -> std::borrow::Cow<'_, str> {
-    if let Some(Some(map)) = TABLE.get() {
-        if let Some(v) = map.get(msgid) {
-            return std::borrow::Cow::Borrowed(v.as_str());
-        }
-    }
-    std::borrow::Cow::Borrowed(msgid)
+    TABLE
+        .get()
+        .and_then(|t| t.as_ref())
+        .and_then(|map| map.get(msgid))
+        .map(|v| std::borrow::Cow::Borrowed(v.as_str()))
+        .unwrap_or(std::borrow::Cow::Borrowed(msgid))
 }
 
 /// 检测系统 locale：LC_ALL > LC_MESSAGES > LANG，取第一个非空值；
@@ -148,13 +155,21 @@ fn locale_from_env() -> &'static str {
 /// 先精确匹配（去编码/修饰符），再按语言部分匹配（如 es_MX → es_ES）；
 /// 未匹配上的语言一律英文。
 fn detect_locale() -> &'static str {
-    let raw = locale_from_env();
+    normalize_locale(locale_from_env())
+}
+
+/// 归一化纯函数：输入原始 locale（含编码/修饰符），输出受支持目录名或 "en"。
+/// 与环境变量解耦，便于直接测 C/POSIX、地区映射等边界。
+fn normalize_locale(raw: &str) -> &'static str {
     let normalized: String = raw
         .split(['.', '@'])
         .next()
         .unwrap_or("en")
         .replace('-', "_")
         .to_ascii_lowercase();
+    if normalized.is_empty() || normalized == "c" || normalized == "posix" {
+        return "en";
+    }
     for locale in SUPPORTED_LOCALES {
         if normalized == locale.to_ascii_lowercase() {
             return locale;
@@ -299,4 +314,60 @@ fn unescape(s: &str) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// locale 检测边界：C / POSIX / 空值 → 英文；编码与修饰符剥离；
+    /// 地区变体按语言部分回落到受支持目录名。
+    #[test]
+    #[rustfmt::skip] // 紧凑测试表：属性放在 fn（item）上，不能放表达式/语句上
+    fn locale_normalization_detects_and_falls_back() {
+        let cases = [
+            ("C", "en"), ("POSIX", "en"), ("", "en"),
+            ("zh_CN.UTF-8", "zh_CN"), ("es_MX.UTF-8", "es_ES"),
+            ("pt_BR@euro", "pt_PT"), ("xx_YY.UTF-8", "en"),
+        ];
+        for &(raw, expected) in &cases {
+            assert_eq!(normalize_locale(raw), expected, "raw={raw}");
+        }
+    }
+
+    /// 复数规则边界：英语/西语/葡语 (n != 1)、法语 0/1 单数、
+    /// 俄语三态（1/2-4/5-19 + 11-14 例外）。
+    #[test]
+    #[rustfmt::skip] // 同上：属性只在 fn 上合法，保证紧凑表不被 rustfmt 展开
+    fn plural_rules_at_boundaries() {
+        for locale in ["en", "es_ES", "de_DE", "pt_PT"] {
+            assert_eq!(plural_index_for(locale, 0), 1, "{locale}: 0 用复数");
+            assert_eq!(plural_index_for(locale, 1), 0, "{locale}: 1 用单数");
+            assert_eq!(plural_index_for(locale, 2), 1, "{locale}: 2 用复数");
+        }
+        // 法语：0 与 1 都是单数（gettext `n > 1`）
+        assert_eq!(plural_index_for("fr_FR", 0), 0);
+        assert_eq!(plural_index_for("fr_FR", 1), 0);
+        assert_eq!(plural_index_for("fr_FR", 2), 1);
+        // 中文只有一种形式；俄语 1 / 2-4 / 5+，11-14 走第二格复数（下标 2）
+        for (locale, n, idx) in [
+            ("zh_CN", 0, 0), ("ru_RU", 0, 2),
+            ("ru_RU", 1, 0), ("ru_RU", 2, 1), ("ru_RU", 4, 1), ("ru_RU", 5, 2),
+            ("ru_RU", 11, 2), ("ru_RU", 14, 2),
+            ("ru_RU", 21, 0), ("ru_RU", 111, 2),
+        ] {
+            assert_eq!(plural_index_for(locale, n), idx, "{locale} n={n}");
+        }
+    }
+
+    /// 英文缺省复数规则（n == 1 单数）+ 占位符按顺序替换。
+    #[test]
+    fn fallback_plural_and_fill() {
+        assert_eq!(fallback_plural("item", "items", 1), "item");
+        assert_eq!(fallback_plural("item", "items", 0), "items");
+        assert_eq!(
+            fill("Loaded {0} of {1} ({0} done)".into(), &["3", "10"]),
+            "Loaded 3 of 10 (3 done)"
+        );
+    }
 }

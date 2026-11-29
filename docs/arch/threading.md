@@ -37,7 +37,7 @@
 ```rust
 // Phase 1 — 锁外等待，锁内分批消费
 // 有 pending 时只睡到本批节流窗口结束（最多 100ms，保证 shutdown 可观测）
-let wait = poll_timeout(pending.has_ui_changes(), last_apply.elapsed());
+let wait = poll_timeout(pending.has_ui_changes(), apply_interval(&pending), last_apply.elapsed());
 let first = rx.recv_timeout(wait)?;
 loop {
     let res = {
@@ -46,12 +46,14 @@ loop {
     };
     pending.merge(res);                            // 多批合并成一个 DrainResult
     if pending.shutdown { return; }
-    if !pending.has_more || last_apply.elapsed() >= UI_MIN_INTERVAL { break; }
+    if !pending.has_more || last_apply.elapsed() >= apply_interval(&pending) { break; }
 }
 
 // Phase 2 — 按批分档节流：不含日志 8ms / 日志混批 120ms / 纯日志 250ms
-if pending.has_ui_changes() && last_apply.elapsed() >= UI_MIN_INTERVAL {
+// 档位由 apply_interval(&pending) 给出（src/consumer/throttle.rs:29-37），不是固定 UI_MIN_INTERVAL
+if pending.has_ui_changes() && last_apply.elapsed() >= apply_interval(&pending) {
     apply_ui(&state, &ui, &mut pending);
+    last_apply = Instant::now();
 }
 ```
 
@@ -131,10 +133,10 @@ invoke_from_event_loop(move || {
 | `Volumes(Result<Vec<VolumeInfo>>)` | `/events` / 手动刷新 / 操作完成 | 替换卷列表（卷视图） |
 | **`DockerVersion(Result<String>)`** | 启动时独立任务查询 `/version`（与首屏四列表并行，慢/失败不拖列表） | 写入 `DrainResult.docker_version`（底栏版本文案：`v{版本}`；取不到为占位符 `—`，不伪造版本号） |
 | **`StatsBatch(Vec<(String, ContainerStatsSnapshot)>)`** | 6s stats interval + 首屏加载补采一轮 | 写入 `stats_prev` 双采样缓冲 → CPU%/内存/网络列（整轮一次投递：同轮容器同帧更新）；本地无 prev 时用 `precpu_stats` 兜底，首帧即真实 CPU% |
-| `PullProgress(String)` | `pull_image` 进度回调闭包 | 状态文本更新 |
-| `PullDone(Result<String>)` | pull_image 结束 | 关弹窗；列表交给 `image/pull` 事件（不刷新） |
-| `ActionDone(desc, Result)` | 启停重启删除操作 | 状态文本；列表交给 `/events`（不刷新） |
-| `CleanupDone(Result)` | cleanup prune 完成 | 状态文本 + 标记 `refresh_now`（prune 兜底） |
+| `PullProgress(String)` | `pull_image` 进度回调闭包 | 写入拉取弹窗的 `pull_status`（进度/失败留在弹窗内，底栏不动） |
+| `PullDone(Result<String>)` | pull_image 结束 | 结果写 `pull_status`；仅成功时关弹窗；列表交给 `image/pull` 事件（不再 `refresh_now`） |
+| `ActionDone(desc, Result)` | 启停重启删除操作 | **仅失败**时写 `toast_text` 浮层（成功不提示）；列表交给 `/events`（不再 `refresh_now`） |
+| `CleanupDone(Result)` | cleanup prune 完成 | 逐项结果写入清理弹窗的结果视图（`cleanup_result`，弹窗**保持打开**）+ 标记 `refresh_now`（prune 事件支持按守护进程版本而异，保留兜底） |
 | **`ContainerDetail(Result<ContainerDetail>)`** | `inspect_container` → 详情面板 | 替换 `AppState.detail` → Drawer 详情 Tab |
 | **`LogBatch(u64, Vec<String>)`** | `follow_logs` Stream | `(stream_epoch, 行列表)`；不匹配当前流则丢弃 → 推入 `AppState.log.logs`（窗口 ≤2000 行）→ 追加到 UI 行模型 |
 | `LogStreamEnded(u64)` | follow_logs 任务结束 | 仅当前 stream_epoch **且全部流都退出**（`follow_is_alive()` 为 false）时清空 `follow_id` / `follow_targets` / `follow_active` 并释放 cancel sender，允许下次重新建流 |
@@ -193,10 +195,15 @@ invoke_from_event_loop(move || {
 // LogOutput::StdOut { message: Bytes } | LogOutput::StdErr { message: Bytes }
 
 rt_handle.spawn(async move {
-    let _ = docker::follow_logs(&id, tx, tail, epoch, cancel_rx).await;
+    // follow_logs 签名共 11 个参数（src/docker/logs.rs:68-81），按实际传：
+    //   id, prefix（分组合并日志的 `[容器名]` 前缀，单容器为空串）, tx, tail_lines, epoch,
+    //   cancel（watch::Receiver）, notify_recovered, timestamps, since: Option<LogCursor>,
+    //   backlog: Arc<AtomicU64>, notify_status（单流才上报抽样提示）
+    let outcome = docker::follow_logs(/* 上述 11 个实参 */).await;
     // 内部：select! { biased; cancel.changed() => break, item = stream.next() => ... }
     //       LogOutput::StdOut { message } → Bytes → String → 攒进行批
     //       攒够 LOG_BATCH_MAX(1024) 行或距首行 LOG_FLUSH_INTERVAL(60ms) → tx.send(Msg::LogBatch(epoch, lines))
+    // 返回 LogStreamOutcome { end, lines, notified_recovered }，由 follow_runtime 决定退避重连
 });
 ```
 
@@ -340,7 +347,7 @@ ui.on_xxx_requested(move || {
 python3 scripts/bench-idle.py 240     # 每 10s 采样 RSS / 线程数，末尾给 MB/min 斜率
 ```
 
-口径与当前基线（v0.7.17，23 容器，窗口 1280×720 可见）：
+口径与当前基线（23 容器，窗口 1280×720 可见；下列数字为 0.7.17 时代实测、后续版本未重测的基线）：
 
 | 指标 | 实测 |
 |------|------|

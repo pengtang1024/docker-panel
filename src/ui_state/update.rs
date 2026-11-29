@@ -18,7 +18,7 @@ pub struct UpdateState {
     pub auto_install: bool,
     /// 安装成功后自动重启应用（默认开）
     pub auto_restart: bool,
-    /// 上次检查时间（unix 秒），24h 节流
+    /// 上次检查时间（unix 秒），1h 节流
     pub last_update_check: i64,
     /// 最近一次成功检查到的 release（含本机安装计划）
     pub update_info: Option<UpdateInfo>,

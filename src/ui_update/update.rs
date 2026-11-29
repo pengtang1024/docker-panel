@@ -23,7 +23,7 @@ impl AppState {
                             &info.version,
                             crate::update::CURRENT_VERSION,
                         );
-                        // 有更新时不节流：下次启动/6h 轮询继续检查，避免重启后徽标丢失；
+                        // 有更新时不节流：下次启动/30min 轮询继续检查，避免重启后徽标丢失；
                         // 失败也不节流，网络恢复后可以尽快重试。
                         if !newer {
                             self.update.last_update_check = crate::update::now_secs();

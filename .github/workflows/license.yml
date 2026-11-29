@@ -1,7 +1,8 @@
 name: License
 
-# 许可证门禁：只允许宽松许可 + 本项目选择的 Slint Royalty-free 2.0 分支。
-# 规则定义在 deny.toml；引入 GPL / AGPL / LGPL / SSPL / BUSL / Commons Clause 时失败。
+# 许可证 + 供应链门禁：宽松许可白名单 + RustSec 漏洞/停用公告 + 重复依赖版本告警。
+# 规则定义在 deny.toml；引入 GPL / AGPL / LGPL / SSPL / BUSL / Commons Clause 时失败，
+# 命中 RustSec 公告（除非在 [advisories].ignore 登记理由）也会失败。
 on:
   push:
     branches: [develop, master]
@@ -13,10 +14,11 @@ permissions:
 
 jobs:
   licenses:
-    name: cargo-deny 许可证检查
+    name: cargo-deny 许可证 + 供应链检查
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
-          command: check licenses
+          # 复用 cargo-deny-action 自带的安装步骤，一次跑齐许可证 + 公告 + 重复版本门禁
+          command: check licenses advisories bans

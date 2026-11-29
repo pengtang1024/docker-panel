@@ -79,14 +79,14 @@ Slint MCP 已降级为**调试数据暴露**通道：只在需要读元素树 / 
 | R6 | 冲突无条件优先架构/结构 + 自动记录 | 红线 | agents-rules.md §2.4 |
 | R7 | 锁纪律 / Receiver 独占 / spawn 走 handle | 红线 | 本文件 代码规范 #2-5 |
 | R8 | 文档同步触发表 | 流程 | agents-rules.md §6 |
-| R9 | 版本号四处同步（含 Cargo.lock） | 流程 | docs/git-flow.md |
+| R9 | 版本号六处同步（含 launcher 与 Cargo.lock 两条） | 流程 | docs/git-flow.md |
 | R10 | 命名 / 错误处理 / Slint 隔离等惯例 | 惯例 | 本文件 代码规范 #6-9 |
 
 全链路四阶段门禁（S1 需求解析 → S2 方案生成 → S3 代码输出 → S4 最终校验）检查单见 agents-rules.md §3，**任一阶段不达标不得进入下一阶段**。
 
 ## 项目是什么
 
-**docker-panel** 是一款极简 Docker Engine 桌面管理面板。Rust 单二进制、Slint 原生 GUI、纯软件渲染器——零 GPU 依赖、零 Electron / Node 运行时。当前版本 v0.7.19（Phase 2+ 已交付：**四个视图统一列表（容器密集台账 + 台账内联 Compose 树 + 镜像/网络/卷表格列表，表头可排序）** + 分组带组级操作与分组合并日志 + **应用内自动更新（清单三级回退的检查 / 下载 / SHA-256 校验 / 安装 / 重启）** + 右侧抽屉详情/日志/环境 + 清理/拉取弹窗 + i18n + 配置持久化 + 全局快捷键 + 虚拟化日志面板 + **单实例保障**）。
+**docker-panel** 是一款极简 Docker Engine 桌面管理面板。Rust 单二进制、Slint 原生 GUI、纯软件渲染器——零 GPU 依赖、零 Electron / Node 运行时。当前版本 v0.9.1（Phase 2+ 已交付：**四个视图统一列表（容器密集台账 + 台账内联 Compose 树 + 镜像/网络/卷表格列表，表头可排序）** + 分组带组级操作与分组合并日志 + **应用内自动更新（清单三级回退的检查 / 下载 / SHA-256 校验 / 安装 / 重启）** + 右侧抽屉详情/日志/环境 + 清理/拉取弹窗 + i18n + 配置持久化 + 全局快捷键 + 虚拟化日志面板 + **单实例保障**）。
 
 ## 技术栈（精确版本 + 版本关键备注）
 
@@ -105,7 +105,7 @@ Slint MCP 已降级为**调试数据暴露**通道：只在需要读元素树 / 
 | futures-util | **0.3** | — | 提供 `StreamExt`（`.next().await`），需显式引 |
 | serde_json | **1.x** | — | 用于 bollard 内部序列化 / GitHub release JSON 解析 |
 | anyhow | **1.x** | — | — |
-| sha2 | **0.10** | — | 自动更新包 SHA-256 校验；HTTP 走系统 `curl`，**不引入 TLS crate** |
+| sha2 | **0.11** | — | 自动更新包 SHA-256 校验；HTTP 走系统 `curl`，**不引入 TLS crate** |
 | 渲染 | — | 纯软件渲染 | 无 Vulkan/GL/WGPU 依赖，deb 包 **不依赖 libgl1** |
 | 构建优化 | — | release profile | `opt-level="z"` + LTO + `codegen-units=1` + `panic="abort"` + strip |
 
@@ -296,17 +296,19 @@ cargo check --all-targets
 
 ## 发版流程
 
-严格走 Git Flow，详见 [docs/git-flow.md](docs/git-flow.md)。四个位置必须同步版本号：
+严格走 Git Flow，详见 [docs/git-flow.md](docs/git-flow.md)。六处必须同步版本号（由 `scripts/check-version.sh` 逐一核对）：
 
 1. `Cargo.toml` 的 `version`
-2. `packaging/debian/control` 的 `Version`
-3. `CHANGELOG.md` 新增版本段落（`[Unreleased]` 改写为 `## [X.Y.Z]` + 底部链接；**hotfix 同样要写**）
-4. `Cargo.lock` 里 `name = "docker-panel"` 的 `version`（跑一次 `cargo build` 自动写；漏了 CI 的 `--locked` 直接失败）
+2. `launcher/Cargo.toml` 的 `version`（启动器随同一个 deb 发布）
+3. `Cargo.lock` 里 `name = "docker-panel"` 的 `version`（跑一次 `cargo build` 自动写；漏了 CI 的 `--locked` 直接失败）
+4. `Cargo.lock` 里 `name = "docker-panel-launcher"` 的 `version`（同上，随 launcher 自动写）
+5. `packaging/debian/control` 的 `Version`
+6. `CHANGELOG.md` 新增版本段落（`[Unreleased]` 改写为 `## [X.Y.Z]` + 底部链接；**hotfix 同样要写**）
 
 **发版是一条流水线，默认一次做完，不需要每次问用户**（2026-11-16 用户要求：「提交，推送，发版，更新，这个流程不要我每次来提醒」）：
 
 1. 精确 `git add` → 按逻辑分组提交 → 推 `develop` 到**两个平台**；
-2. 要发版时四处版本号同步（含 Cargo.lock） → `chore(release): X.Y.Z` → 合入 `master` 打 tag → 分别 `git push <p> master` 与 `git push <p> refs/tags/X.Y.Z`（tag 单独推，多 ref 一次推会吞掉 tag 事件）；
+2. 要发版时六处版本号同步（含 launcher 与 Cargo.lock 两条） → `chore(release): X.Y.Z` → 合入 `master` 打 tag → 分别 `git push <p> master` 与 `git push <p> refs/tags/X.Y.Z`（tag 单独推，多 ref 一次推会吞掉 tag 事件）；
 3. 等 GitHub Action 走完 draft → 上传 → 校验 → 发布，再 `scripts/sync-gitee-release.py X.Y.Z` 补 Gitee（无 CI，分支/tag/Release 都要手工同步；两平台并列，不是主从）；
 4. 动过 `assets/screenshots/` 就逐张 purge jsDelivr，否则 Wiki 继续返回旧图；
 5. 收尾 `scripts/check-release-guards.sh` + `scripts/check-version.sh`，把两平台状态与下载链接回报用户。

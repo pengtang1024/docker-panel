@@ -76,18 +76,21 @@ pub fn attach_container_refs(
     let mut changed = false;
     // 镜像名:tag → 引用该名字的容器数（image_id 匹配不到时的兜底）
     let mut by_name: HashMap<&str, i64> = HashMap::new();
+    // 去掉 sha256: 前缀的 image_id → 引用该 id 的容器数。
+    // 原来每个镜像都遍历一次容器列表（O(镜像×容器)）；容器 image_id 与镜像 id
+    // 是否相等只取决于双方去掉前缀后的短 id（`c.image_id == img.id` 蕴含短 id 相同），
+    // 故一次遍历建表即可，语义完全等价。空短 id 不计数（与原来的 `!cid.is_empty()` 一致）。
+    let mut by_id: HashMap<&str, i64> = HashMap::new();
     for c in containers {
         *by_name.entry(c.image.as_str()).or_insert(0) += 1;
+        let cid = c.image_id.trim_start_matches("sha256:");
+        if !cid.is_empty() {
+            *by_id.entry(cid).or_insert(0) += 1;
+        }
     }
     for img in images.iter_mut() {
         let short = img.id.trim_start_matches("sha256:");
-        let by_id = containers
-            .iter()
-            .filter(|c| {
-                let cid = c.image_id.trim_start_matches("sha256:");
-                !cid.is_empty() && (c.image_id == img.id || cid == short)
-            })
-            .count() as i64;
+        let by_id = by_id.get(short).copied().unwrap_or(0);
         let next = if by_id > 0 {
             by_id
         } else {
@@ -162,6 +165,12 @@ pub async fn pull_image(spec: &str, on_progress: impl Fn(String)) -> Result<Stri
         .build();
 
     let mut stream = docker.create_image(Some(options), None, None);
+    // Docker pull 的 stream item 是 JSON 状态行（不一定带百分比），逐条投递会让
+    // 拉取弹窗状态位高频刷新。复用自动更新进度的节流思路：时间窗内只保留最新一条，
+    // 流结束时把最后一条补投出去 —— 完成状态（Pull complete / Status: ...）不能丢。
+    const PROGRESS_WINDOW: std::time::Duration = std::time::Duration::from_millis(100);
+    let mut last_emit: Option<std::time::Instant> = None;
+    let mut pending: Option<String> = None;
     while let Some(item) = stream.next().await {
         match item {
             Ok(info) => {
@@ -180,7 +189,17 @@ pub async fn pull_image(spec: &str, on_progress: impl Fn(String)) -> Result<Stri
                     }
                 }
                 if !text.trim().is_empty() {
-                    on_progress(text);
+                    let now = std::time::Instant::now();
+                    let in_window =
+                        last_emit.is_some_and(|t| now.duration_since(t) < PROGRESS_WINDOW);
+                    if in_window {
+                        // 时间窗内只保留最新一条，旧的中间态直接丢弃
+                        pending = Some(text);
+                    } else {
+                        pending = None;
+                        on_progress(text);
+                        last_emit = Some(now);
+                    }
                 }
             }
             Err(e) => {
@@ -190,6 +209,10 @@ pub async fn pull_image(spec: &str, on_progress: impl Fn(String)) -> Result<Stri
                 ))
             }
         }
+    }
+    // 补齐最后一条：被节流压下的完成态必须让用户在弹窗里看到。
+    if let Some(text) = pending {
+        on_progress(text);
     }
     Ok(crate::i18n::trf("{0}:{1} pulled", &[&name, &tag]))
 }

@@ -25,7 +25,7 @@
 | R6 | 冲突时架构/结构无条件优先 + 自动记录 | 红线 | §2.4 + §5 冲突记录表 | 本文件 §2.4 |
 | R7 | 锁纪律 / Receiver 独占 / spawn 走 handle | 红线 | code review | AGENTS.md 代码规范 #2-5 |
 | R8 | 文档同步触发表 | 流程 | §6 | 本文件 §6 |
-| R9 | 版本号四处同步（含 Cargo.lock） | 流程 | 发版检查单 | docs/git-flow.md |
+| R9 | 版本号六处同步（含 launcher 与 Cargo.lock 两条） | 流程 | 发版检查单 | docs/git-flow.md |
 | R10 | 命名 / 错误处理 / Slint 隔离等惯例 | 惯例 | code review | AGENTS.md 代码规范 #6-9 |
 
 ## 2. 红线约束
@@ -114,7 +114,7 @@ R3 / R4 / R5 作为硬性约束覆盖从需求解析到最终校验的完整链�
 | 功能增删 / 方向调整 | `docs/roadmap.md`（当前阶段与候选方向）+ `README.md` 已知限制 |
 | 新增文档文件 | README 文档导航 + 项目结构树 + 本文件 §6.2 清单；新文档必须按 [文档风格与排版规范](style-guide.md) 写 |
 | 文档排版 / 结构改造 | `docs/style-guide.md` 是唯一规范；改造后按其中 §10 自检清单过一遍，两站渲染各抽查一次 |
-| 发版（打 tag） | CHANGELOG.md 新增版本段落、三个版本号同步（Cargo.toml / debian control / CHANGELOG）、Wiki Home 版本声明；**Gitee 侧必须用 `scripts/sync-gitee-release.py` 补齐 tag 与 Release**（两平台并列，无主从） |
+| 发版（打 tag） | CHANGELOG.md 新增版本段落、六处版本号同步（Cargo.toml / launcher/Cargo.toml / Cargo.lock 的主包与 launcher 两条 / debian control / CHANGELOG）、Wiki Home 版本声明；**Gitee 侧必须用 `scripts/sync-gitee-release.py` 补齐 tag 与 Release**（两平台并列，无主从） |
 | 改发版流程 / 发布脚本 / `.github/workflows/release.yml` | `docs/git-flow.md` §3（双平台发布、不可变产物处置）+ `AGENTS.md` 发版流程段；**禁止把发布步骤改回一步到位的 `draft: false` + `files:`**（immutable 下必失败） |
 
 > 表中所有 `Wiki` 均指 **GitHub Wiki 与 Gitee Wiki 两份**，同一变更必须两处都改（见 §6.2 / §6.3），避免两站内容漂移。
@@ -131,7 +131,7 @@ R3 / R4 / R5 作为硬性约束覆盖从需求解析到最终校验的完整链�
 | `docs/arch/*.md` | 架构主题文档：threading（线程/消息/回调）· ui-interaction（Slint 交互/拆分原则）· list-layout（列表布局与列宽契约）· docker-bollard（Docker 接入 + bollard 坑条）· update-manifest（更新清单与 CDN 分发） | ✅ 各主题权威源 |
 | `docs/configuration.md` | 面向使用者：config.json 15 个字段全表、环境变量、命令行参数、快捷键、自动更新调度 | ✅ 配置项权威源（字段以 src/config.rs 为准） |
 | `docs/troubleshooting.md` | 面向使用者：按症状排查（启动/连接/列表/日志/更新/安装卸载/数据安全）+ 真实报错文案对照表 | ✅ 排障权威源（文案以 src/ 内 i18n 调用为准） |
-| `docs/translations.md` | 翻译机制与贡献流程：264 条 msgid、t/trf/trfp 用法、新增语言步骤 | ✅ 翻译权威源 |
+| `docs/translations.md` | 翻译机制与贡献流程：274 条 msgid、t/trf/trfp 用法、新增语言步骤 | ✅ 翻译权威源 |
 | `docs/roadmap.md` | 路线图：当前阶段、候选方向（未排期，不构成承诺）、明确不做的事 | ✅ 方向权威源（只写已想清楚的方向，不写日期） |
 | `docs/style-guide.md` | 文档风格与排版规范：页头三件套、两站可用语法白名单、提示块口径、折叠与页脚导航、提交前 9 项自检 | ✅ **排版唯一规范** |
 | `CONTRIBUTING.md` | 外部贡献入口：开发环境、分支与 PR、代码规范速览、文档同步门禁 | — 引用型，规范全文仍以 AGENTS.md / 本文件为准 |
@@ -142,7 +142,7 @@ R3 / R4 / R5 作为硬性约束覆盖从需求解析到最终校验的完整链�
 | `README.md` | 人类读者的项目概览：功能特性、项目结构树、架构概览、安装使用、依赖表 | — 概览型，内容来自 AGENTS + architecture.md 精简版 |
 | `docs/git-flow.md` | Git Flow 分支与发版规范 | — 只在发版流程变更时更新 |
 | `CHANGELOG.md` | 版本变更记录，按 Keep a Changelog 格式 | ✅ 发版时必须更新 |
-| `packaging/debian/control` | 版本号（与 Cargo.toml 同步） | ✅ 发版四处同步之一（`Cargo.lock` 由 `check-version.sh` 自动核对） |
+| `packaging/debian/control` | 版本号（与 Cargo.toml 同步） | ✅ 发版六处同步之一（`Cargo.lock` 与 launcher 由 `check-version.sh` 一并核对） |
 
 **Wiki（两份独立 git 仓库，内容须保持一致）**：
 

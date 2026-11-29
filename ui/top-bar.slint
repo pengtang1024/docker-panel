@@ -4,6 +4,7 @@ import { VCenterText, CenterText } from "components-align.slint";
 import { IconBtn, Dot } from "components-interact.slint";
 import { UpdateState } from "update-state.slint";
 import { UiState } from "ui-state.slint";
+import { IconPaths } from "icon-paths.slint";
 
 export component TopBar inherits Rectangle {
     height: Theme.top_h;
@@ -42,7 +43,7 @@ export component TopBar inherits Rectangle {
             Path {   width: 18px; height: 18px;
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
-                commands: "M3 3h18v18H3z M3 9h18 M9 21V9";
+                commands: IconPaths.container;
                 viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
                 stroke: Theme.card;
                 stroke-width: 1.5px;
@@ -52,7 +53,7 @@ export component TopBar inherits Rectangle {
             }
         }
 
-        VCenterText { text: "Docker Panel"; horizontal-stretch: 0; font-size: 15px; font-weight: 800; color: Theme.ink; }
+        VCenterText { text: "Docker Panel"; horizontal-stretch: 0; font-size: Theme.fs_lg; font-weight: 800; color: Theme.ink; }
 
         // .conn{gap:5px;font-size:11px;margin-left:2px}
         Rectangle { width: 2px; }  // margin-left:2px 等效间距
@@ -60,7 +61,7 @@ export component TopBar inherits Rectangle {
         VCenterText {
             horizontal-stretch: 0;
             text: UiState.docker_ok ? @tr("Connected") : @tr("Disconnected");
-            font-size: 11px; font-weight: 600; color: Theme.ink_3;
+            font-size: Theme.fs_sm; font-weight: 600; color: Theme.ink_3;
         }
 
         // 采样过期提示（状态位，不是弹窗）：连续多轮没取到数据才出现，恢复后自动消失
@@ -75,7 +76,7 @@ export component TopBar inherits Rectangle {
             text: (UiState.stats_stale && UiState.disk_stale) ? @tr("Live and disk data may be stale")
                 : UiState.stats_stale ? @tr("Live data may be stale")
                 : @tr("Disk data may be stale");
-            font-size: 11px; font-weight: 600; color: Theme.warn;
+            font-size: Theme.fs_sm; font-weight: 600; color: Theme.warn;
         }
 
         Rectangle { horizontal-stretch: 1; }
@@ -108,7 +109,7 @@ export component TopBar inherits Rectangle {
                     background: transparent;
                     Path {
                         width: 14px; height: 14px;
-                        commands: "M11 2a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M21 21l-4.35-4.35";
+                        commands: IconPaths.search;
                         viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
                         stroke: Theme.ink_3;
                         stroke-width: 1.5px;
@@ -133,7 +134,7 @@ export component TopBar inherits Rectangle {
                         width: 100%; height: 100%;
                         visible: search_input.text == "";
                         text: @tr("Search name, image...");
-                        color: Theme.ink_3; font-size: 12px;
+                        color: Theme.ink_3; font-size: Theme.fs;
                     }
 
                     // TextInput —— vertical-alignment:center 让文字垂直居中（默认 top 对齐）
@@ -142,7 +143,7 @@ export component TopBar inherits Rectangle {
                         width: 100%; height: 100%;
                         vertical-alignment: center;
                         text <=> root.search_q;
-                        color: Theme.ink; font-size: 12px;
+                        color: Theme.ink; font-size: Theme.fs;
                         accepted() => { root.search(root.search_q); }
                         edited() => { root.search(root.search_q); }
                     }
@@ -160,7 +161,7 @@ export component TopBar inherits Rectangle {
                         width: 100%; height: 100%;
                         padding-left: 6px; padding-right: 6px;
                         VCenterText {
-                            text: "Ctrl+K"; font-size: 10px; color: Theme.ink_3; font-family: Theme.mono;
+                            text: "Ctrl+K"; font-size: Theme.fs_xs; color: Theme.ink_3; font-family: Theme.mono;
                         }
                     }
                 }

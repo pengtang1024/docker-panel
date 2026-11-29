@@ -2,6 +2,7 @@
 import { Theme } from "theme.slint";
 import { VCenterText, CenterText } from "components-align.slint";
 import { StateArea } from "components-state.slint";
+import { IconPaths } from "icon-paths.slint";
 
 // ============ TabItem — 单个 Tab（严格对齐 prototype .d-tab）============
 // .d-tab{height:36px;padding:0 14px;font-size:12px;font-weight:600;color:var(--ink-3);border-bottom:2px solid transparent}
@@ -16,10 +17,10 @@ export component TabItem inherits Rectangle {
 
     height: 36px;
 
-    property <string> icon_commands: root.icon_name == "container" ? "M3 3h18v18H3z M3 9h18 M9 21V9"
-        : root.icon_name == "image" ? "M12 2L2 7l10 5 10-5-10-5z M2 17l10 5 10-5 M2 12l10 5 10-5"
-        : root.icon_name == "network" ? "M9 2h6v6H9z M2 16h6v6H2z M16 16h6v6h1z M12 8v4 M5 14v-2h14v2"
-        : root.icon_name == "volume" ? "M12 5a9 3 0 1 1-18 0 9 3 0 0 1 18 0z M3 5v14a9 3 0 0 0 18 0V5 M3 12a9 3 0 0 0 18 0"
+    property <string> icon_commands: root.icon_name == "container" ? IconPaths.container
+        : root.icon_name == "image" ? IconPaths.image
+        : root.icon_name == "network" ? IconPaths.network
+        : root.icon_name == "volume" ? IconPaths.volume
         : "";
 
     area := StateArea {
@@ -67,7 +68,7 @@ export component TabItem inherits Rectangle {
 
         if root.badge != "" : VCenterText {
             text: root.badge;
-            font-size: 10px; font-family: Theme.mono;
+            font-size: Theme.fs_xs; font-family: Theme.mono;
             color: root.active ? Theme.ink : Theme.ink_3;
         }
     }

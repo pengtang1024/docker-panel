@@ -49,7 +49,7 @@ export component LedgerRow inherits Rectangle {
     private property <length> menu_mx: root.absolute-position.x + root.width - 14px - 124px;
     private property <length> menu_my: root.absolute-position.y + 26px;
 
-    height: 30px;
+    height: LedgerCols.row_h;
     // 菜单已展开时行高亮必须**保持**：菜单是窗口级浮层，鼠标移到菜单上后
     // 行热区与三个按钮的 hover 全部失效（row_hover 翻假）→ 若只看 row_hover，
     // 一点开菜单行高亮就消失，用户失去「我在操作哪一行」的视觉锚点。

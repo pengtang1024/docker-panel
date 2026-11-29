@@ -163,7 +163,7 @@ fn main() {
     // 后台定时任务：6s stats 采样、30s 卷占用（列表本身由事件驱动刷新）
     bootstrap::spawn_stats_interval(&state);
     bootstrap::spawn_disk_usage_interval(&state);
-    // 自动更新：启动 10s 后检查一次，之后每 6h 轮询（24h 节流）
+    // 自动更新：启动 10s 后检查一次，之后每 30min 唤醒判断（1h 节流）
     update::spawn_scheduler(&state);
 
     // 系统主题热切换监听（auto 模式下每 5s poll gsettings，值翻转才推给 UI）

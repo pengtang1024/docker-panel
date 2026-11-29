@@ -165,13 +165,16 @@ pub(crate) fn network_counts(s: &AppState) -> HashMap<&str, usize> {
     m
 }
 
-/// 容器/镜像的检索匹配（容器 + 镜像 + 网络/卷三处共用同一段查询词）
-pub(crate) fn hit_any(q: &str, fields: &[&str]) -> bool {
-    if q.is_empty() {
+/// 容器/镜像/网络/卷共用的检索匹配：查询词由调用方在行构建循环外**只小写化一次**，
+/// 本函数仅小写化字段。
+///
+/// 旧版 `hit_any` 在每次调用里都小写化 q + 每个字段，N 行构建要多 N 次查询词分配；
+/// 调用方预传小写 q 后语义完全一致（如 "NGINX" 与 "nginx" 都匹配字段 "nginx"）。
+pub(crate) fn hit_any_lower(q_lower: &str, fields: &[&str]) -> bool {
+    if q_lower.is_empty() {
         return true;
     }
-    let q = q.to_lowercase();
-    fields.iter().any(|f| f.to_lowercase().contains(&q))
+    fields.iter().any(|f| f.to_lowercase().contains(q_lower))
 }
 
 pub(crate) fn container_of<'a>(s: &'a AppState, id: &str) -> Option<&'a ContainerInfo> {

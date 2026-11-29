@@ -6,6 +6,7 @@
 //   - 列起点固定是表格的核心价值：表头与行必须用同一组列宽（由 TableShell 统一下发）。
 import { Theme } from "theme.slint";
 import { VCenterText, RightText } from "components-align.slint";
+import { IconPaths } from "icon-paths.slint";
 
 /// 列表列宽契约（表头与行共用的几何真相源）
 export global ListCols {
@@ -58,8 +59,8 @@ export component ListHeadCell inherits Rectangle {
             Path {
                 width: 9px; height: 9px;
                 commands: root.desc
-                    ? "M12 5v14 M5 12l7 7 7-7"
-                    : "M12 19V5 M5 12l7-7 7 7";
+                    ? IconPaths.arrow_down
+                    : IconPaths.arrow_up;
                 viewbox-x: 0; viewbox-y: 0;
                 viewbox-width: 24; viewbox-height: 24;
                 stroke: Theme.ink_3;
@@ -91,8 +92,8 @@ export component ListHeadCell inherits Rectangle {
         Path {
             width: 9px; height: 9px;
             commands: root.desc
-                ? "M12 5v14 M5 12l7 7 7-7"
-                : "M12 19V5 M5 12l7-7 7 7";
+                ? IconPaths.arrow_down
+                : IconPaths.arrow_up;
             viewbox-x: 0; viewbox-y: 0;
             viewbox-width: 24; viewbox-height: 24;
             stroke: Theme.ink_3;

@@ -2,6 +2,7 @@
 import { Theme } from "theme.slint";
 import { VCenterText, CenterText } from "components-align.slint";
 import { Dropdown, MenuItem } from "components-interact.slint";
+import { IconPaths } from "icon-paths.slint";
 
 component SortRow inherits Rectangle {
     in property <string> label: "";
@@ -40,7 +41,7 @@ component SortRow inherits Rectangle {
             width: 14px;
             Path {
                 width: 10px; height: 10px;
-                commands: root.desc ? "M12 5v14 M5 12l7 7 7-7" : "M12 19V5 M5 12l7-7 7 7";
+                commands: root.desc ? IconPaths.arrow_down : IconPaths.arrow_up;
                 viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
                 stroke: Theme.ink_3;
                 stroke-width: 1.5px;
@@ -142,13 +143,13 @@ export component CardMenuLayer inherits Dropdown {
         clicked => { root.stop_card(root.id); }
     }
     if root.kind == 0 : MenuItem {
-        icon_name: "more";
+        icon_name: "file-text";
         label: @tr("Logs");
         clicked => { root.logs(root.id); }
     }
     // 镜像 / 网络 / 卷：详情 + 删除（分组 kind=4 有自己的菜单项，不复用）
     if root.kind != 0 && root.kind != 4 : MenuItem {
-        icon_name: "more";
+        icon_name: "info";
         label: @tr("Details");
         clicked => { root.details(root.id); }
     }

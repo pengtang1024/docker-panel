@@ -37,6 +37,7 @@ import { IconBtn } from "components-interact.slint";
 import { MicroBar } from "components-chip.slint";
 import { LedgerCols } from "ledger-cols.slint";
 import { ContainerRow } from "models.slint";
+import { IconPaths } from "icon-paths.slint";
 
 export component TreeBand inherits Rectangle {
     in property <ContainerRow> data;
@@ -99,7 +100,7 @@ export component TreeBand inherits Rectangle {
                 Path {
                     width: 10px;
                     height: 10px;
-                    commands: root.data.expanded ? "M6 9l6 6 6-6" : "M9 6l6 6-6 6";
+                    commands: root.data.expanded ? IconPaths.chevron_down : IconPaths.chevron_up;
                     viewbox-x: 0;
                     viewbox-y: 0;
                     viewbox-width: 24;

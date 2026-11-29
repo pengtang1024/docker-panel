@@ -5,6 +5,7 @@ import { Dropdown, MenuItem, IconBtn } from "components-interact.slint";
 import { StateArea } from "components-state.slint";
 import { UiState } from "ui-state.slint";
 import { IconPaths } from "icon-paths.slint";
+import { Layout } from "layout.slint";
 
 // ============ Chip（严格对齐 prototype .chip{height:28px;padding:0 12px;border-radius:14px;font-size:12px;font-weight:600}）============
 component Chip inherits Rectangle {
@@ -16,6 +17,10 @@ component Chip inherits Rectangle {
     height: 28px;
     border-radius: 14px;
     background: root.active ? Theme.ink : Theme.line_2;
+    // 响应式 padding：roomy 12px / standard 10px / narrow 8px / 插件态 6px
+    property <length> pad: Layout.roomy ? 12px : Layout.narrow == false ? 10px : (Layout.mini || Layout.micro) == false ? 8px : 6px;
+    // 品牌标签：<640（mini/micro）隐去，只留数字；≥640 保留短标签
+    property <bool> show-label: (Layout.mini || Layout.micro) == false;
     area := StateArea {
         // 统一到 M3 state layer（Theme.ink）：原先用 row_hover，其 dark 值
         // 与本组件背景 line_2 几乎同色，8% 叠加实测 Δ≈-1 完全看不见。
@@ -25,8 +30,8 @@ component Chip inherits Rectangle {
     }
     HorizontalLayout {
         width: 100%; height: 100%;
-        spacing: 5px; padding-left: 12px; padding-right: 12px;
-        VCenterText { text: root.label; font-size: Theme.fs; font-weight: 600; color: root.active ? Theme.card : Theme.ink_2; }
+        spacing: 5px; padding-left: root.pad; padding-right: root.pad;
+        if root.show-label : VCenterText { text: root.label; font-size: Theme.fs; font-weight: 600; color: root.active ? Theme.card : Theme.ink_2; }
         VCenterText { text: root.n; font-size: Theme.fs_sm; font-family: Theme.mono; color: root.active ? Theme.card : Theme.ink_3; }
     }
 }
@@ -37,10 +42,19 @@ component ViewTab inherits Rectangle {
     in property <int> n: 0;
     in property <bool> active: false;
     in property <int> idx: 0;
+    in property <string> icon-name: "";
     callback clicked(int);
     height: 100%;
     border-radius: Theme.r_sm;
     background: root.active ? Theme.card : transparent;
+    // compact/tight（640–879）与插件态（<640）：隐数字
+    property <bool> show-count: Layout.narrow == false;
+    // micro/mini（<640）：只留图标
+    property <bool> plugin-mode: Layout.mini || Layout.micro;
+    property <string> icon-path: root.icon-name == "image" ? IconPaths.image
+        : root.icon-name == "network" ? IconPaths.network
+        : root.icon-name == "volume" ? IconPaths.volume
+        : IconPaths.container;
     area := StateArea {
         // 统一到 Theme.ink：row_hover #232327 叠在透明背景（下层 bg #0c0c0e）上几乎无变化
         layer_color: Theme.ink;
@@ -49,10 +63,27 @@ component ViewTab inherits Rectangle {
     }
     HorizontalLayout {
         width: 100%; height: 100%;
-        padding-left: 13px; padding-right: 13px;
-        spacing: 6px; alignment: center;
-        VCenterText { text: root.label; font-size: Theme.fs; font-weight: 600; color: root.active ? Theme.ink : Theme.ink_3; }
-        VCenterText { text: root.n; font-size: Theme.fs_xs; font-family: Theme.mono; color: root.active ? Theme.ink : Theme.ink_3; }
+        padding-left: root.plugin-mode ? 8px : 13px; padding-right: root.plugin-mode ? 8px : 13px;
+        spacing: 4px; alignment: center;
+        // 插件态图标（14x14），非插件态不渲染
+        if root.plugin-mode && root.icon-name != "" : Rectangle {
+            width: 14px; height: 14px;
+            Path {
+                width: 14px; height: 14px;
+                commands: root.icon-path;
+                viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+                stroke: root.active ? Theme.ink : Theme.ink_3;
+                stroke-width: 1.5px;
+                stroke-line-cap: round;
+                stroke-line-join: round;
+                fill: transparent;
+            }
+        }
+        // 插件态只留图标，隐文字；其余档位保留完整文字
+        if root.plugin-mode == false : VCenterText {
+            text: root.label; font-size: Theme.fs; font-weight: 600; color: root.active ? Theme.ink : Theme.ink_3;
+        }
+        if root.show-count : VCenterText { text: root.n; font-size: Theme.fs_xs; font-family: Theme.mono; color: root.active ? Theme.ink : Theme.ink_3; }
     }
 }
 
@@ -88,14 +119,15 @@ export component SubBar inherits Rectangle {
     HorizontalLayout {
         width: 100%;
         height: 100%;
-        spacing: 6px;
-        padding-left: 14px;
-        padding-right: 14px;
+        spacing: Layout.gap;
+        padding-left: Layout.pad-x;
+        padding-right: Layout.pad-x;
         cross-axis-alignment: center;
 
         // —— 容器视图专属：状态芯片 + 排序菜单 + 多选 ——
         // 芯片计数口径 = **可见容器集合**（内联树展开后实际渲染成行的那些容器），
         // 与台账行数同源；其它三个视图各有自己的表头排序，这些控件对它们无意义。
+        // Chip/ViewTab 内部按 Layout 断点自行切换形态（<640 只数字/图标，<880 隐数字）。
         if root.view == 0 : Chip { label: @tr("All"); n: UiState.chip_total; active: root.filter == "all"; key: "all"; clicked(k) => { root.set_filter(k); } }
         if root.view == 0 : Chip { label: @tr("Running"); n: UiState.chip_running; active: root.filter == "running"; key: "running"; clicked(k) => { root.set_filter(k); } }
         if root.view == 0 : Chip { label: @tr("Stopped"); n: UiState.chip_total - UiState.chip_running; active: root.filter == "stopped"; key: "stopped"; clicked(k) => { root.set_filter(k); } }
@@ -184,10 +216,10 @@ export component SubBar inherits Rectangle {
             HorizontalLayout {
                 width: 100%; height: 100%;
                 spacing: 2px; padding: 2px; alignment: center;
-                ViewTab { label: @tr("Containers"); n: UiState.total_containers; active: root.view == 0; idx: 0; clicked(i) => { root.set_view(i); } }
-                ViewTab { label: @tr("Images"); n: UiState.total_images; active: root.view == 1; idx: 1; clicked(i) => { root.set_view(i); } }
-                ViewTab { label: @tr("Networks"); n: UiState.total_networks; active: root.view == 2; idx: 2; clicked(i) => { root.set_view(i); } }
-                ViewTab { label: @tr("Volumes"); n: UiState.total_volumes; active: root.view == 3; idx: 3; clicked(i) => { root.set_view(i); } }
+                ViewTab { label: @tr("Containers"); icon-name: "container"; n: UiState.total_containers; active: root.view == 0; idx: 0; clicked(i) => { root.set_view(i); } }
+                ViewTab { label: @tr("Images"); icon-name: "image"; n: UiState.total_images; active: root.view == 1; idx: 1; clicked(i) => { root.set_view(i); } }
+                ViewTab { label: @tr("Networks"); icon-name: "network"; n: UiState.total_networks; active: root.view == 2; idx: 2; clicked(i) => { root.set_view(i); } }
+                ViewTab { label: @tr("Volumes"); icon-name: "volume"; n: UiState.total_volumes; active: root.view == 3; idx: 3; clicked(i) => { root.set_view(i); } }
             }
         }
     }

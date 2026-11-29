@@ -5,9 +5,13 @@ import { IconBtn, Dot } from "components-interact.slint";
 import { UpdateState } from "update-state.slint";
 import { UiState } from "ui-state.slint";
 import { IconPaths } from "icon-paths.slint";
+import { Layout } from "layout.slint";
 
 export component TopBar inherits Rectangle {
-    height: Theme.top_h;
+    // 响应式：short（窗口高度 <480）把顶栏压到 40px。
+    // ⚠️ app.slint 的 TopBar 实例上也写了 height: Theme.top_h；实例绑定优先于
+    //    组件定义里的同名绑定，R7 集成时需移除那一行重复声明才能让本档生效。
+    height: Layout.short ? 40px : Theme.top_h;
     background: Theme.card;
 
     Rectangle {
@@ -26,13 +30,19 @@ export component TopBar inherits Rectangle {
     callback focus_search();
     focus_search() => { search_input.focus(); }
 
+    // 响应式形态：
+    //   plugin_mode = <640（mini/micro）—— 品牌只留 logo、搜索收成单图标、连接只留状态点
+    //   narrow      = <880          —— stale 只留圆点、不显示长文案
+    property <bool> plugin_mode: Layout.mini || Layout.micro;
+
     // ⚠️ Slint HorizontalLayout 默认 stretch：Text 的 horizontal-stretch>0 会被均分剩余宽度
     // （实测 brand/conn 各吞 300+px 把"已连接"顶到窗口中央）。全部 stretch:0，
     // 只留一个弹性 spacer 把搜索框与按钮组钉在右侧（对齐 prototype .search{margin-left:auto}）。
     HorizontalLayout {
         width: 100%; height: 100%;
-        spacing: 10px;
-        padding-left: 14px; padding-right: 14px;
+        // 断点间距/边距：≥880 保持原 10px/14px；窄档收紧到 6px/10px 与 4px/8px
+        spacing: Layout.gap;
+        padding-left: Layout.pad-x; padding-right: Layout.pad-x;
         cross-axis-alignment: center;
 
         // .brand .mark{width:26px;height:26px;background:var(--ink);border-radius:var(--r-md)}
@@ -53,25 +63,31 @@ export component TopBar inherits Rectangle {
             }
         }
 
-        VCenterText { text: "Docker Panel"; horizontal-stretch: 0; font-size: Theme.fs_lg; font-weight: 800; color: Theme.ink; }
+        // 品牌文字只在 ≥640 出现；插件态只留 logo
+        if root.plugin_mode == false : VCenterText {
+            horizontal-stretch: 0;
+            text: "Docker Panel"; font-size: Theme.fs_lg; font-weight: 800; color: Theme.ink;
+        }
 
         // .conn{gap:5px;font-size:11px;margin-left:2px}
         Rectangle { width: 2px; }  // margin-left:2px 等效间距
         Dot { on: UiState.docker_ok; dot_size: 6px; }
-        VCenterText {
+        // 插件态连接状态只留色点，文字隐去
+        if root.plugin_mode == false : VCenterText {
             horizontal-stretch: 0;
             text: UiState.docker_ok ? @tr("Connected") : @tr("Disconnected");
             font-size: Theme.fs_sm; font-weight: 600; color: Theme.ink_3;
         }
 
-        // 采样过期提示（状态位，不是弹窗）：连续多轮没取到数据才出现，恢复后自动消失
+        // 采样过期提示（状态位，不是弹窗）：连续多轮没取到数据才出现，恢复后自动消失。
+        // 色点始终可见；文案只在 ≥880 显示（640–879 与插件态收成小圆点）。
         if UiState.stats_stale || UiState.disk_stale : Rectangle {
             horizontal-stretch: 0;
             width: 5px; height: 5px;
             border-radius: 2.5px;
             background: Theme.warn;
         }
-        if UiState.stats_stale || UiState.disk_stale : VCenterText {
+        if (UiState.stats_stale || UiState.disk_stale) && Layout.narrow == false : VCenterText {
             horizontal-stretch: 0;
             text: (UiState.stats_stale && UiState.disk_stale) ? @tr("Live and disk data may be stale")
                 : UiState.stats_stale ? @tr("Live data may be stale")
@@ -81,13 +97,17 @@ export component TopBar inherits Rectangle {
 
         Rectangle { horizontal-stretch: 1; }
 
-        Rectangle { width: 1px; height: 20px; background: Theme.line; }
+        if root.plugin_mode == false : Rectangle { width: 1px; height: 20px; background: Theme.line; }
 
         // .search{margin-left:auto;width:300px;height:32px;padding:0 10px;gap:8px;background:var(--line-2)}
         // .search:focus-within{border-color:var(--ink-3);background:var(--card)}
+        // 宽度分档：full/wide 300 / standard 180 / compact+tight 100 / mini+micro 32（单图标）
         search_box := Rectangle {
             height: 32px;
-            width: 300px;
+            width: root.plugin_mode ? 32px
+                : Layout.standard ? 180px
+                : Layout.narrow ? 100px
+                : 300px;
             border-radius: Theme.r_md;
             background: search_input.has-focus ? Theme.card : Theme.line_2;
             border-width: 1px;
@@ -95,15 +115,17 @@ export component TopBar inherits Rectangle {
 
             HorizontalLayout {
                 width: 100%; height: 100%;
-                spacing: 8px;
-                padding-left: 10px; padding-right: 10px;
+                // 插件态 32px = 9px 左内边距 + 14px 图标 + 9px 右内边距，gap 归零
+                spacing: root.plugin_mode ? 0px : 8px;
+                padding-left: root.plugin_mode ? 9px : 10px;
+                padding-right: root.plugin_mode ? 9px : 10px;
                 // ⚠️ Slint alignment 是主轴(水平)分布 = CSS justify-content
                 // cross-axis-alignment 才是交叉轴(垂直) = CSS align-items
                 // 这里需要 stretch 主轴让 horizontal-stretch 生效，同时垂直居中所有子元素
                 alignment: stretch;
                 cross-axis-alignment: center;
 
-                // 放大镜图标 — 点击也能聚焦（包在 Rectangle 里放 MouseArea）
+                // 放大镜图标 — 点击也能聚焦（包在 Rectangle 里放 TouchArea）
                 Rectangle {
                     width: 14px; height: 14px;
                     background: transparent;
@@ -119,12 +141,15 @@ export component TopBar inherits Rectangle {
                     }
                     TouchArea {
                         width: 100%; height: 100%;
-                        clicked => { search_input.focus(); }
+                        clicked => { root.focus_search(); }
                     }
                 }
 
-                // 输入区：外层 Rectangle stretch:1，内部 VCenterText placeholder（下层）+ TextInput（上层）绝对定位
+                // 输入区：外层 Rectangle stretch:1，内部 VCenterText placeholder（下层）+ TextInput（上层）绝对定位。
+                // ⚠️ 用 visible 而不用 if 移除：TextInput 必须始终实例化，focus_search() 才能聚焦。
+                // 插件态搜索框只有 32px，输入区被挤成 0 宽并隐藏，点击图标仍可聚焦输入。
                 Rectangle {
+                    visible: root.plugin_mode == false;
                     horizontal-stretch: 1;
                     height: 100%;
 
@@ -149,9 +174,10 @@ export component TopBar inherits Rectangle {
                     }
                 }
 
-                // Ctrl+K 快捷键标签：必须显式 width + horizontal-stretch:0
+                // Ctrl+K 快捷键标签：≥880（standard/full/wide）保留，<880 让位给输入区。
+                // 必须显式 width + horizontal-stretch:0
                 // （Rectangle 无固有尺寸，alignment:stretch 下无 width 会被拉满或塌缩）
-                Rectangle {
+                if Layout.narrow == false : Rectangle {
                     horizontal-stretch: 0;
                     width: 46px; height: 20px;
                     border-width: 1px; border-color: Theme.line;
@@ -168,8 +194,9 @@ export component TopBar inherits Rectangle {
             }
         }
 
-        Rectangle { width: 1px; height: 20px; background: Theme.line; }
+        if root.plugin_mode == false : Rectangle { width: 1px; height: 20px; background: Theme.line; }
 
+        // 图标按钮组全档保留，确保热区命中顺序与回调不变
         IconBtn { icon_name: Theme.theme_mode == 1 ? "sun" : Theme.theme_mode == 2 ? "moon" : "monitor"; icon_size: 16px; tip: @tr("Theme"); clicked => { root.theme_click(); } }
         settings_icon := IconBtn { icon_name: "settings"; icon_size: 16px; tip: @tr("Settings"); clicked => { root.settings_click(); } }
         IconBtn { icon_name: "refresh"; icon_size: 16px; tip: @tr("Refresh"); clicked => { root.refresh_click(); } }

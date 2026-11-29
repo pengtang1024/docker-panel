@@ -1,6 +1,7 @@
 // dialogs.slint — PullDialog / CleanupDialog（继承 DialogShell 基类）
 // 结构：每个子类直接写 VerticalLayout { Header + Body + Footer } 落到 @children
 import { Theme } from "theme.slint";
+import { Layout } from "layout.slint";
 import { VCenterText } from "components-align.slint";
 import { TextButton, CheckBox, ProgressBar } from "components-interact.slint";
 import { TextField } from "components-form.slint";
@@ -65,7 +66,9 @@ export component PullDialog inherits DialogShell {
     in-out property <string> status: "";
     callback submit(string);
 
-    card_height: 360px;
+    // short 档（高<480）适度收矮，避免矮窗里弹窗几乎占满屏幕；DialogShell 还会
+    // 按 win-height 再收敛一次，双保险不溢出。
+    card_height: Layout.short ? 300px : 360px;
 
     // —— 完整 VerticalLayout（Header + Body + Footer）落到 DialogShell 的 @children ——
     VerticalLayout {
@@ -144,7 +147,10 @@ export component CleanupDialog inherits DialogShell {
     callback submit(bool, bool, bool, bool);
 
     // 结果视图只有几行文本，不需要勾选列表那么高：卡片收矮，避免一大片空白。
-    card_height: root.result != "" ? 280px : 420px;
+    // short 档再收一档（DialogShell 另按 win-height 收敛，双保险不溢出）。
+    card_height: Layout.short
+        ? (root.result != "" ? 230px : 320px)
+        : (root.result != "" ? 280px : 420px);
 
     VerticalLayout {
         width: 100%; height: 100%; spacing: 0px;

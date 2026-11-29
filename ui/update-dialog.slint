@@ -11,6 +11,7 @@
 // ⚠️ visible:false 仍占布局空间（官方文档明确）→ 条件显隐一律用 `if`
 //    条件渲染，`visible:` 只会藏画面、留空档。
 import { Theme } from "theme.slint";
+import { Layout } from "layout.slint";
 import { VCenterText, CenterText } from "components-align.slint";
 import { TextButton, ProgressBar } from "components-interact.slint";
 import { DialogShell } from "components-dialog.slint";
@@ -34,11 +35,18 @@ export component UpdateDialog inherits DialogShell {
     callback open_page();
     callback restart();
 
+    // 宽窗沿用 560px；DialogShell 会按 win-width - 2*pad-x 收敛，窄窗不溢出。
     card_width: 560px;
-    card_height: root.busy ? 420px
-        : (root.available && root.restart_needed == false) ? 540px
-        : root.checking ? 300px
-        : 320px;
+    // short 档（高<480）整体收矮一档；DialogShell 另按 win-height 收敛。
+    card_height: Layout.short
+        ? (root.busy ? 300px
+            : (root.available && root.restart_needed == false) ? 360px
+            : root.checking ? 240px
+            : 240px)
+        : (root.busy ? 420px
+            : (root.available && root.restart_needed == false) ? 540px
+            : root.checking ? 300px
+            : 320px);
 
     VerticalLayout {
         width: 100%; height: 100%; spacing: 0px;

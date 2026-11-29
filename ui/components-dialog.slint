@@ -6,6 +6,7 @@
 //      → 所以 DialogShell 只提供 card 容器 + @children，子类写完整 Header/Body/Footer
 //   4. Slint 一个组件只能有一个 @children 入口
 import { Theme } from "theme.slint";
+import { Layout } from "layout.slint";
 
 /// DialogShell — 通用对话框外壳
 /// 结构：全屏遮罩 TouchArea → 居中 card（硬值宽高）→ TouchArea 防穿透 → @children
@@ -16,6 +17,14 @@ export component DialogShell inherits Rectangle {
     in-out property <length> card_width: 420px;
     in-out property <length> card_height: 300px;
     callback close();
+
+    // 响应式实际尺寸（R5）：宽度默认沿用子类 card_width（420/560px），窄窗时收敛到
+    //   win-width - 2*pad-x，保证弹窗两侧始终留 pad-x，永不溢出窗口。
+    //   高度同理按 win-height 收敛，矮窗（Layout.short）也不溢出；160px 下限保护
+    //   Header(min 60) + Footer(min 56) 不被压穿。
+    //   Layout global 由 app.slint 单向灌入 root.width/height；这里只读。
+    out property <length> eff_card_width: Math.min(root.card_width, Layout.win-width - 2 * Layout.pad-x);
+    out property <length> eff_card_height: Math.max(160px, Math.min(root.card_height, Layout.win-height - 2 * Layout.pad-x));
 
     width: 100%;
     height: 100%;
@@ -29,10 +38,11 @@ export component DialogShell inherits Rectangle {
         height: root.height;
         clicked => { root.close(); }
 
-        // 居中 card（硬值宽高，内容驱动的 layout.min_width/min_height 在 TouchArea 包装下不可靠）
+        // 居中 card（显式宽高；内容驱动的 layout.min_width/min_height 在 TouchArea 包装下不可靠）
+        // 宽高改为收敛后的 eff_*，断点切换时自动重算，遮罩/防穿透/子层结构保持不变。
         Rectangle {
-            width: root.card_width;
-            height: root.card_height;
+            width: root.eff_card_width;
+            height: root.eff_card_height;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
 

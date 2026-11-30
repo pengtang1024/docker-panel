@@ -316,8 +316,10 @@ docker-panel/
 │   ├── settings-state.slint # 设置弹窗开关 global
 │   ├── menu-layers.slint   # 浮动菜单层：排序菜单 + 行「···」菜单（须在列表区之后渲染）
 │   ├── components-*.slint  # 原子组件库按职能拆分：interact / nav / form / chip / align / state / empty / feedback / dialog
+│   ├── prototype.html      # HTML 视觉原型（可运行的交互/视觉演示，非上线产物）
+│   └── PROTOTYPE_SPEC.md   # 原型设计定稿：Slint 落地的唯一视觉与交互规范源（对应 prototype.html）
 │
-├── src/                    # Rust 层（所有 ≤ 300 行）
+├── src/                    # Rust 层（R2 口径实测：3 个文件正文 > 300 行待拆分——src/ui_update/tests.rs 326 / src/event_watch.rs 305 / src/update/version.rs 305；其余均合规）
 │   ├── main.rs             # 组装入口：CLI 参数（--version/-V/--help/--status）→ 单实例锁 → i18n → AppState → MainWindow → consumer/bootstrap 启动 → ui.run() → 优雅退出
 │   ├── cli.rs              # 命令行参数解析（纯函数 + 单测）：--version / -V / --help / --status；未知参数照常启动 GUI
 │   ├── single_instance.rs  # 单实例锁（抽象 socket 互斥 + 文件 socket raise IPC；锁文件被删仍拦截，陈旧锁自动清理，Drop 时释放）
@@ -395,7 +397,8 @@ docker-panel/
 │   ├── troubleshooting.md  # 故障排查（启动 / 连接 / 列表 / 更新 / 日志 / 安装卸载 / 数据安全）
 │   ├── translations.md     # 翻译指南（274 条 msgid / t·trf·trfp / 新增语言步骤）
 │   ├── agents-rules.md     # 规则配置层（规则地图 + 红线约束 + 四阶段门禁 + 冲突记录）
-│   └── git-flow.md         # Git Flow 分支与发版规范
+│   ├── git-flow.md         # Git Flow 分支与发版规范
+│   └── evolution-assessment.md # 历史结构评估记录（问题已随 A1/A2/U-01 拆分修复，当前行数口径以 R2 实测为准）
 ├── launcher/               # deb 里的 /usr/bin/docker-panel 验签启动器（独立 workspace 成员）
 │   ├── src/main.rs         # 候选收集（用户副本 / deb 种子）+ 版本排序 + --print-target
 │   ├── src/verify.rs       # 用户副本验签 / 种子按 root 属主信任 / 运行体 sha256 校验
@@ -467,4 +470,5 @@ docker-panel/
 | **想参与** | [贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [支持与求助](SUPPORT.md) · [安全策略](SECURITY.md) | 提 PR、提问、报漏洞 |
 | | [路线图](docs/roadmap.md) | 下一步想做什么、明确不做什么 |
 | **想读实现** | [架构设计](docs/architecture.md) · [文档风格规范](docs/style-guide.md) · [规则配置层](docs/agents-rules.md) · [Git Flow 规范](docs/git-flow.md) · [AGENTS.md](AGENTS.md) | 线程模型、模块地图、开发门禁 |
+| | [历史结构评估](docs/evolution-assessment.md) · [UI 原型](ui/prototype.html) · [原型规范](ui/PROTOTYPE_SPEC.md) | 历史评估（问题已修复，当前口径以 R2 实测为准）、可运行视觉原型与 Slint 落地规范源 |
 | **变更与法务** | [更新日志](CHANGELOG.md) · [许可证](LICENSE) · [第三方声明](THIRD-PARTY-NOTICES.md) · [许可选择](LICENSING.md) | 版本改了什么、许可义务 |

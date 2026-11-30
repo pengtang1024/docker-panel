@@ -59,7 +59,7 @@ docker-panel/
 ├── rust-toolchain.toml       stable 通道 + rustfmt / clippy（本地统一；CI 另钉 1.99.1）
 ├── build.rs                  slint_build::compile_with_config + with_bundled_translations("translations")
 │
-├── src/                       Rust 层（绝大多数文件正文 ≤ 300 行；3 个历史文件待拆分，见 docs/evolution-assessment.md）
+├── src/                       Rust 层（R2 口径实测：3 个文件正文 > 300 行待拆分——src/ui_update/tests.rs 326 / src/event_watch.rs 305 / src/update/version.rs 305；其余均合规）
 │   ├── main.rs                组装入口：i18n → AppState → MainWindow → consumer/bootstrap 启动 → ui.run() → 优雅退出
 │   ├── slint_gen.rs           include_modules!() 集中入口
 │   ├── i18n.rs                locale 检测（zh*→zh_CN）+ Rust 侧 t()/trf()/trfp()（复数，对齐 @tr 的 `"sing" | "plural" % n`）+ slint_language()

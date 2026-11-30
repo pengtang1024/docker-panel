@@ -44,9 +44,12 @@ export component TreeBand inherits Rectangle {
     /// 名称 / 镜像两列的宽度（由 LedgerArea 统一算好下发，与表头、容器行同一组）
     in property <length> name_w: 200px;
     in property <length> image_w: 200px;
-    // 响应式列显隐（父级统一判定，保证表头 / 行 / 带三者列起点一致）
+    // 响应式列显隐（父级 LedgerArea 统一判定并下发，保证表头 / 行 / 带三者列起点一致，规范 #20/#25）
     in property <bool> show_disk: true;
     in property <bool> show_ports: true;
+    in property <bool> show_bars: true;     // tight 以下隐 CPU / 内存微条，只留数值
+    in property <bool> show_image: true;    // mini / micro 插件态隐镜像列
+    in property <bool> show_actions: true;  // mini / micro 插件态隐操作列
     /// 该分组的「···」菜单是否展开（父级用 CardMenu.id == row.id 判定）
     in property <bool> menu_open: false;
 
@@ -60,8 +63,8 @@ export component TreeBand inherits Rectangle {
 
     // 动作浮层显形：行 hover、按钮自身 hover（否则按钮显形后抢走 hover 会来回抖动）
     // 或菜单已展开
-    private property <bool> act_show: band_hover.has-hover || root.menu_open
-        || main_btn.hovered || logs_btn.hovered || more_btn.hovered;
+    private property <bool> act_show: root.show_actions && (band_hover.has-hover || root.menu_open
+        || main_btn.hovered || logs_btn.hovered || more_btn.hovered);
     /// 菜单锚点（窗口坐标）：右对齐 more_btn 右边缘
     private property <length> menu_mx: root.absolute-position.x + root.width - 14px - 124px;
     private property <length> menu_my: root.absolute-position.y + 24px;
@@ -148,8 +151,8 @@ export component TreeBand inherits Rectangle {
             }
         }
 
-        // CPU 微条（分组带用**自己的基准**：各分组总和的最大值）
-        MicroBar {
+        // CPU 微条（tight 以下隐；分组带用**自己的基准**：各分组总和的最大值）
+        if root.show_bars : MicroBar {
             bar_w: LedgerCols.cpu_bar_w;
             ratio: root.data.cpu_ratio;
             fill: Theme.bar_cpu;
@@ -164,8 +167,8 @@ export component TreeBand inherits Rectangle {
             overflow: elide;
         }
 
-        // 内存微条（同上，基准 = 各分组内存总和的最大值）
-        MicroBar {
+        // 内存微条（tight 以下隐；同上，基准 = 各分组内存总和的最大值）
+        if root.show_bars : MicroBar {
             bar_w: LedgerCols.mem_bar_w;
             ratio: root.data.mem_ratio;
             fill: Theme.bar_mem;
@@ -190,13 +193,16 @@ export component TreeBand inherits Rectangle {
             overflow: elide;
         }
 
-        // 镜像 / 端口列：分组无对应值（留空保持列起点）
-        Rectangle { width: root.image_w; height: 1px; horizontal-stretch: 0; }
+        // 镜像 / 端口列：分组无对应值（留空保持列起点；镜像随 show_image 隐现）
+        if root.show_image : Rectangle { width: root.image_w; height: 1px; horizontal-stretch: 0; }
         if root.show_ports : Rectangle { width: LedgerCols.ports_w; height: 1px; horizontal-stretch: 0; }
 
         // 操作列：未 hover 显示成员计数，hover 后显示与容器行同款的 3 个按钮
+        // mini / micro 插件态整列折叠为 0 宽 + clip（按钮 id 被 act_show 引用，不能移进 if 块）
         Rectangle {
-            width: LedgerCols.act_w; height: 22px;
+            width: root.show_actions ? LedgerCols.act_w : 0px;
+            clip: true;
+            height: 22px;
             HorizontalLayout {
                 width: 100%; height: 100%;
                 spacing: 2px;

@@ -4,6 +4,7 @@
 // （top-bar 也这样用，跨文件 global 是安全路径；禁的是 delegate 里 import AppActions），
 // 动作通过 callback 交回 overlays → app.slint → AppActions → Rust 持久化。
 import { Theme } from "theme.slint";
+import { Layout } from "layout.slint";
 import { VCenterText } from "components-align.slint";
 import { TextButton, CheckBox } from "components-interact.slint";
 import { DialogShell } from "components-dialog.slint";
@@ -39,8 +40,10 @@ export component SettingsDialog inherits DialogShell {
     callback set_auto_install(bool);
     callback set_auto_restart(bool);
 
+    // 宽窗沿用 420px；DialogShell 会按 win-width - 2*pad-x 收敛，窄窗不溢出。
     card_width: 420px;
-    card_height: 330px;
+    // short 档（高<480）收矮；DialogShell 另按 win-height 收敛。
+    card_height: Layout.short ? 280px : 330px;
 
     VerticalLayout {
         width: 100%; height: 100%; spacing: 0px;

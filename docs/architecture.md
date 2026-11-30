@@ -59,7 +59,7 @@ docker-panel/
 ├── rust-toolchain.toml       stable 通道 + rustfmt / clippy（本地统一；CI 另钉 1.99.1）
 ├── build.rs                  slint_build::compile_with_config + with_bundled_translations("translations")
 │
-├── src/                       Rust 层（绝大多数文件正文 ≤ 300 行；3 个历史文件待拆分，见 docs/evolution-assessment.md）
+├── src/                       Rust 层（R2 口径实测：3 个文件正文 > 300 行待拆分——src/ui_update/tests.rs 326 / src/event_watch.rs 305 / src/update/version.rs 305；其余均合规）
 │   ├── main.rs                组装入口：i18n → AppState → MainWindow → consumer/bootstrap 启动 → ui.run() → 优雅退出
 │   ├── slint_gen.rs           include_modules!() 集中入口
 │   ├── i18n.rs                locale 检测（zh*→zh_CN）+ Rust 侧 t()/trf()/trfp()（复数，对齐 @tr 的 `"sing" | "plural" % n`）+ slint_language()
@@ -147,6 +147,7 @@ docker-panel/
     ├── ledger-band.slint      台账概览带：4 个计数 + CPU 占用 TOP4
     ├── ledger-cols.slint      台账列宽契约 global（表头与行共用同一组列宽）+ row_h 台账行高令牌
     ├── icon-paths.slint       Lucide SVG path commands 全局常量表（IconPaths，无环 DAG 叶子节点）
+    ├── layout.slint           响应式断点 global（7 档宽度 + short 高度档 + gap/pad-x）
     ├── image-list.slint       镜像表格列表（inherits TableShell）：repo:tag · 大小 · 创建时间 + 行内 play/more
     ├── network-list.slint     网络表格列表（inherits TableShell）：名称 · driver · 子网
     ├── volume-list.slint      卷表格列表（inherits TableShell）：名称 · 大小 · 挂载点

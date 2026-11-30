@@ -15,6 +15,7 @@ import { UiState } from "ui-state.slint";
 import { MaterialTheme } from "material-theme.slint";
 import { MaterialPalette, MaterialSchemes } from "@material";
 import { Palette } from "std-widgets.slint";
+import { Layout } from "layout.slint";
 // 再导出：Slint 只把「主文件导出的类型」暴露给 Rust（否则 AppActions 变成内部类型，
 // Rust 侧 ui.global::<AppActions>() 找不到符号）
 export { AppActions, UpdateState, SettingsState, UiState }
@@ -48,9 +49,15 @@ export component MainWindow inherits Window {
     // → 窗口被锁成固定尺寸、无法缩放拖拽。preferred 只给初始尺寸，min 给下限。
     preferred-width: 1280px;
     preferred-height: 760px;
-    min-width: 880px;
-    min-height: 560px;
+    min-width: 400px;
+    min-height: 300px;
     background: Theme.bg;
+
+    // 响应式断点源头：Window 尺寸是源头，单向灌入 Layout global（R2–R5 只读）。
+    // Slint 1.18 不允许对 global 属性写声明式绑定（解析报 Parse error），改在
+    // init + changed 回调里命令式赋值：Window → Layout 单向，无两向绑定环。
+    changed width => { Layout.win-width = root.width; }
+    changed height => { Layout.win-height = root.height; }
 
     // 启动即把键盘焦点交给全局快捷键 FocusScope。
     // init 里先试一次；Rust 在事件循环启动后置 boot_tick 再兜底一次
@@ -60,6 +67,9 @@ export component MainWindow inherits Window {
         global-shortcuts.focus();
         // M3 组件库接项目主题：首次灌色板 + 选 light/dark 板
         root.apply_palette();
+        // 响应式断点：初始化 Layout 的窗口尺寸源头
+        Layout.win-width = root.width;
+        Layout.win-height = root.height;
     }
     changed boot_tick => { if root.boot_tick > 0 { global-shortcuts.focus(); } }
 
@@ -181,7 +191,6 @@ export component MainWindow inherits Window {
             spacing: 0px;
 
             top-bar := TopBar {
-                height: Theme.top_h;
                 search_q <=> root.search_q;
                 theme_click => { AppActions.toggle_theme(); }
                 settings_click => { AppActions.settings_open(); }
@@ -233,7 +242,6 @@ export component MainWindow inherits Window {
             }
 
             FootBar {
-                height: Theme.foot_h;
             }
         }
 

@@ -5,6 +5,10 @@
 //! - mpsc::Receiver<Msg> **不在 Mutex 内** — consumer 线程独占它
 //!   → consumer 的 recv() 永远不阻塞主线程拿 state 锁
 //! - 详情字段格式化见 detail_fmt.rs；consumer 泵见 consumer.rs
+//!
+//! impl AppState 归属规则：本系列（ui_state.rs / ui_state/*）只放**改状态 / 查状态**的方法
+//! （如 new / select / refresh / cleanup_counts / apply_container_sizes）；消费 Msg、
+//! 产出 DrainResult 的方法一律归 ui_update 系列（ui_update.rs / ui_update/*），不要混放。
 
 use std::collections::{BTreeSet, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};

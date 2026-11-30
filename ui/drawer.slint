@@ -10,6 +10,7 @@
 //   两者都作为所在布局的直接子元素，由布局引擎分配视口高度，
 //   切勿再包一层 Rectangle + height:parent.height —— 那样 viewport 高度会解析失败。
 import { Theme } from "theme.slint";
+import { Layout } from "layout.slint";
 import { VCenterText } from "components-align.slint";
 import { IconBtn } from "components-interact.slint";
 import { TabItem } from "components-nav.slint";
@@ -43,9 +44,14 @@ export component Drawer inherits Rectangle {
     callback log_clear_click();
     callback value_copy(string);
 
-    // 宽度固定；高度由父级 HorizontalLayout 跨轴拉伸分配（不要再写 height:100%，
-    // 布局子元素上显式高度会触发 Slint 1.18 的布局循环/塌陷问题）
-    width: Theme.drawer_w;
+    // 响应式宽度（R5）：按 Layout 七档切换形态——
+    //   micro/mini（<640，插件态）→ 全宽覆盖（= win-width，内容列被挤到 0）
+    //   tight/compact（640-879）→ 340px 收窄侧栏
+    //   standard/wide/full（>=880）→ 原 400px（Theme.drawer_w）侧栏
+    // 高度仍由父级 HorizontalLayout 跨轴拉伸分配（不写 height:100%，
+    // 布局子元素上显式高度会触发 Slint 1.18 的布局循环/塌陷问题）。
+    width: (Layout.micro || Layout.mini) ? Layout.win-width
+        : (Layout.narrow ? 340px : Theme.drawer_w);
     background: Theme.card;
     // 子元素溢出 Drawer 矩形时裁剪：ListView 内容超出视口时，
     // 溢出行默认会穿透 Drawer 右边界画到窗口外（Slint Rectangle 默认不裁剪）
@@ -66,9 +72,11 @@ export component Drawer inherits Rectangle {
             HorizontalLayout {
                 width: 100%; height: 100%;
                 spacing: 0px; padding-left: 20px; padding-right: 20px;
-                padding-top: 18px; padding-bottom: 14px;
+                // short 档（高<480）压缩标题栏上下留白，给滚动视口多让出空间
+                padding-top: Layout.short ? 10px : 18px;
+                padding-bottom: Layout.short ? 8px : 14px;
                 VerticalLayout {
-                    horizontal-stretch: 1; spacing: 4px; alignment: start;
+                    horizontal-stretch: 1; spacing: Layout.short ? 2px : 4px; alignment: start;
                     padding-right: 30px;
                     VCenterText { text: root.title; font-size: Theme.fs_xl; font-weight: 700; color: Theme.ink; overflow: elide; }
                     VCenterText { text: root.sub; font-size: Theme.fs; color: Theme.ink_2; font-family: Theme.mono; overflow: elide; }

@@ -6,6 +6,7 @@
 // 列起点固定是台账的核心价值，所以表头与行必须用同一套列宽（ledger-cols.slint），
 // 且两者的内容宽度必须完全一致（表头右侧额外让出滚动条槽 8px）。
 import { Theme } from "theme.slint";
+import { Layout } from "layout.slint";
 import { Tip } from "components-align.slint";
 import { VCenterText, RightText } from "components-align.slint";
 import { CardMenu } from "components-align.slint";
@@ -89,35 +90,47 @@ export component LedgerArea inherits Rectangle {
     callback g_restart(string);
     callback g_logs(string);
 
-    // 响应式列显隐：表头与行共用同一判定 → 列起点始终一致
-    // 磁盘列阈值取 860（而非 1000）：1280 默认窗口开抽屉时列表只剩 880（1280 - drawer_w 400），
-    // 原本会把磁盘列整列隐掉 → 既看不到数值、也点不到表头排序（详情面板用一次就触发）。
-    // 880 列表下：名称 / 镜像各 (844-380-84)/2 = 190px，仍可读。
-    property <bool> show_disk: root.width >= 860px;
-    property <bool> show_ports: root.width >= 1150px;
+    // —— 响应式列显隐（父级统一计算，显式下发给表头 / 容器行 / 分组带，规范 #20）——
+    // 口径统一取 Layout 档位（窗口宽度），不再用本区域宽度逐处判断：
+    //   show_disk   standard 起（non-narrow，即 Layout.narrow == false）—— 带抽屉时列表仅 880 也不掉列
+    //   show_ports  wide 起（即 Layout.roomy）
+    //   show_bars   compact 起（即 Layout.at-least-compact）：tight 以下隐 CPU / 内存微条，只留数值
+    //   show_image  tight 起（即 Layout.at-least-tight）：mini / micro 插件态只留名称 + 状态点 + 数值
+    //   show_actions tight 起（即 Layout.at-least-tight）：同上，极简态隐操作区（点行仍可选中）
+    // 表头与行共用这 5 个值 → 列起点严格一致（禁止 delegate 内部自行判断）。
+    property <bool> show_disk: Layout.narrow == false;
+    property <bool> show_ports: Layout.roomy;
+    property <bool> show_bars: Layout.at-least-compact;
+    property <bool> show_image: Layout.at-least-tight;
+    property <bool> show_actions: Layout.at-least-tight;
 
     // —— 列宽契约（由本层统一算好后下发给表头与行）——
     //
     // ⚠️ 关键：弹性列（名称 / 镜像）的宽度**不能**交给 Slint 布局按文本长度分配。
     // 布局先给每个子项「首选宽度」（= 文本自然宽度），再把剩余空间按 stretch 比例分；
     // 文本一长，弹性列就被撑宽 → CPU / 内存列的起点逐行漂移 → 沿列扫读直接失效。
-    // 所以这里显式算好两个弹性列的宽度，表头与行都用同一组数字 → 列起点严格对齐。
+    // 所以这里显式算好弹性列的宽度，表头与行都用同一组数字 → 列起点严格对齐。
     //
     // content_w = 行列表视口宽（区域宽 - 滚动条槽）- 左右内边距
     property <length> content_w: root.width - LedgerCols.scrollbar_slot - LedgerCols.pad_x * 2;
-    /// 固定列总宽（不含名称 / 镜像两个弹性列）
-    property <length> fixed_w: LedgerCols.dot_w + LedgerCols.cpu_bar_w + LedgerCols.cpu_val_w
-        + LedgerCols.mem_bar_w + LedgerCols.mem_val_w + LedgerCols.act_w
+    /// 固定列总宽（不含名称 / 镜像两个弹性列；微条列随档位隐现）
+    property <length> fixed_w: LedgerCols.dot_w + LedgerCols.cpu_val_w + LedgerCols.mem_val_w
+        + (root.show_bars ? LedgerCols.cpu_bar_w + LedgerCols.mem_bar_w : 0px)
         + (root.show_disk ? LedgerCols.disk_w : 0px)
-        + (root.show_ports ? LedgerCols.ports_w : 0px);
-    /// 列数（间距总数 = 列数 - 1）
-    property <int> col_cnt: 7
+        + (root.show_ports ? LedgerCols.ports_w : 0px)
+        + (root.show_actions ? LedgerCols.act_w : 0px);
+    /// 列数（间距总数 = 列数 - 1）；恒在列 = 状态点 / 名称 / CPU值 / 内存值 / 操作列
+    /// 操作列在行内始终声明（宽度可切 0，id 需被 row_hover 引用 → 不能放进 if），故恒计 1
+    property <int> col_cnt: 5
+        + (root.show_bars ? 2 : 0)
         + (root.show_disk ? 1 : 0)
+        + (root.show_image ? 1 : 0)
         + (root.show_ports ? 1 : 0);
     property <length> gaps_w: (root.col_cnt - 1) * LedgerCols.gap;
-    /// 剩余宽度由名称 / 镜像两列平分
-    property <length> name_w: (root.content_w - root.fixed_w - root.gaps_w) / 2;
-    property <length> image_w: (root.content_w - root.fixed_w - root.gaps_w) / 2;
+    /// 剩余宽度：有镜像列时两列平分，极简态（隐镜像）时名称独吞，避免半宽浪费
+    property <length> free_w: Math.max(0px, root.content_w - root.fixed_w - root.gaps_w);
+    property <length> name_w: root.show_image ? root.free_w / 2 : root.free_w;
+    property <length> image_w: root.show_image ? root.free_w / 2 : 0px;
 
     VerticalLayout {
         width: 100%; height: 100%;
@@ -172,8 +185,8 @@ export component LedgerArea inherits Rectangle {
                     }
                 }
 
-                // CPU 条占位 + CPU（可点击排序）
-                Rectangle { width: LedgerCols.cpu_bar_w; height: 1px; }
+                // CPU 条占位（tight 以下隐微条）+ CPU（可点击排序）
+                if root.show_bars : Rectangle { width: LedgerCols.cpu_bar_w; height: 1px; }
                 HeadCell {
                     text: "CPU"; right: true;
                     cell_w: LedgerCols.cpu_val_w;
@@ -181,8 +194,8 @@ export component LedgerArea inherits Rectangle {
                     picked => { root.sort_pick(1); }
                 }
 
-                // 内存条占位 + 内存（可点击排序）
-                Rectangle { width: LedgerCols.mem_bar_w; height: 1px; }
+                // 内存条占位（tight 以下隐微条）+ 内存（可点击排序）
+                if root.show_bars : Rectangle { width: LedgerCols.mem_bar_w; height: 1px; }
                 HeadCell {
                     text: @tr("Memory"); right: true;
                     cell_w: LedgerCols.mem_val_w;
@@ -200,8 +213,8 @@ export component LedgerArea inherits Rectangle {
                     picked => { root.sort_pick(3); }
                 }
 
-                // 镜像
-                Rectangle {
+                // 镜像（mini / micro 插件态隐列）
+                if root.show_image : Rectangle {
                     width: root.image_w; height: 100%;
                     HorizontalLayout {
                         width: 100%; height: 100%;
@@ -228,8 +241,8 @@ export component LedgerArea inherits Rectangle {
                     }
                 }
 
-                // 操作列占位
-                Rectangle { width: LedgerCols.act_w; height: 1px; }
+                // 操作列占位（与行同样恒声明、宽度折叠 → 表头/行列数与间距口径完全一致）
+                Rectangle { width: root.show_actions ? LedgerCols.act_w : 0px; height: 1px; }
             }
         }
 
@@ -257,6 +270,9 @@ export component LedgerArea inherits Rectangle {
                     image_w: root.image_w;
                     show_disk: root.show_disk;
                     show_ports: root.show_ports;
+                    show_bars: root.show_bars;
+                    show_image: root.show_image;
+                    show_actions: root.show_actions;
                     select(id) => { root.c_select(id); }
                     toggle(id) => { root.c_toggle(id); }
                     restart(id) => { root.c_restart(id); }
@@ -275,6 +291,9 @@ export component LedgerArea inherits Rectangle {
                     image_w: root.image_w;
                     show_disk: root.show_disk;
                     show_ports: root.show_ports;
+                    show_bars: root.show_bars;
+                    show_image: root.show_image;
+                    show_actions: root.show_actions;
                     menu_open: CardMenu.id == row.id;
                     expand(k) => { root.tree_toggle(k); }
                     g_start(k) => { root.g_start(k); }

@@ -6,11 +6,17 @@
 > 0.4.3 之前的版本缺少第三方许可文件与 Slint 署名，对应的 GitHub Release 与 tag 已下架；
 > 历史变更记录保留在此处，但不再提供下载。
 
-## [Unreleased]
+## [0.9.3] - 2026-11-30
 
 ### 新增
 
 - **响应式多形态界面**：新增集中断点 global `ui/layout.slint`（7 档宽度 + 短窗口高度档），顶栏/筛选栏/底栏/台账列/抽屉/弹窗按窗口宽度切换内容形态；窗口最小尺寸降到 400×300，可缩到桌面插件态（顶栏仅 logo+状态点、底栏仅状态+N/N、台账仅点+名称+CPU/内存值）；列显隐由父级统一下发保证表头与行同 x。十档位截图验收通过。
+
+### 变更
+
+- **项目结构清理**：`install.rs` 按职责拆分、测试迁出到独立模块、清理死代码，模块边界更清晰、单文件职责更聚焦。
+- **响应式断点语义化**：窗口形态判定集中到 `ui/layout.slint` 的语义化档位，各区只读断点 global，避免散落的硬编码宽度判断。
+- **文档口径统一**：模块地图、发版规范与架构文档同步到当前实现口径，减少文档与代码的漂移。
 
 ## [0.9.2] - 2026-11-29
 
@@ -609,6 +615,7 @@
 
 [0.8.1]: https://github.com/pengtang1024/docker-panel/compare/0.8.0...0.8.1
 [0.8.0]: https://github.com/pengtang1024/docker-panel/compare/0.7.19...0.8.0
+[0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.9.2]: https://github.com/pengtang1024/docker-panel/compare/0.9.1...0.9.2
 [0.9.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.9.1
 [0.9.0]: https://github.com/pengtang1024/docker-panel/releases/tag/0.9.0

@@ -1,21 +1,13 @@
 {
   "schema": 1,
-  "version": "0.9.1",
-  "version_code": 9001,
+  "version": "0.9.2",
+  "version_code": 9002,
   "channel": "stable",
-  "released_at": "2026-11-26T11:25:22Z",
+  "released_at": "2026-11-29T14:17:05Z",
   "mandatory": false,
-  "notes_url": "https://github.com/pengtang1024/docker-panel/releases/tag/0.9.1",
+  "notes_url": "https://github.com/pengtang1024/docker-panel/releases/tag/0.9.2",
   "assets": {
-    "deb": {
-      "name": "PLACEHOLDER-replaced-by-CI",
-      "size": 0,
-      "sha256": "PLACEHOLDER-replaced-by-CI"
-    },
-    "binary": {
-      "name": "PLACEHOLDER-replaced-by-CI",
-      "size": 0,
-      "sha256": "PLACEHOLDER-replaced-by-CI"
-    }
+    "deb": { "name": "docker-panel_0.9.2_amd64.deb", "size": 5869120, "sha256": "bba50fe546790a5fcecee28ea04f230183fff1f21e58ac3118207ea77972b6b2" },
+    "binary": { "name": "docker-panel", "size": 14210248, "sha256": "cff9b346c23f465806d205a68ed91e84d93c3f56321e8957453ed980ee44f89d" }
   }
 }

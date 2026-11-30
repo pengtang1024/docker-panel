@@ -92,17 +92,17 @@ export component LedgerArea inherits Rectangle {
 
     // —— 响应式列显隐（父级统一计算，显式下发给表头 / 容器行 / 分组带，规范 #20）——
     // 口径统一取 Layout 档位（窗口宽度），不再用本区域宽度逐处判断：
-    //   show_disk   ≥880px（standard 起，即 non-narrow）—— 带抽屉时列表仅 880 也不掉列
-    //   show_ports  ≥1100px（wide 起，即 roomy）
-    //   show_bars   ≥760px（compact 起）：tight 以下隐 CPU / 内存微条，只留数值
-    //   show_image  ≥640px（tight 起）：mini / micro 插件态只留名称 + 状态点 + 数值
-    //   show_actions ≥640px（tight 起）：同上，极简态隐操作区（点行仍可选中）
+    //   show_disk   standard 起（non-narrow，即 Layout.narrow == false）—— 带抽屉时列表仅 880 也不掉列
+    //   show_ports  wide 起（即 Layout.roomy）
+    //   show_bars   compact 起（即 Layout.at-least-compact）：tight 以下隐 CPU / 内存微条，只留数值
+    //   show_image  tight 起（即 Layout.at-least-tight）：mini / micro 插件态只留名称 + 状态点 + 数值
+    //   show_actions tight 起（即 Layout.at-least-tight）：同上，极简态隐操作区（点行仍可选中）
     // 表头与行共用这 5 个值 → 列起点严格一致（禁止 delegate 内部自行判断）。
-    property <bool> show_disk: Layout.win-width >= 880px;
-    property <bool> show_ports: Layout.win-width >= 1100px;
-    property <bool> show_bars: Layout.win-width >= 760px;
-    property <bool> show_image: Layout.win-width >= 640px;
-    property <bool> show_actions: Layout.win-width >= 640px;
+    property <bool> show_disk: Layout.narrow == false;
+    property <bool> show_ports: Layout.roomy;
+    property <bool> show_bars: Layout.at-least-compact;
+    property <bool> show_image: Layout.at-least-tight;
+    property <bool> show_actions: Layout.at-least-tight;
 
     // —— 列宽契约（由本层统一算好后下发给表头与行）——
     //

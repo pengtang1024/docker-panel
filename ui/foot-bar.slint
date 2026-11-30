@@ -66,11 +66,11 @@ export component FootBar inherits Rectangle {
 
     // 连接 / 版本 / 状态 / 资源汇总全部读 UiState（Rust 单写入方，规范 #27）
     //
-    // 分档口径（≥640 用 win-width 直判，避免否定运算符前缀写法）：
-    //   roomy(full/wide ≥1100)：完整 9 项 + 右汇总文本（现状）
-    //   standard(880-1099)：容器数 / CPU / 内存 / 磁盘 + 连接状态
-    //   compact/tight(640-879)：容器数 + 连接状态 + CPU / 内存
-    //   micro/mini(<640)：仅容器运行数 + 连接状态点
+    // 分档口径（统一读 Layout 语义档位，避免否定运算符前缀写法）：
+    //   roomy(full/wide)：完整 9 项 + 右汇总文本（现状）
+    //   standard：容器数 / CPU / 内存 / 磁盘 + 连接状态
+    //   compact/tight（at-least-tight 起）：容器数 + 连接状态 + CPU / 内存
+    //   micro/mini（at-least-tight 以下）：仅容器运行数 + 连接状态点
 
     // ⚠️ cross-axis-alignment:center 让所有子元素（状态点/分隔线/OvItem/Text）垂直居中
     HorizontalLayout {
@@ -81,26 +81,26 @@ export component FootBar inherits Rectangle {
         cross-axis-alignment: center;
 
         Rectangle { width: 6px; height: 6px; border-radius: 3px; background: UiState.docker_ok ? Theme.ok : Theme.stop;}
-        if Layout.win-width >= 640px : Rectangle { width: Theme.s2; }
+        if Layout.at-least-tight : Rectangle { width: Theme.s2; }
         // 状态位只报**稳定状态**：连接正常 = 就绪，否则 = 已断开。
         // 操作结果（清理逐项结果 / 拉取进度 / 失败原因）不得写进底栏——多行文本会把
         // 后面的 OvItem 挤出去；它们要么待在所属弹窗里，要么走右下角浮层 toast。
-        if Layout.win-width >= 640px : VCenterText {
+        if Layout.at-least-tight : VCenterText {
             text: UiState.docker_ok ? @tr("Ready") : @tr("Disconnected");
             font-size: Theme.fs_xs;
             color: Theme.ink_3;
         }
 
-        if Layout.win-width >= 640px : Rectangle { width: 1px; height: 16px; background: Theme.line_2;}
+        if Layout.at-least-tight : Rectangle { width: 1px; height: 16px; background: Theme.line_2;}
 
         if Layout.roomy : OvItem { label: @tr("Docker"); val: UiState.docker_version == "" ? "—" : UiState.docker_version; ic: "docker";}
         // 容器数是唯一贯穿全部档位的汇总项；末项（窄档）去掉右分隔线
-        OvItem { label: @tr("Containers"); val: UiState.running_containers + "/" + UiState.total_containers; ic: "container"; show_border: Layout.win-width >= 640px;}
+        OvItem { label: @tr("Containers"); val: UiState.running_containers + "/" + UiState.total_containers; ic: "container"; show_border: Layout.at-least-tight;}
         if Layout.roomy : OvItem { label: @tr("Images"); val: UiState.total_images; ic: "image";}
         if Layout.roomy : OvItem { label: @tr("Networks"); val: UiState.total_networks; ic: "network";}
         if Layout.roomy : OvItem { label: @tr("Volumes"); val: UiState.total_volumes; ic: "volume";}
-        if Layout.win-width >= 640px : OvItem { label: @tr("CPU"); val: UiState.cpu_total; ic: "cpu";}
-        if Layout.win-width >= 640px : OvItem { label: @tr("Memory"); val: UiState.mem_total; ic: "memory"; show_border: Layout.narrow == false;}
+        if Layout.at-least-tight : OvItem { label: @tr("CPU"); val: UiState.cpu_total; ic: "cpu";}
+        if Layout.at-least-tight : OvItem { label: @tr("Memory"); val: UiState.mem_total; ic: "memory"; show_border: Layout.narrow == false;}
         if Layout.roomy : OvItem { label: @tr("Images size"); val: UiState.image_total; ic: "image";}
         if Layout.narrow == false : OvItem { label: @tr("Disk"); val: UiState.disk_total; ic: "disk"; show_border: false;}
 

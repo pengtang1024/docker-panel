@@ -68,11 +68,11 @@ component TopRow inherits Rectangle {
 
 export component LedgerBand inherits Rectangle {
     in property <LedgerSummary> data;
-    // CPU TOP4 显隐：档位到 standard（窗口 ≥880）起保留，
+    // CPU TOP4 显隐：档位到 standard（non-narrow，即 Layout.narrow == false）起保留，
     // 同时用本带自身宽度兜底 —— 抽屉打开时本带被挤窄，TOP4 内容需要
     // 4×88(统计块) + 96+416(TOP 行) = 864px，不够就整块隐藏，避免半截溢出。
     // 864 精确等于内容宽度：standard 档无抽屉时本带 880px 稳定显示，抽屉挤窄才隐藏。
-    private property <bool> show_top4: Layout.win-width >= 880px && root.width >= 864px;
+    private property <bool> show_top4: Layout.narrow == false && root.width >= 864px;
     height: 66px;
     background: Theme.card;
     Rectangle {

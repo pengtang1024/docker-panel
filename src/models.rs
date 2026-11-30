@@ -66,7 +66,6 @@ pub struct ContainerInfo {
     pub volumes: Vec<String>,
 }
 
-#[allow(dead_code)]
 impl ContainerInfo {
     /// 是否正在运行
     pub fn is_running(&self) -> bool {
@@ -77,15 +76,6 @@ impl ContainerInfo {
     pub fn short_id(&self) -> &str {
         let len = self.id.len().min(12);
         &self.id[..len]
-    }
-
-    /// 内存使用率（%）
-    pub fn mem_percent(&self) -> f64 {
-        if self.mem_limit == 0 {
-            0.0
-        } else {
-            self.mem_usage as f64 / self.mem_limit as f64 * 100.0
-        }
     }
 
     /// 是否「需关注」：非正常退出 / 挂死 / 暂停 / 反复重启
@@ -111,7 +101,6 @@ impl ContainerInfo {
 
 /// 镜像信息（卡片一行的数据）
 #[derive(Debug, Clone)]
-#[allow(dead_code)]
 pub struct ImageInfo {
     /// 镜像 ID
     pub id: String,

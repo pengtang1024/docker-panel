@@ -3,6 +3,10 @@
 //! consumer 线程独占 `mpsc::Receiver<Msg>`，本模块负责把一批消息合并成
 //! 一次 UI 刷新意图（`DrainResult`）。日志洪峰下必须限制单批条数并只标记
 //! 真正变化的区域，否则长时间持锁会卡住 UI 回调。
+//!
+//! impl AppState 归属规则：本系列（ui_update.rs / ui_update/*）只放**消费 Msg、
+//! 产出 DrainResult** 的方法（drain_messages / apply_msg 及各消息分片）；改状态 /
+//! 查询状态的方法一律归 ui_state 系列（ui_state.rs / ui_state/*），不要混放。
 
 use std::collections::HashMap;
 use std::sync::atomic::Ordering;

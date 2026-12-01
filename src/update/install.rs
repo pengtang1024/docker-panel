@@ -18,8 +18,8 @@ mod managed;
 mod relaunch;
 
 pub use download::cache_dir;
-pub use env::installed_deb_version;
-pub use managed::{launcher_path, runtime_root};
+pub use env::{deb_restart_pending, installed_deb_version};
+pub use managed::{launcher_path, managed_install, runtime_root};
 pub use relaunch::{open_url, relaunch_into_canonical, restart_detached};
 
 use env::{dir_writable, dpkg_managed, ensure_dir_writable, path_in_target_dir};

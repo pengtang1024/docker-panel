@@ -6,6 +6,12 @@
 > 0.4.3 之前的版本缺少第三方许可文件与 Slint 署名，对应的 GitHub Release 与 tag 已下架；
 > 历史变更记录保留在此处，但不再提供下载。
 
+## [0.9.4] - 2026-12-01
+
+### 修复
+
+- **自动更新误报「已安装，重启生效」**：`already_installed` 判定改为仅在 deb 启动器管理的布局（deb 种子 / 用户副本版本目录）成立——独立副本（如 `~/.local/bin/docker-panel`）的重启回到自身，dpkg 里装了什么与重启结果无关；此前该场景被全局 dpkg 状态误判，更新弹窗永远停在「Version X is already installed, restart to apply」并拒绝重装，用户侧表现为「自动更新更新不了」。修复后独立副本正常进入下载与同目录自替换路径，受管布局行为不变。
+
 ## [0.9.3] - 2026-11-30
 
 ### 新增
@@ -616,6 +622,7 @@
 [0.8.1]: https://github.com/pengtang1024/docker-panel/compare/0.8.0...0.8.1
 [0.8.0]: https://github.com/pengtang1024/docker-panel/compare/0.7.19...0.8.0
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
+[0.9.4]: https://github.com/pengtang1024/docker-panel/releases/tag/0.9.4
 [0.9.2]: https://github.com/pengtang1024/docker-panel/compare/0.9.1...0.9.2
 [0.9.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.9.1
 [0.9.0]: https://github.com/pengtang1024/docker-panel/releases/tag/0.9.0

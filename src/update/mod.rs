@@ -297,15 +297,18 @@ fn build_info(raw: github::RawRelease) -> Result<UpdateInfo, String> {
     let exe = std::env::current_exe().unwrap_or_default();
     let env = install::detect_env(&exe);
     let plan = version::plan_install(&raw.assets, &env);
+    let root = install::runtime_root();
+    let managed = install::managed_install(&exe, &root);
     // 「新版本已经装到盘上、只差重启」：dpkg 记录 ≥ 清单版本 **且** 比正在跑的进程新。
     // 只看「≥ 清单版本」会在重启之后继续保持「已安装，重启后生效」——重启完还是这句，
     // 用户会以为没生效。补上「比当前运行的版本新」就把这个状态限定在真正待重启的窗口内。
-    let already_installed = install::installed_deb_version()
-        .map(|installed| {
-            !version::is_newer(&version, &installed)
-                && version::is_newer(&installed, CURRENT_VERSION)
-        })
-        .unwrap_or(false);
+    // 且只在启动器受管的布局里成立：独立副本重启回到自身，dpkg 里装了什么与重启结果无关。
+    let already_installed = install::deb_restart_pending(
+        managed,
+        install::installed_deb_version().as_deref(),
+        &version,
+        CURRENT_VERSION,
+    );
     Ok(UpdateInfo {
         version,
         notes: version::truncate_notes(&markdown::plain(&raw.notes), 8000),

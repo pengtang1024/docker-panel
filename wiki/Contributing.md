@@ -20,7 +20,7 @@ sudo apt install build-essential pkg-config \
 sudo usermod -aG docker $USER   # 重新登录后验证 docker ps
 ```
 
-缺 `libfontconfig1-dev` 会直接编译失败。应用只识别 `unix://` 形式的 `DOCKER_HOST`。
+缺 `libfontconfig1-dev` 会直接编译失败。应用按 `DOCKER_HOST` scheme 连接本机 `unix://` 或远端 `ssh://user@host`。
 
 ## 3. 构建与验证
 

@@ -41,6 +41,9 @@ const SEED_DIR: &str = "/usr/lib/docker-panel/seed";
 /// 系统级启动器（`/usr/bin/docker-panel` 由 deb 提供）。
 const DEFAULT_LAUNCHER: &str = "/usr/bin/docker-panel";
 
+/// 旧版「用户级安装」的稳定入口：README 曾让桌面入口直接指向这里。
+const USER_BIN_SUBDIR: &str = ".local/bin";
+
 const ENV_RUNTIME_ROOT: &str = "DOCKER_PANEL_RUNTIME_ROOT";
 const ENV_LAUNCHER: &str = "DOCKER_PANEL_LAUNCHER";
 
@@ -66,6 +69,62 @@ pub fn launcher_path() -> PathBuf {
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(DEFAULT_LAUNCHER))
+}
+
+/// 旧版用户级安装的稳定入口：`$HOME/.local/bin/docker-panel`。
+///
+/// README 的用户级安装让桌面入口 `Exec` 直接指向这里；当用户后来改装 deb（启动器
+/// 布局）时，运行体搬到 `~/.local/opt/docker-panel/versions/<v>/`，这个路径可能被
+/// 手工清理或随旧版本一起消失，桌面入口就只剩一个不存在的绝对路径。
+pub fn user_entry_path() -> Option<PathBuf> {
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .map(|home| home.join(USER_BIN_SUBDIR).join(PAYLOAD_FILE))
+}
+
+/// 受管布局自愈：维护 `~/.local/bin/docker-panel` 这个稳定入口。
+///
+/// 启动器布局的运行体在 `~/.local/opt/docker-panel/versions/<v>/`，而 README 的用户级
+/// 安装把桌面入口 `Exec` 写成了 `~/.local/bin/docker-panel`。用户改装 deb / 从用户级
+/// 副本迁移过来后，该路径可能已不存在；GNOME 也可能还缓存着旧 `Exec`（它对已有条目
+/// 的缓存刷新不可靠）。这里把它补成指向启动器的软链：软链不随版本目录清理而失效，
+/// 桌面入口指向它就能启动到最新、且经启动器验签的那份运行体。
+///
+/// 安全边界：路径已存在（普通文件或指向有效目标的软链）一律保持原样——那可能是用户
+/// 自己的独立副本；只有缺失或悬空软链才创建。失败只是自愈失败，不影响更新结果。
+pub fn heal_user_entry(root: &Path, launcher: &Path) -> Result<(), String> {
+    let Some(entry) = user_entry_path() else {
+        return Ok(());
+    };
+    heal_at(&entry, root, launcher)
+}
+
+fn heal_at(entry: &Path, root: &Path, launcher: &Path) -> Result<(), String> {
+    // 路径存在（普通文件或指向有效目标的软链）就保持原样。
+    if fs::metadata(entry).is_ok() {
+        return Ok(());
+    }
+    let dangling = fs::symlink_metadata(entry).is_ok();
+
+    // 优先指向系统启动器：它会在种子与用户副本之间挑版本更高且验签通过的那份，
+    // 后续更新不需要再改这个软链。没有启动器时退回当前受管运行体。
+    let current = root.join(CURRENT_LINK).join(PAYLOAD_FILE);
+    let target = if launcher.is_file() {
+        launcher.to_path_buf()
+    } else if current.is_file() {
+        current
+    } else {
+        return Ok(());
+    };
+    if let Some(parent) = entry.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    if dangling {
+        fs::remove_file(entry).map_err(|e| e.to_string())?;
+    }
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&target, entry).map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 /// 当前进程是否跑在「启动器管理」的布局里：deb 种子，或用户副本的版本目录。
@@ -261,6 +320,77 @@ mod tests {
             .contains("signature"));
         let only_deb = format!("{}  docker-panel_0.8.0_amd64.deb\n", "0".repeat(64));
         assert!(install("0.8.0", &bin, &only_deb, "AA==", &root).is_err());
+    }
+
+    /// 旧用户级入口缺失时，补成指向启动器的稳定软链。
+    #[test]
+    #[cfg(unix)]
+    fn creates_stable_entry_when_missing() {
+        let root = temp_root("heal-missing");
+        let launcher = payload("heal-launcher");
+        let entry = root.join("bin").join(PAYLOAD_FILE);
+
+        heal_at(&entry, &root, &launcher).unwrap();
+
+        assert!(entry.is_symlink(), "缺失入口应补成软链");
+        assert_eq!(fs::read_link(&entry).unwrap(), launcher);
+    }
+
+    /// 入口与启动器都不存在时什么都不做（不能在磁盘上留悬空软链）。
+    #[test]
+    #[cfg(unix)]
+    fn does_nothing_when_no_target_exists() {
+        let root = temp_root("heal-no-target");
+        let entry = root.join("bin").join(PAYLOAD_FILE);
+        let launcher = root.join("missing-launcher");
+
+        heal_at(&entry, &root, &launcher).unwrap();
+        assert!(!entry.exists() && !entry.is_symlink());
+    }
+
+    /// 真实文件是用户自己的独立副本，绝不能覆盖。
+    #[test]
+    #[cfg(unix)]
+    fn never_overwrites_regular_binary() {
+        let root = temp_root("heal-regular");
+        let launcher = payload("heal-regular-launcher");
+        let bin = root.join("bin");
+        fs::create_dir_all(&bin).unwrap();
+        let entry = bin.join(PAYLOAD_FILE);
+        fs::write(&entry, b"user-owned").unwrap();
+
+        heal_at(&entry, &root, &launcher).unwrap();
+        assert_eq!(fs::read(&entry).unwrap(), b"user-owned");
+    }
+
+    /// 旧软链指向被清理掉的版本目录（悬空）时，重新指到启动器。
+    #[test]
+    #[cfg(unix)]
+    fn repoints_dangling_symlink() {
+        let root = temp_root("heal-dangling");
+        let launcher = payload("heal-dangling-launcher");
+        let bin = root.join("bin");
+        fs::create_dir_all(&bin).unwrap();
+        let entry = bin.join(PAYLOAD_FILE);
+        std::os::unix::fs::symlink(root.join("versions/0.0.0/docker-panel"), &entry).unwrap();
+
+        heal_at(&entry, &root, &launcher).unwrap();
+        assert_eq!(fs::read_link(&entry).unwrap(), launcher);
+    }
+
+    /// 没有启动器时退回受管 current 运行体（自定义/无 deb 布局）。
+    #[test]
+    #[cfg(unix)]
+    fn falls_back_to_current_payload() {
+        let root = temp_root("heal-current");
+        let current = root.join(CURRENT_LINK).join(PAYLOAD_FILE);
+        fs::create_dir_all(current.parent().unwrap()).unwrap();
+        fs::write(&current, b"payload").unwrap();
+        let entry = root.join("bin").join(PAYLOAD_FILE);
+        let launcher = root.join("missing-launcher");
+
+        heal_at(&entry, &root, &launcher).unwrap();
+        assert_eq!(fs::read_link(&entry).unwrap(), current);
     }
 
     #[test]

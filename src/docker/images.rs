@@ -117,7 +117,7 @@ pub fn attach_container_refs(
 pub async fn image_layer_count(id: &str) -> Result<usize, String> {
     let docker = connect()?;
     let img = docker
-        .inspect_image(id)
+        .inspect_image(id, None::<bollard::query_parameters::InspectImageOptions>)
         .await
         .map_err(|e| crate::i18n::trf("Image inspect failed ({0}): {1}", &[id, &e.to_string()]))?;
     Ok(img

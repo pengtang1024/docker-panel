@@ -69,7 +69,7 @@ echo $LANG                  # 语言环境（影响界面语言与字体回退�
 | 类型 | 为什么不受理 |
 |------|--------------|
 | 无 polkit 授权代理环境下 deb 自动安装失败 | 设计边界：只提示并打开下载页 |
-| 远程 Docker（tcp / ssh）连接 | 设计边界：只识别 `unix://` 形式的 `DOCKER_HOST` |
+| tcp / http 明文远程 Docker | 刻意不支持（安全边界）；本机 unix / 远端 ssh 均可用 |
 | 非 Linux 平台上的构建与运行问题 | 项目仅在 Linux 上验证 |
 | 单实例窗口在 GNOME Wayland 下不会自动置前 | 合成器限制，应用已做到 `show()` + `request_redraw()` |
 

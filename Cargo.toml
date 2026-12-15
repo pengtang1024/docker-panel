@@ -4,7 +4,7 @@ resolver = "2"
 
 [package]
 name = "docker-panel"
-version = "0.9.4"
+version = "0.10.0"
 edition = "2021"
 rust-version = "1.99"
 description = "极简 Docker Engine 桌面管理面板（Rust + Slint，纯软件渲染，单二进制）"
@@ -20,8 +20,8 @@ slint = { version = "1.18.1", default-features = false, features = [
     "software-renderer-systemfonts",
 ] }
 
-# Docker API
-bollard = "0.21"
+# Docker API（ssh feature 提供远端 Docker 原生传输，无需自己实现隧道/TLS）
+bollard = { version = "0.22", features = ["ssh"] }
 futures = "0.3"
 futures-util = "0.3"
 serde_json = "1"

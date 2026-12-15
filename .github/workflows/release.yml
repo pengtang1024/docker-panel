@@ -65,6 +65,8 @@ jobs:
           install -m 0644 LICENSE LICENSING.md THIRD-PARTY-NOTICES.md "$stage/usr/share/doc/docker-panel/"
           cp -r licenses "$stage/usr/share/doc/docker-panel/licenses"
           sed "s/^Version: .*/Version: $version/" packaging/debian/control > "$stage/DEBIAN/control"
+          # 安装期修复旧用户级桌面入口，避免「入口已断 → 应用起不来 → 自愈永不触发」。
+          install -m 0755 packaging/debian/postinst "$stage/DEBIAN/postinst"
           dpkg-deb --build --root-owner-group "$stage"
           echo "deb=docker-panel_${version}_amd64.deb" >> "$GITHUB_OUTPUT"
 

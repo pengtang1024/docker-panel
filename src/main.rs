@@ -80,6 +80,11 @@ fn main() {
         cli::CliAction::Run => {}
     }
 
+    // 启动器布局自愈：旧版用户级安装留下的桌面入口（Exec=~/.local/bin/docker-panel）
+    // 在升级到 deb/启动器布局后可能指向已删除的二进制。补一个稳定软链即可恢复；
+    // 独立副本布局走不到这里（它本来就有真实文件），普通文件也绝不覆盖。
+    update::install::heal_managed_entry();
+
     // 自愈：如果是从 `.previous` 旧副本跑起来的（自替换重启的已知缺陷），
     // 在正式路径可用时切过去。放在拿单实例锁之前，新进程才能顺利拿到锁。
     if update::install::relaunch_into_canonical() {

@@ -1,0 +1,57 @@
+#!/bin/sh
+# 迁移旧版「用户级安装」的桌面入口。
+#
+# 旧 README 让用户把 desktop 的 Exec 写成 ~/.local/bin/docker-panel。升级到
+# deb / 启动器布局后，真正运行体在 /usr/lib/docker-panel/seed 或
+# ~/.local/opt/docker-panel/versions/<v>，该路径可能已被清理，桌面入口从此
+# 启动失败（GNOME 报「未在 $PATH 路径中找到」）。此时应用本身也起不来，
+# 只能靠安装期把路径补回来，因此放在 postinst。
+#
+# 只补一个指向 /usr/bin/docker-panel 的软链；已存在（普通文件或有效软链）
+# 一律不动，避免覆盖用户自己的独立副本。任何失败都不影响包安装。
+
+repair_home() {
+    home="$1"
+    [ -n "$home" ] && [ -d "$home" ] || return 0
+    entry="$home/.local/bin/docker-panel"
+
+    # 普通文件是用户自己的副本；有效软链（不论指向哪）也保持原样。
+    if [ -e "$entry" ] && [ ! -L "$entry" ]; then
+        return 0
+    fi
+    if [ -L "$entry" ] && [ -e "$entry" ]; then
+        return 0
+    fi
+
+    # 只有确实存在引用该路径的桌面入口时才动手。
+    grep -rqsF -- "Exec=$entry" "$home/.local/share/applications" 2>/dev/null || return 0
+
+    mkdir -p "$home/.local/bin" 2>/dev/null || return 0
+    ln -sfn /usr/bin/docker-panel "$entry" 2>/dev/null || return 0
+    owner="$(stat -c '%u:%g' "$home" 2>/dev/null)"
+    [ -n "$owner" ] && chown -h "$owner" "$entry" 2>/dev/null
+    return 0
+}
+
+# 测试 / 排障：只修指定 HOME。
+if [ -n "${DOCKER_PANEL_REPAIR_HOME:-}" ]; then
+    repair_home "$DOCKER_PANEL_REPAIR_HOME"
+    exit 0
+fi
+
+# 1) 优先修实际调用者（sudo / pkexec 升级）。
+uid="${PKEXEC_UID:-${SUDO_UID:-}}"
+if [ -z "$uid" ] && [ -n "${SUDO_USER:-}" ]; then
+    uid="$(id -u "$SUDO_USER" 2>/dev/null)"
+fi
+if [ -n "$uid" ] && [ "$uid" != "0" ]; then
+    home="$(getent passwd "$uid" | cut -d: -f6)"
+    repair_home "$home"
+fi
+
+# 2) 兜底扫描：仍留有旧桌面入口的用户。
+for home in /home/*; do
+    repair_home "$home"
+done
+
+exit 0

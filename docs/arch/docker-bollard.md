@@ -8,7 +8,7 @@
 
 ## 1. Docker 接入约定
 
-- 连接：`Docker::connect_with_local_defaults()`；bollard 的 unix 默认入口只识别 `DOCKER_HOST` 中的 `unix://` 路径（tcp / ssh 不生效），默认 `/var/run/docker.sock`
+- 连接：`src/docker/connection.rs` 按 `DOCKER_HOST` scheme 分流——空 / `unix://` 走本机 `connect_with_unix_defaults()`（默认 `/var/run/docker.sock`）；`ssh://user@host` 走 bollard 原生 `connect_with_ssh()`（需 bollard 的 `ssh` feature，内部 openssh 在远端跑 `docker system dial-stdio`）；tcp / http 明文远控明确拒绝，不静默回退本机。裸 HTTP（`/system/df`）在 ssh 目标下走系统 `ssh` + 远端 `curl`（参数数组直传，禁止拼 shell）
 - 错误统一转中文 `String` 上抛，UI 层展示
 - 删除容器 `force=true`；删除镜像 `force=true`，被引用时 Docker 拒绝
 - `inspect_container`：`docker::inspect_container(&id).await → ContainerDetail`

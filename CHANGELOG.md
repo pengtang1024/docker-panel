@@ -6,6 +6,16 @@
 > 0.4.3 之前的版本缺少第三方许可文件与 Slint 署名，对应的 GitHub Release 与 tag 已下架；
 > 历史变更记录保留在此处，但不再提供下载。
 
+## [0.10.0] - 2026-12-15
+
+### 新增
+
+- **SSH 远程 Docker 连接**：`DOCKER_HOST=ssh://user@host` 可通过免密 SSH 管理远端 Docker（bollard 原生 ssh 传输，无需本机暴露 daemon 端口）；可选 `DOCKER_SSH_KEY` 指定私钥。`/system/df` 的卷/容器磁盘采样在远程模式下走系统 `ssh` + 远端 `curl`。`tcp://` / `http://` 明文远控明确拒绝，不静默回退本机 socket。
+
+### 修复
+
+- **旧用户级桌面入口升级后失效**：从用户级安装迁移到 deb / 启动器布局后，`~/.local/bin/docker-panel` 可能已不存在，桌面入口永久指向空路径且应用自愈无法触发。安装期用 `postinst` 补一个指向系统启动器的稳定软链（已存在的普通文件 / 有效软链一律不动），启动时也做一次自愈；独立二进制副本改为「先建 `.previous` 硬链接再原子 rename」，消除两次 rename 之间安装路径不存在的窗口。
+
 ## [0.9.4] - 2026-12-01
 
 ### 修复
@@ -622,6 +632,7 @@
 [0.8.1]: https://github.com/pengtang1024/docker-panel/compare/0.8.0...0.8.1
 [0.8.0]: https://github.com/pengtang1024/docker-panel/compare/0.7.19...0.8.0
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
+[0.10.0]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.0
 [0.9.4]: https://github.com/pengtang1024/docker-panel/releases/tag/0.9.4
 [0.9.2]: https://github.com/pengtang1024/docker-panel/compare/0.9.1...0.9.2
 [0.9.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.9.1

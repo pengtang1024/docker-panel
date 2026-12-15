@@ -118,14 +118,18 @@ sudo systemctl start docker
 
 ### socket 路径不是默认值
 
-应用只识别 `unix://` 形式的 `DOCKER_HOST`（可指向其它本机 socket 路径），**不支持 tcp / ssh 远程地址**。
+应用按 `DOCKER_HOST` 的 scheme 选连接目标：为空 / `unix://路径` 走本机 socket；`ssh://user@host` 走远端 Docker（需免密 SSH，可选 `DOCKER_SSH_KEY` 指定私钥）。**tcp / http 明文地址会被明确拒绝**，不会静默回退本机 socket。
 
 ```bash
 echo $DOCKER_HOST          # 为空则用默认 /var/run/docker.sock
 ls -l /var/run/docker.sock
 ```
 
-如果 Docker 装在了非默认位置（如 rootless 模式），把 `DOCKER_HOST=unix:///run/user/1000/docker.sock` 写进启动环境再启动应用。
+如果 Docker 装在了非默认位置（如 rootless 模式），把 `DOCKER_HOST=unix:///run/user/1000/docker.sock` 写进启动环境再启动应用。远端主机用 `DOCKER_HOST=ssh://user@host`；如私钥不在默认位置，再加 `DOCKER_SSH_KEY=/path/to/key`。
+
+远端模式的网络诊断：确认 `ssh -F /dev/null -o BatchMode=yes <host> docker version` 能免密执行；裸 HTTP 磁盘采样需要远端有 `curl`（失败时仅磁盘列显示「—」，不影响其它功能）。
+
+`Permission denied (publickey)` 且提示 `UNPROTECTED PRIVATE KEY FILE` 时，是私钥权限过松（如 0664），需 `chmod 600 ~/.ssh/<your_key>`；应用内建的裸 HTTP 采样固定用 `-F /dev/null -o ControlMaster=no -o ControlPath=none` 绕开本机异常的 ssh_config。
 
 ### 应用内报错文案
 

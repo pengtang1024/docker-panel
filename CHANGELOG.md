@@ -6,6 +6,12 @@
 > 0.4.3 之前的版本缺少第三方许可文件与 Slint 署名，对应的 GitHub Release 与 tag 已下架；
 > 历史变更记录保留在此处，但不再提供下载。
 
+## [Unreleased]
+
+### 新增
+
+- **SSH 远程 Docker 连接**：`DOCKER_HOST=ssh://user@host` 可通过免密 SSH 管理远端 Docker（bollard 原生 ssh 传输，无需本机暴露 daemon 端口）；可选 `DOCKER_SSH_KEY` 指定私钥。`/system/df` 的卷/容器磁盘采样在远程模式下走系统 `ssh` + 远端 `curl`。`tcp://` / `http://` 明文远控明确拒绝，不静默回退本机 socket。
+
 ## [0.9.4] - 2026-12-01
 
 ### 修复

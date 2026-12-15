@@ -1,4 +1,4 @@
-//! Docker 裸 HTTP 请求（Unix socket + HTTP/1.1）
+//! Docker 裸 HTTP 请求（本机 Unix socket + 远端 ssh:// 两种传输）
 //!
 //! **为什么需要它**：bollard 0.21 的 `SystemDataUsageResponse` 只建模了**废弃**的
 //! `VolumeUsage` 键，而守护进程（API ≥1.25）返回的是 `Volumes` 数组
@@ -7,8 +7,10 @@
 //! 这里自己发一条 HTTP/1.1 请求，只取需要的键。
 //!
 //! 约束：
-//! - 只支持 **Unix socket**：路径与 bollard 的 `connect_with_unix_defaults()` 一致
+//! - 本机 Unix socket：路径与 bollard 的 `connect_with_unix_defaults()` 一致
 //!   （`DOCKER_HOST` 以 `unix://` 开头就用它，否则 `/var/run/docker.sock`）
+//! - 远端 `ssh://`：用系统 `ssh` 执行远端 `curl --unix-socket`，只取需要的 JSON；
+//!   参数一律数组直传，禁止拼 shell（与项目「HTTP 只走系统 curl」纪律一致）
 //! - 阻塞 IO 放 `spawn_blocking`，不占 tokio 工作线程
 //! - 失败一律上抛错误，调用方降级（不崩、不影响其它功能）
 
@@ -29,12 +31,62 @@ fn socket_path() -> std::path::PathBuf {
 /// GET 请求，返回响应体（字节）
 ///
 /// 路径形如 `/system/df?type=volume`（不带 API 版本前缀 → 守护进程用默认版本）。
+/// 按当前连接目标分流：本机走 Unix socket，远端走 ssh + 远端 curl。
 #[cfg(unix)]
 pub async fn get(path: &str) -> Result<Vec<u8>, String> {
     let path = path.to_string();
-    tokio::task::spawn_blocking(move || get_blocking(&path))
-        .await
-        .map_err(|e| format!("raw http task failed: {e}"))?
+    let ssh = match crate::docker::connection::resolve_target() {
+        Ok(crate::docker::connection::Target::Ssh { host, keypair }) => Some((host, keypair)),
+        Ok(_) => None,
+        Err(e) => return Err(e),
+    };
+    tokio::task::spawn_blocking(move || match ssh {
+        Some((host, keypair)) => get_over_ssh(&host, keypair.as_deref(), &path),
+        None => get_blocking(&path),
+    })
+    .await
+    .map_err(|e| format!("raw http task failed: {e}"))?
+}
+
+/// 远端 GET：ssh 到目标主机后执行固定的 `curl --unix-socket /var/run/docker.sock`。
+/// 不使用 shell、不解析远端返回的路径；所有参数以数组传入 Command。
+#[cfg(unix)]
+fn get_over_ssh(
+    host: &str,
+    keypair: Option<&std::path::Path>,
+    path: &str,
+) -> Result<Vec<u8>, String> {
+    use std::process::Command;
+    let mut cmd = Command::new("ssh");
+    // 绕开本机坏 ssh_config（ControlPath 只读 / 权限问题），与已知 dev 绕法一致
+    cmd.arg("-F")
+        .arg("/dev/null")
+        .arg("-o")
+        .arg("ControlMaster=no")
+        .arg("-o")
+        .arg("ControlPath=none")
+        .arg("-o")
+        .arg("BatchMode=yes")
+        .arg("-o")
+        .arg("ConnectTimeout=10")
+        .arg("-o")
+        .arg("StrictHostKeyChecking=accept-new");
+    if let Some(key) = keypair {
+        cmd.arg("-i").arg(key);
+    }
+    cmd.arg(host)
+        .arg("curl")
+        .arg("-sS")
+        .arg("--fail")
+        .arg("--unix-socket")
+        .arg("/var/run/docker.sock")
+        .arg(format!("http://localhost{path}"));
+    let out = cmd.output().map_err(|e| format!("ssh 启动失败: {e}"))?;
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        return Err(format!("ssh 远端 df 采样失败: {}", err));
+    }
+    Ok(out.stdout)
 }
 
 /// 非 unix 平台不支持裸 socket（Windows 的命名管道 / TLS 均未实现）

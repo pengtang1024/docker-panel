@@ -107,7 +107,7 @@ sha256sum -c checksums.txt
 | 行为 | 说明 |
 |------|------|
 | 无 polkit 授权代理时 deb 自动安装失败 | 只提示并打开下载页，需手动 `sudo dpkg -i` |
-| `DOCKER_HOST` 只识别 `unix://` | 不支持 tcp / ssh 远程 Docker，属当前设计范围 |
+| `DOCKER_HOST=ssh://user@host` | 远端 Docker 走免密 SSH；等价于把该主机的 Docker 根权限交给本地用户，请仅指向可信主机；tcp / http 明文远控刻意不支持 |
 | 删除操作无二次确认 | 容器删除带 `force=true`，不可恢复；批量删除前需自行确认选择范围 |
 | 单实例窗口前置在 GNOME Wayland 下不生效 | 合成器限制：激活令牌只能由焦点客户端创建，无 `XDG_ACTIVATION_TOKEN` 时无法抢焦点；应用只做到 `show()` + `request_redraw()` |
 | 日志窗口最多保留 2000 行 | 「复制日志」复制的是窗口内容，不是容器完整历史 |

@@ -105,11 +105,12 @@ rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/docker-panel/config.json"
 
 ## 2. 环境变量
 
-**结论**：只有 `DOCKER_HOST` 影响连接，且只认 `unix://`；其余变量只决定配置路径与界面语言（单实例锁路径按 uid 派生，不再跟随环境变量）。
+**结论**：`DOCKER_HOST` 决定连接目标：为空 / `unix://` 连本机 socket，`ssh://user@host` 连远端 Docker（可选 `DOCKER_SSH_KEY` 指定私钥）；tcp / http 明文远控刻意不支持。其余变量只决定配置路径与界面语言（单实例锁路径按 uid 派生，不再跟随环境变量）。
 
 | 变量 | 作用 | 回落 / 边界 |
 |------|------|-------------|
-| `DOCKER_HOST` | 指定 Docker socket 路径 | **只识别 `unix://` 路径**，默认 `/var/run/docker.sock`；`tcp://` / `http://` / `ssh://` 不会被读取，设置后仍连本机默认 socket。见 [故障排查](troubleshooting.md) |
+| `DOCKER_HOST` | 指定 Docker 连接目标 | 为空 / `unix://路径` → 本机 socket（默认 `/var/run/docker.sock`）；`ssh://user@host[:port]` → 远端 Docker（经 SSH，需免密）。`tcp://` / `http://` 等明文地址**明确报错**，不静默回退本机。见 [故障排查](troubleshooting.md) |
+| `DOCKER_SSH_KEY` | SSH 私钥路径（仅 `ssh://` 目标生效） | 支持 `~` 展开；不设则用 ssh-agent / 默认密钥。远端裸 HTTP 采样（`/system/df`）走系统 `ssh` + 远端 `curl`，需远端安装 curl |
 | `XDG_CONFIG_HOME` | 配置文件根目录 | 缺失或为空回退 `$HOME/.config`，完整路径见「路径」 |
 | `XDG_RUNTIME_DIR` | **不再影响单实例锁路径** | 锁文件按 uid 派生：`/run/user/<uid>/docker-panel-<uid>.sock`（该目录不存在时回退 `/tmp`）。此前跟随此变量，桌面与终端启动时取值不同会各拿一把锁，导致多开 |
 | `LANG` / `LC_ALL` / `LC_MESSAGES` | 界面语言检测 | `zh*` → 简体中文（zh_CN）；其它一律回落英文 msgid 源串。优先级 `LC_ALL` > `LC_MESSAGES` > `LANG`（`src/i18n.rs:84-102`） |

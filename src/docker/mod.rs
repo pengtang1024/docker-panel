@@ -2,8 +2,9 @@
 //!
 //! 约定：
 //! - **共享单例客户端**：`Docker` 内部是 `Arc<Transport>`（hyper 连接池），
-//!   clone 极廉价且共享池 → 全进程只 `connect_with_local_defaults` 一次，
-//!   之后每次调用都拿缓存实例的 clone，hyper 池跨调用复用 Unix socket 连接。
+//!   clone 极廉价且共享池 → 全进程只建一次客户端（本机 unix / 远端 ssh 由
+//!   `connection` 按 DOCKER_HOST scheme 分流），之后每次调用都拿缓存实例的 clone，
+//!   hyper 池跨调用复用连接。
 //!   此前「每次调用新建连接」会让每 3s 刷新建 4 个客户端、每 6s stats 每容器
 //!   再建 1 个（11 容器 = 每分钟 ~110 个），且用完即弃、连接池零复用。
 //! - 所有 pub 函数都是 async，由上层 tokio runtime 在后台线程执行
@@ -18,15 +19,16 @@
 //!   system.rs         → prune 清理
 //!
 //! ⚠️ 性能契约（R10 惯例）：`connect()` 是进程级单例（OnceLock + clone），
-//! 禁止在调用点自行 `connect_with_local_defaults()` 新建客户端——那样会
-//! 绕开共享连接池，每次调用都重连 Unix socket。
+//! 禁止在调用点自行 `connect_*` 新建客户端——那样会绕开共享连接池，
+//! 每次调用都重连。目标 scheme 只在这里解析一次。
 
 use std::future::Future;
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use bollard::Docker;
+use bollard::{Docker, API_DEFAULT_VERSION};
 
+pub(crate) mod connection;
 pub(crate) mod container_detail;
 mod containers;
 mod image_details;
@@ -63,6 +65,10 @@ pub use system::{cleanup, version};
 ///（表现为列表/日志停止更新，看起来像"卡死"）。
 pub const CALL_TIMEOUT: Duration = Duration::from_secs(10);
 
+/// bollard 客户端自身的连接池读写超时（秒，与 bollard `DEFAULT_TIMEOUT` 同值）。
+/// 与 `CALL_TIMEOUT` 不同：后者是单次 API 调用的上限，前者是底层连接保活参数。
+const TRANSPORT_TIMEOUT_SECS: u64 = 120;
+
 /// 给任意 Docker 调用套统一超时（仅用于可重试的列表/采样/inspect）。
 pub async fn with_timeout<T>(fut: impl Future<Output = Result<T, String>>) -> Result<T, String> {
     match tokio::time::timeout(CALL_TIMEOUT, fut).await {
@@ -74,15 +80,35 @@ pub async fn with_timeout<T>(fut: impl Future<Output = Result<T, String>>) -> Re
 /// 共享 Docker 客户端（进程级单例）。
 ///
 /// `Docker` 是 `Arc<Transport>` 包裹的 hyper 客户端：clone 只复制 Arc，
-/// 连接池由所有 clone 共享 → 列表刷新 / stats 采样 / inspect 复用同一批
-/// Unix socket 连接，不再每次调用都重连。
+/// 连接池由所有 clone 共享 → 列表刷新 / stats 采样 / inspect 复用同一批连接。
+/// 目标由 `connection::resolve_target()` 按 DOCKER_HOST scheme 决定（unix / ssh）。
 static DOCKER: OnceLock<Result<Docker, String>> = OnceLock::new();
 
-/// 建立本机 Docker 连接（首次调用建客户端，之后返回共享实例的 clone）。
+/// 建立 Docker 连接（首次调用建客户端，之后返回共享实例的 clone）。
+///
+/// - 本机 unix socket：`Docker::connect_with_unix_defaults()`（DOCKER_HOST 为空）
+///   或 `connect_with_unix(path)`（显式 unix:// 路径）。
+/// - 远端 ssh：`Docker::connect_with_ssh()`，私钥可选（DOCKER_SSH_KEY）。
+/// - 其它 scheme：解析阶段就报错，绝不静默回退本机 socket。
 pub fn connect() -> Result<Docker, String> {
     match DOCKER.get_or_init(|| {
-        Docker::connect_with_local_defaults()
-            .map_err(|e| crate::i18n::trf("Failed to connect to Docker: {0}", &[&e.to_string()]))
+        let target = connection::resolve_target()?;
+        let result = match target {
+            connection::Target::Unix { explicit_socket } => match explicit_socket {
+                None => Docker::connect_with_unix_defaults(),
+                Some(path) => {
+                    let p = path.to_string_lossy();
+                    Docker::connect_with_unix(&p, TRANSPORT_TIMEOUT_SECS, API_DEFAULT_VERSION)
+                }
+            },
+            connection::Target::Ssh { host, keypair } => Docker::connect_with_ssh(
+                &format!("ssh://{host}"),
+                TRANSPORT_TIMEOUT_SECS,
+                API_DEFAULT_VERSION,
+                keypair.map(|p| p.to_string_lossy().into_owned()),
+            ),
+        };
+        result.map_err(|e| crate::i18n::trf("Failed to connect to Docker: {0}", &[&e.to_string()]))
     }) {
         Ok(d) => Ok(d.clone()),
         Err(e) => Err(e.clone()),

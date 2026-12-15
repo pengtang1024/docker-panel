@@ -142,7 +142,7 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 | 项目 | 要求 |
 |------|------|
 | **操作系统** | **Linux**（当前唯一验证与支持的平台）。源码为 Rust + Slint 纯软件渲染，理论上可交叉编译到 macOS / Windows，但未验证；自动更新与 deb 安装仅支持 Linux |
-| **Docker** | 本机已安装并运行 Docker，默认通过 unix socket `/var/run/docker.sock` 连接；`DOCKER_HOST=unix://...` 可指定其它本机 socket（**不读取 tcp / ssh 远程地址**） |
+| **Docker** | 本机已安装并运行 Docker，默认通过 unix socket `/var/run/docker.sock` 连接；`DOCKER_HOST=unix://...` 可指定其它本机 socket，也可设 `DOCKER_HOST=ssh://user@host` 管理远端 Docker（需免密 SSH；`DOCKER_SSH_KEY` 可指定私钥）。tcp / http 明文远控刻意不支持 |
 | **运行时依赖** | 自动更新检查需要系统 `curl`；静默自替换不需要任何特权；只有系统级 deb 安装才需要 `pkexec` + polkit |
 | **构建** | Rust stable（edition 2021；MSRV **1.99**，仓库内 `rust-toolchain.toml` 固定 stable 通道） |
 | **图形** | 纯软件渲染，**不需要** GPU / Vulkan / OpenGL，deb 包不依赖 `libgl1`；Linux 桌面会话下运行（Wayland 下会设置 xdg app_id 以便面板坞识别） |
@@ -229,7 +229,7 @@ cargo check --all-targets
 | 断流窗口的日志会补回，但单次最多 2000 行 | 仅 `json-file` 日志驱动生效；其它驱动 / 驱动探测失败仍不补回；时钟回拨时安全阀会丢弃游标退回 `tail=0` |
 | 日志窗口最多保留 2000 行 | 合并日志的多个成员共享这一个窗口；「复制日志」复制的是窗口内容，不是容器全部历史 |
 | 容器停止后不自动重连日志流 | 需重新切到日志 Tab；合并日志中某个成员停掉只会结束它自己那一路流 |
-| `DOCKER_HOST` 仅识别 `unix://` 路径 | 不支持 tcp / ssh 远程连接 |
+| `DOCKER_HOST` 为 tcp / http 明文地址 | 刻意不支持（安全边界）；本机 unix 与远端 ssh 均可用 |
 | 自动更新只支持 Linux 的 deb / 裸二进制 | 开发构建与其它平台只提示新版本并打开下载页 |
 | deb 包本身没有 dpkg 签名（`debsig-verify`） | 但更新清单与 `checksums.txt` 都有 Ed25519 签名（公钥内置在 `packaging/release-signing.pub`），应用只装「签名清单声明且 SHA-256 匹配」的包，启动器启动前再独立复核一次；直接下载 deb 手工安装时仍只有 HTTPS + `checksums.txt` |
 | 清单签名无法离线复核时无从判断真假 | 用 `openssl pkeyutl -verify -pubin -inkey <公钥> -rawin -in version.json -sigfile version.json.sig`（公钥可从 `packaging/release-signing.pub` 取，raw 32 字节 base64）；失败即证明清单或签名被改写 |

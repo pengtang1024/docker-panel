@@ -69,7 +69,7 @@ sudo usermod -aG docker $USER
 docker ps
 ```
 
-应用只识别 `unix://` 形式的 `DOCKER_HOST`（可指向其它本机 socket），**不支持 tcp / ssh 远程地址**。
+应用按 `DOCKER_HOST` scheme 连接：本机 `unix://` 或远端 `ssh://user@host`（可选 `DOCKER_SSH_KEY`）；tcp / http 明文远控刻意不支持。
 
 ### 克隆与运行
 

@@ -6,6 +6,12 @@
 > 0.4.3 之前的版本缺少第三方许可文件与 Slint 署名，对应的 GitHub Release 与 tag 已下架；
 > 历史变更记录保留在此处，但不再提供下载。
 
+## [0.10.1] - 2026-12-15
+
+### 修复
+
+- **自动更新卡在「正在安装更新…」**：发布资产 `checksums.txt.sig` 是裸 64 字节 Ed25519 签名，受管布局安装时却被当作 UTF-8 文本读取，首字节就报 `invalid utf-8 sequence of 1 bytes from index 0`。现在安装端按字节读取，同时接受裸签名与 base64；发布端统一以 base64 文本上传 `checksums.txt.sig`，让仍停留在 0.10.0（只认 base64 文本）的客户端也能升级到本版本。用户副本仍以 base64 落盘，兼容旧启动器验签。
+
 ## [0.10.0] - 2026-12-15
 
 ### 新增
@@ -632,6 +638,7 @@
 [0.8.1]: https://github.com/pengtang1024/docker-panel/compare/0.8.0...0.8.1
 [0.8.0]: https://github.com/pengtang1024/docker-panel/compare/0.7.19...0.8.0
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
+[0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [0.10.0]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.0
 [0.9.4]: https://github.com/pengtang1024/docker-panel/releases/tag/0.9.4
 [0.9.2]: https://github.com/pengtang1024/docker-panel/compare/0.9.1...0.9.2

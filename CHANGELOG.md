@@ -6,7 +6,7 @@
 > 0.4.3 之前的版本缺少第三方许可文件与 Slint 署名，对应的 GitHub Release 与 tag 已下架；
 > 历史变更记录保留在此处，但不再提供下载。
 
-## [Unreleased]
+## [0.10.0] - 2026-12-15
 
 ### 新增
 
@@ -632,6 +632,7 @@
 [0.8.1]: https://github.com/pengtang1024/docker-panel/compare/0.8.0...0.8.1
 [0.8.0]: https://github.com/pengtang1024/docker-panel/compare/0.7.19...0.8.0
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
+[0.10.0]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.0
 [0.9.4]: https://github.com/pengtang1024/docker-panel/releases/tag/0.9.4
 [0.9.2]: https://github.com/pengtang1024/docker-panel/compare/0.9.1...0.9.2
 [0.9.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.9.1

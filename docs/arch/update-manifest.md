@@ -240,7 +240,8 @@ tag 推送 → CI 建草稿（draft=true，用户不可见）
     ├── docker-panel                      运行体，0755
     ├── version                           版本号
     ├── checksums.txt                     与 Release 逐字节一致
-    └── checksums.txt.sig                 Ed25519 签名（base64）
+    └── checksums.txt.sig                 Ed25519 签名（base64 文本；0.8.0–0.10.0
+                                          的历史资产为裸 64 字节，客户端两种都接受）
 ```
 
 - 应用发现自己在种子布局里跑（`exe` 在 `/usr/lib/docker-panel/seed/`）→ 更新**落到版本目录**：先建 `.staging-<pid>` 写齐四件 → 整目录 rename 进 `versions/<version>` → 原子替换 `current` 软链；装完由启动器重启。
@@ -253,8 +254,9 @@ tag 推送 → CI 建草稿（draft=true，用户不可见）
 deb 本身仍**没有 dpkg/debsig 签名**；但从 0.8.0 起 Release 提供 `checksums.txt.sig`，手工下载的用户可以离线复核：
 
 ```bash
+base64 -d checksums.txt.sig > checksums.txt.sig.raw
 openssl pkeyutl -verify -pubin -inkey <公钥.pem> -rawin \
-  -in checksums.txt -sigfile checksums.txt.sig
+  -in checksums.txt -sigfile checksums.txt.sig.raw
 ```
 
 公钥从 `packaging/release-signing.pub` 取（base64 行；发布说明里也公布 hex 指纹）。

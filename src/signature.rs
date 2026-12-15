@@ -66,21 +66,38 @@ pub fn verify_manifest_signature(manifest: &[u8], signature: &[u8]) -> Result<()
     verify_with_keys(&embedded_keys()?, manifest, signature)
 }
 
-/// 校验 `checksums.txt` 的 detached 签名（base64 文本，启动器读的是同一份文件）。
+/// 校验 `checksums.txt` 的 detached 签名，返回规范化后的 base64 文本。
 ///
-/// 启动器这条信任链用它把关「用户目录里的运行体」：签名通过 → 从清单取 sha256 →
-/// 再校运行体字节。失败一律 fail closed。
-pub fn verify_checksums_signature(checksums: &str, signature_b64: &str) -> Result<(), String> {
+/// 发布资产可能是 **base64 文本**（0.10.1 起）或**裸 64 字节**
+/// （0.8.0–0.10.0 的历史资产，openssl 直接输出）；用户副本目录里的
+/// `checksums.txt.sig` 统一存 base64 文本（启动器按文本读取）。
+/// 两种输入都接受：裸字节直接验，其余按 base64 解码，返回值统一为 base64，
+/// 供写入 `versions/<v>/checksums.txt.sig`，保证旧版启动器也能验。
+pub fn verify_checksums_signature_bytes(
+    checksums: &str,
+    signature: &[u8],
+) -> Result<String, String> {
     if checksums.is_empty() {
         return Err("checksums is empty".to_string());
     }
     if checksums.len() > MANIFEST_MAX_BYTES {
         return Err(format!("checksums is too large: {} bytes", checksums.len()));
     }
-    let bytes = base64::engine::general_purpose::STANDARD
-        .decode(signature_b64.trim())
+    let raw = signature_bytes(signature)?;
+    verify_with_keys(&embedded_keys()?, checksums.as_bytes(), &raw)?;
+    Ok(base64::engine::general_purpose::STANDARD.encode(&raw))
+}
+
+/// 解析签名：裸 64 字节直接用；否则按 base64 文本解码（兼容历史发布产物与落盘格式）。
+fn signature_bytes(signature: &[u8]) -> Result<Vec<u8>, String> {
+    if signature.len() == SIGNATURE_LEN {
+        return Ok(signature.to_vec());
+    }
+    let text = std::str::from_utf8(signature)
         .map_err(|_| "checksums signature is malformed".to_string())?;
-    verify_with_keys(&embedded_keys()?, checksums.as_bytes(), &bytes)
+    base64::engine::general_purpose::STANDARD
+        .decode(text.trim())
+        .map_err(|_| "checksums signature is malformed".to_string())
 }
 
 /// 校验主体：公钥可注入，便于单测覆盖轮换与坏条目。
@@ -183,6 +200,23 @@ mod tests {
         let manifest = br#"{"schema":1,"version":"0.8.0"}"#;
         let sig = key.sign(manifest);
         assert!(verify_manifest_signature(manifest, &sig.to_bytes()).is_err());
+    }
+
+    #[test]
+    fn checksums_signature_accepts_raw_and_base64() {
+        let raw = [0xddu8; SIGNATURE_LEN];
+        assert_eq!(signature_bytes(&raw).unwrap(), raw.to_vec());
+        let text = base64::engine::general_purpose::STANDARD.encode(raw);
+        assert_eq!(signature_bytes(text.as_bytes()).unwrap(), raw.to_vec());
+        assert!(signature_bytes(b"not-base64!!").is_err());
+    }
+
+    #[test]
+    fn checksums_signature_rejects_empty_or_oversized_checksums() {
+        let sig = [0u8; SIGNATURE_LEN];
+        assert!(verify_checksums_signature_bytes("", &sig).is_err());
+        let big = "a".repeat(MANIFEST_MAX_BYTES + 1);
+        assert!(verify_checksums_signature_bytes(&big, &sig).is_err());
     }
 
     #[test]

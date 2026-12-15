@@ -53,8 +53,14 @@ grep -qF "$pubkey_b64" "$repo_root/packaging/release-signing.pub" \
 echo "公钥 $pubkey_b64（hex $fingerprint，在 packaging/release-signing.pub 中）"
 
 for name in version.json checksums.txt; do
+  sigfile="$work/$name.sig"
+  if [ "$name" = "checksums.txt" ]; then
+    # 发布资产是 base64 文本（兼容 0.10.0 客户端按 UTF-8 读取），openssl 需要裸签名。
+    base64 -d "$sigfile" > "$work/$name.sig.raw"
+    sigfile="$work/$name.sig.raw"
+  fi
   openssl pkeyutl -verify -pubin -inkey "$pubkey" -rawin \
-    -in "$work/$name" -sigfile "$work/$name.sig" > /dev/null
+    -in "$work/$name" -sigfile "$sigfile" > /dev/null
   echo "✅ $name 签名有效（sha256 $(sha256sum "$work/$name" | awk '{print $1}')）"
 done
 

@@ -179,11 +179,13 @@ fn install_managed(
     verify: &dyn Fn(&UpdateInfo, &Path, &str) -> Result<(), String>,
 ) -> Result<(), String> {
     let sig_url = format!("{}.sig", checksums_asset.url);
-    let signature = download::fetch_text(&sig_url)?;
-    crate::signature::verify_checksums_signature(checksums, &signature)
+    // 发布资产是裸 64 字节签名，必须按字节取；用文本读取会在首字节就 UTF-8 解码失败
+    // （“invalid utf-8 sequence ... from index 0”，即之前更新卡在安装阶段的原因）。
+    let signature = download::fetch_bytes(&sig_url, 1024)?;
+    let signature_b64 = crate::signature::verify_checksums_signature_bytes(checksums, &signature)
         .map_err(|_| i18n::t("Release checksums.txt signature is invalid"))?;
     verify(info, target, asset_name)?;
-    managed::install(&info.version, target, checksums, &signature, root)?;
+    managed::install(&info.version, target, checksums, &signature_b64, root)?;
     // 迁移自用户级安装的旧桌面入口（Exec=~/.local/bin/docker-panel）在启动器布局下
     // 会指向已不存在的路径；装完立刻补一个稳定软链，重启后从桌面启动即可用。
     let _ = managed::heal_user_entry(root, &launcher_path());

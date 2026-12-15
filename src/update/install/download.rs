@@ -63,6 +63,11 @@ pub(super) fn fetch_text(url: &str) -> Result<String, String> {
     crate::update::github::curl_get(url, 20, &[])
 }
 
+/// 拉取二进制内容（如 `checksums.txt.sig`：openssl 直接输出的 64 字节裸签名）。
+pub(super) fn fetch_bytes(url: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
+    crate::update::github::curl_get_bytes(url, 20, &[], max_bytes)
+}
+
 pub(super) fn download_file(
     asset: &UpdateAsset,
     target: &Path,

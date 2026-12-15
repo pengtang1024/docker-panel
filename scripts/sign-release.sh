@@ -82,6 +82,14 @@ for name in version.json checksums.txt; do
   echo "已签名 $name.sig（64 字节，sha256 $(sha256sum "$work/$name" | awk '{print $1}')）"
 done
 
+# checksums.txt.sig 以 **base64 文本**发布：0.10.0 及更早的客户端把该资产当 UTF-8
+# 文本读取，裸 64 字节签名会在首字节就 UTF-8 解码失败（「invalid utf-8 sequence ...
+# from index 0」），导致更新卡在安装阶段。version.json.sig 仍保持裸 64 字节
+# （openssl 直接可验），两者格式不同是刻意的。
+base64 -w0 "$work/checksums.txt.sig" > "$work/checksums.txt.sig.b64"
+mv "$work/checksums.txt.sig.b64" "$work/checksums.txt.sig"
+echo "checksums.txt.sig 已转 base64（$(stat -c%s "$work/checksums.txt.sig") 字节）"
+
 # --- 5. 补传并发布 ---------------------------------------------------------------
 say "5/6 补传签名并发布"
 # 用 `gh release upload` 而不是裸 assets 接口：它对草稿 Release 的二进制上传

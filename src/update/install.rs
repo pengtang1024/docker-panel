@@ -19,7 +19,7 @@ mod relaunch;
 
 pub use download::cache_dir;
 pub use env::{deb_restart_pending, installed_deb_version};
-pub use managed::{launcher_path, managed_install, runtime_root};
+pub use managed::{heal_user_entry, launcher_path, managed_install, runtime_root};
 pub use relaunch::{open_url, relaunch_into_canonical, restart_detached};
 
 use env::{dir_writable, dpkg_managed, ensure_dir_writable, path_in_target_dir};
@@ -183,7 +183,20 @@ fn install_managed(
     crate::signature::verify_checksums_signature(checksums, &signature)
         .map_err(|_| i18n::t("Release checksums.txt signature is invalid"))?;
     verify(info, target, asset_name)?;
-    managed::install(&info.version, target, checksums, &signature, root)
+    managed::install(&info.version, target, checksums, &signature, root)?;
+    // 迁移自用户级安装的旧桌面入口（Exec=~/.local/bin/docker-panel）在启动器布局下
+    // 会指向已不存在的路径；装完立刻补一个稳定软链，重启后从桌面启动即可用。
+    let _ = managed::heal_user_entry(root, &launcher_path());
+    Ok(())
+}
+
+/// 启动时尽力自愈受管布局下的用户级入口；失败只记一次自愈失败，不影响启动。
+pub fn heal_managed_entry() {
+    let exe = std::env::current_exe().unwrap_or_default();
+    let root = runtime_root();
+    if managed_install(&exe, &root) {
+        let _ = heal_user_entry(&root, &launcher_path());
+    }
 }
 
 /// 安装 deb：`pkexec dpkg -i`（验签由调用方在此之前完成）。
@@ -238,15 +251,17 @@ fn install_binary(downloaded: &Path, exe: &Path) -> Result<(), String> {
 
     // 只保留最新版本：旧二进制留一份 `<exe>.previous`（新版本起不来时可手工还原），
     // 更早的那份直接覆盖 —— 不在磁盘上堆版本历史。
-    let previous = exe.with_extension("previous");
+    //
+    // 关键：**不能先把 `exe` rename 走再放新的**——那会在两次 rename 之间留下一个
+    // 「安装路径不存在」的窗口，此刻崩溃/断电，桌面入口就永久指向一个不存在的文件。
+    // 这里先给旧 inode 建一个 `.previous` 链接（硬链接优先，失败退回复制），再用
+    // `rename` 原子覆盖 `exe`：整个过程中正式路径始终可执行。
+    let previous = exe.with_file_name(previous_name(exe));
     let _ = fs::remove_file(&previous);
-    fs::rename(exe, &previous).map_err(|e| {
-        let _ = fs::remove_file(&tmp);
-        i18n::trf("Failed to replace binary: {0}", &[&e.to_string()])
-    })?;
+    if fs::hard_link(exe, &previous).is_err() {
+        let _ = fs::copy(exe, &previous);
+    }
     if let Err(e) = fs::rename(&tmp, exe) {
-        // 新二进制装不上就把旧的换回去，别留一个没有可执行文件的安装目录
-        let _ = fs::rename(&previous, exe);
         let _ = fs::remove_file(&tmp);
         return Err(i18n::trf(
             "Failed to replace binary: {0}",
@@ -254,6 +269,16 @@ fn install_binary(downloaded: &Path, exe: &Path) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+/// `<exe>.previous`：追加后缀而不是替换扩展名，避免带点的文件名被改掉。
+fn previous_name(exe: &Path) -> std::ffi::OsString {
+    let mut name = exe
+        .file_name()
+        .map(|n| n.to_os_string())
+        .unwrap_or_default();
+    name.push(".previous");
+    name
 }
 
 #[cfg(not(unix))]

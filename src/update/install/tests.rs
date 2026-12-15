@@ -96,6 +96,18 @@ fn launcher_execs_target_after_delay() {
 }
 
 #[test]
+fn previous_suffix_is_appended_not_replaced() {
+    assert_eq!(
+        previous_name(Path::new("/opt/docker-panel.bin")),
+        std::ffi::OsString::from("docker-panel.bin.previous")
+    );
+    assert_eq!(
+        previous_name(Path::new("/home/u/.local/bin/docker-panel")),
+        std::ffi::OsString::from("docker-panel.previous")
+    );
+}
+
+#[test]
 #[cfg(unix)]
 fn installs_verified_binary() {
     let dir = temp_dir("ok");
@@ -114,6 +126,11 @@ fn installs_verified_binary() {
     install_with(&info, &exe, &cache, &mut progress, &accept).unwrap();
 
     assert_eq!(fs::read(&exe).unwrap(), b"new-binary");
+    assert_eq!(
+        fs::read(dir.join("docker-panel.previous")).unwrap(),
+        b"old-binary",
+        "旧二进制应留一份 .previous 供回滚"
+    );
     assert!(!cache.exists(), "成功安装后应清理缓存");
     assert!(steps > 0, "至少应上报一次进度");
     let _ = fs::remove_dir_all(&dir);

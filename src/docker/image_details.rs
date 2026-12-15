@@ -8,9 +8,13 @@ use crate::models::ImageDetail;
 /// inspect 单个镜像
 pub async fn inspect_image(name: &str) -> Result<ImageDetail, String> {
     let docker = connect()?;
-    let img = docker.inspect_image(name).await.map_err(|e| {
-        crate::i18n::trf("Image inspect failed ({0}): {1}", &[name, &e.to_string()])
-    })?;
+    // bollard 0.22 新增 options 参数；传 None 表示不带 platform 过滤，行为与 0.21 一致。
+    let img = docker
+        .inspect_image(name, None::<bollard::query_parameters::InspectImageOptions>)
+        .await
+        .map_err(|e| {
+            crate::i18n::trf("Image inspect failed ({0}): {1}", &[name, &e.to_string()])
+        })?;
     Ok(map_image_inspect(img))
 }
 

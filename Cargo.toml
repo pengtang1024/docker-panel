@@ -20,7 +20,6 @@ slint = { version = "1.18.1", default-features = false, features = [
     "software-renderer-systemfonts",
 ] }
 
-<<<<<<< HEAD
 # Docker API（ssh feature 提供远端 Docker 原生传输，无需自己实现隧道/TLS）
 bollard = { version = "0.22", features = ["ssh"] }
 futures = "0.3"

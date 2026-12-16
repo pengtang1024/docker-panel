@@ -12,7 +12,8 @@
 //! 让根因暴露出来，而不是被一个定时器悄悄抹平成「最多慢 15s」。
 
 use std::collections::HashMap;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use bollard::models::{EventMessage, EventMessageTypeEnum};
@@ -29,20 +30,27 @@ const RETRY_MAX: Duration = Duration::from_secs(30);
 
 /// 起一个常驻任务消费 `/events`。Docker 不可用时也在后台重试，不阻塞启动。
 pub fn spawn(state: &SharedState) {
-    let rt = {
+    let (rt, generation, my_gen) = {
         let Ok(s) = state.lock() else {
             crate::lock::poison("event_watch");
             return;
         };
-        s.rt.handle().clone()
+        (
+            s.rt.handle().clone(),
+            s.host_generation.clone(),
+            s.host_generation.load(Ordering::Acquire),
+        )
     };
     let state_t = state.clone();
     rt.spawn(async move {
         let mut attempt = 0u32;
         let mut conn = ConnState::default();
         loop {
-            match watch(&state_t, &mut conn).await {
-                WatchEnd::Shutdown => return,
+            if generation.load(Ordering::Acquire) != my_gen {
+                return;
+            }
+            match watch(&state_t, &mut conn, &generation, my_gen).await {
+                WatchEnd::Shutdown | WatchEnd::Stale => return,
                 WatchEnd::Failed => {
                     conn.on_disconnected();
                     attempt = attempt.saturating_add(1);
@@ -67,6 +75,8 @@ enum WatchEnd {
     Failed,
     /// 应用正在退出
     Shutdown,
+    /// 主机已切换，旧事件流应退出
+    Stale,
 }
 
 /// 连接状态机：把「连接建立」的判定集中在一处，保证每次跃迁只补一次刷新。
@@ -95,7 +105,15 @@ impl ConnState {
 /// 先用 `ping` 明确区分「连上了」与「连不上」——只有前者算连接建立，
 /// 这正是 dockerd 后起 / 断流恢复时列表能自己补回来的关键：空闲的事件流
 /// 永远不会给我们任何事件，不能靠事件驱动来发现问题。
-async fn watch(state: &SharedState, conn: &mut ConnState) -> WatchEnd {
+async fn watch(
+    state: &SharedState,
+    conn: &mut ConnState,
+    generation: &Arc<AtomicU64>,
+    my_gen: u64,
+) -> WatchEnd {
+    if generation.load(Ordering::Acquire) != my_gen {
+        return WatchEnd::Stale;
+    }
     let Ok(docker) = crate::docker::connect() else {
         return WatchEnd::Failed;
     };
@@ -103,11 +121,16 @@ async fn watch(state: &SharedState, conn: &mut ConnState) -> WatchEnd {
         eprintln!("[events] ping failed");
         return WatchEnd::Failed;
     }
+    if generation.load(Ordering::Acquire) != my_gen {
+        return WatchEnd::Stale;
+    }
     if conn.on_connected() {
         // 断流窗口内的事件永久丢失 / 首屏可能早于 dockerd 就绪：
         // 连接建立的这一刻状态才是真相，先补一次全量刷新再消费事件。
         if let Some(mut s) = crate::lock::acquire(state, "event_watch") {
-            s.refresh();
+            if s.host_generation.load(Ordering::Acquire) == my_gen {
+                s.refresh();
+            }
         }
     }
 
@@ -118,6 +141,9 @@ async fn watch(state: &SharedState, conn: &mut ConnState) -> WatchEnd {
     let mut db = Debouncer::default();
 
     loop {
+        if generation.load(Ordering::Acquire) != my_gen {
+            return WatchEnd::Stale;
+        }
         // 有被合并窗压住的事件时，同时等「新事件」与「窗口到期」，谁先到算谁：
         // 到期必须补刷一次，否则窗口尾部那些事件改变的状态会一直缺席到下次事件。
         let item = match db.deadline() {
@@ -128,9 +154,11 @@ async fn watch(state: &SharedState, conn: &mut ConnState) -> WatchEnd {
                     item = stream.next() => item,
                     _ = &mut sleep => {
                         let kinds = db.on_flushed(Instant::now());
-                        if !shutdown(state) {
+                        if !shutdown(state) && generation.load(Ordering::Acquire) == my_gen {
                             if let Some(mut s) = crate::lock::acquire(state, "event_watch") {
-                                s.refresh_kinds(kinds);
+                                if s.host_generation.load(Ordering::Acquire) == my_gen {
+                                    s.refresh_kinds(kinds);
+                                }
                             }
                         }
                         continue;
@@ -143,6 +171,9 @@ async fn watch(state: &SharedState, conn: &mut ConnState) -> WatchEnd {
         if shutdown(state) {
             return WatchEnd::Shutdown;
         }
+        if generation.load(Ordering::Acquire) != my_gen {
+            return WatchEnd::Stale;
+        }
         let kinds = match item {
             Ok(ev) if is_noise(&ev) => continue,
             Ok(ev) => kinds_of(&ev),
@@ -153,7 +184,9 @@ async fn watch(state: &SharedState, conn: &mut ConnState) -> WatchEnd {
         };
         if let Some(kinds) = db.on_event(Instant::now(), kinds) {
             if let Some(mut s) = crate::lock::acquire(state, "event_watch") {
-                s.refresh_kinds(kinds);
+                if s.host_generation.load(Ordering::Acquire) == my_gen {
+                    s.refresh_kinds(kinds);
+                }
             }
         }
     }

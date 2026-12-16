@@ -18,7 +18,7 @@
 | [arch/threading.md](arch/threading.md) | 线程模型、消息流（`Msg` 变体 + 流水线）、Rust 回调绑定铁律、Rust 拆分原则 | 动 consumer / tokio 任务 / `Msg` / 锁 |
 | [arch/ui-interaction.md](arch/ui-interaction.md) | Slint UI 模块交互（交互总图 + 4 种交互模式 + 文件清单）、Slint 拆分原则 | 动 `ui/*.slint`、加交互或弹窗 |
 | [arch/list-layout.md](arch/list-layout.md) | 统一列表布局：四视图列表形态、台账内联 Compose 树、三个资源列表的表头排序、落点清单、验收标准 | 动台账 / 列宽 / 排序 / 分组带 |
-| [arch/docker-bollard.md](arch/docker-bollard.md) | Docker 接入约定、bollard 0.21 易踩坑速查（**唯一权威源**） | 调 Docker API、怀疑类型不对 |
+| [arch/docker-bollard.md](arch/docker-bollard.md) | Docker 接入约定（活动主机 / SSH dial-stdio）、bollard 0.22 易踩坑速查（**唯一权威源**） | 调 Docker API、怀疑类型不对 |
 | [arch/update-manifest.md](arch/update-manifest.md) | 自动更新的静态清单（`version.json`）与静态 CDN 分发：字段可信度、CI 生成顺序、三级回退链、失败降级、安全边界（**唯一权威源**） | 动更新检查 / 下载 / 校验 |
 
 > [!IMPORTANT]
@@ -31,7 +31,7 @@
 | Rust | stable（MSRV **1.99**） | edition 2021；`rust-toolchain.toml` 固定 stable 通道（rustfmt / clippy），`Cargo.toml` 声明 `rust-version = "1.99"`，CI 固定 `1.99.1` |
 | Slint | **1.18.1** | `backend-winit` + `renderer-software` + `software-renderer-systemfonts` + `compat-1-18` + `std`；strict 模式已验证编译通过——详见 AGENTS.md「Slint 1.18 已验证的限制」 |
 | slint-build | **1.18.1** | build-dependency；`compile_with_config` + `with_bundled_translations("translations")` |
-| bollard | **0.21** | Docker Engine API 纯 async 客户端；`LogOutput` 是 struct 不是 tuple——详见 [arch/docker-bollard.md](arch/docker-bollard.md) |
+| bollard | **0.22** | Docker Engine API 纯 async 客户端；`ssh` feature 提供 `connect_with_ssh_options`（远端 `docker system dial-stdio`）；`LogOutput` 是 struct 不是 tuple——详见 [arch/docker-bollard.md](arch/docker-bollard.md) |
 | tokio | **1.x** | `rt-multi-thread` + `macros` + `time` + `sync` + `rt`（default-features=false）；必须多线程 runtime，不能 `current_thread`；spawn 前必须 `handle().clone()`——详见 AGENTS.md「tokio 1.x 版本关键用法」 |
 | futures / futures-util | **0.3** | `futures-util` 提供 `StreamExt`（`.next().await`），需显式引入 |
 | sha2 | **0.11** | 自动更新包 SHA-256 校验；HTTP 走系统 `curl`（不引入 TLS crate） |
@@ -45,8 +45,8 @@
 | 层 | 位置 | 职责 | 允许依赖 |
 |----|------|------|----------|
 | **组装层** | `src/main.rs`、`slint_gen.rs`、`callbacks*.rs` | CLI/单实例/i18n → `AppState` → `MainWindow` → 启动后台任务 → `ui.run()` | 以下全部 |
-| **编排层** | `consumer.rs`、`ui_update/`、`ui_apply.rs`、`ui_rows/`、`bootstrap.rs`、`event_watch.rs`、`stale.rs` | 消息泵与节流、变化区域聚合、行构建、后台采样与事件订阅 | 状态层 + Docker 层 |
-| **状态层** | `ui_state*`、`models*`、`config.rs`、`render.rs`、`follow_runtime.rs`、`detail_fmt/`、`batch.rs` | `AppState` 与纯数据结构、持久化、日志流运行时、详情格式化 | Docker 层 |
+| **编排层** | `consumer.rs`、`ui_update/`、`ui_apply.rs`、`ui_rows/`、`bootstrap.rs`、`event_watch.rs`、`stale.rs`、`host_switch/` | 消息泵与节流、变化区域聚合、行构建、后台采样与事件订阅、主机切换与主机级任务代际 | 状态层 + Docker 层 |
+| **状态层** | `ui_state*`、`models*`、`config.rs`、`hosts/`、`render.rs`、`follow_runtime.rs`、`detail_fmt/`、`batch.rs` | `AppState` 与纯数据结构、持久化（含 `hosts.json`）、主机注册表与建连、日志流运行时、详情格式化 | Docker 层 |
 | **接入层** | `docker/*`、`update/*` | bollard 调用、裸 HTTP、更新检查与安装——**纯 async / 纯逻辑，不反依赖任何上层** | 无（仅第三方 crate） |
 | **声明层** | `ui/*.slint` | Slint 声明：`app.slint` 是唯一组装入口 | 见 §4 |
 
@@ -55,7 +55,7 @@
 
 ```text
 docker-panel/
-├── Cargo.toml                依赖：slint 1.18.1 / bollard 0.21 / tokio / futures / sha2；workspace 成员 `launcher`
+├── Cargo.toml                依赖：slint 1.18.1 / bollard 0.22（ssh）/ tokio / futures / serde / sha2；workspace 成员 `launcher`
 ├── rust-toolchain.toml       stable 通道 + rustfmt / clippy（本地统一；CI 另钉 1.99.1）
 ├── build.rs                  slint_build::compile_with_config + with_bundled_translations("translations")
 │
@@ -67,7 +67,9 @@ docker-panel/
 │   │
 │   ├── consumer.rs            consumer 线程：动态 recv_timeout(≤100ms) + 分批 drain（≤2048）+ 120ms UI 节流（列表刷新由 event_watch 事件驱动）
 │   ├── event_watch.rs         Docker `/events` 订阅：噪声黑名单过滤 + 400ms 双沿合并 + 断流退避重连（列表即时性来源，空闲零请求）
-│   ├── bootstrap.rs           6s stats 采样 interval（整轮一次投递） + 30s 磁盘占用采样（容器可写层 + 卷占用，`/system/df`） + 首屏四列表加载 + inspect 首容器 + 守护进程版本查询（独立任务）+ 主题监听
+│   ├── bootstrap.rs           6s stats 采样 interval（整轮一次投递） + 30s 磁盘占用采样（容器可写层 + 卷占用，`/system/df`） + 首屏四列表加载 + inspect 首容器 + 守护进程版本查询（独立任务）+ 主题监听（均在活动主机切换后启动）
+│   ├── host_switch/           主机切换编排：mod（switch_to / 启动 / 删除 / host_generation）、form（弹窗保存与测试连接）、probe（非活动主机 30s 低频探测，并发上限 2）
+│   ├── hosts/                 主机注册表：mod（对外 API）+ config（HostKind / SshConfig / HostConfig 与校验）+ registry（HostStatus / HostRuntime / HostRegistry）+ connect（本地 unix 与 SSH dial-stdio + probe）+ store（`hosts.json` 原子读写）
 │   ├── stale.rs               采样过期判定：连续多轮无样本 → 边沿触发状态位（stats 3 轮 ≈18s / df 2 轮 ≈60s）
 │   │
 │   ├── models.rs              纯数据结构：Msg / ContainerInfo / ImageInfo / ContainerDetail / NetworkInfo / VolumeInfo / ImageDetail / ResourceSort
@@ -81,7 +83,7 @@ docker-panel/
 │   ├── log_status.rs          日志流状态提示文案唯一定义处（4 条 i18n key：重连中 / 已恢复 / 已停止 / 洪峰抽样）
 │   ├── render.rs              CachedModel 差量同步（sync_model：数据 PartialEq 相同则跳过 set_vec）+ 日志行模型 Append/Reset
 │   ├── detail_fmt/            详情格式化：mod（公共 head/kv/format_bytes/network_counts）+ container / image / netvol
-│   ├── ui_rows/               行构建：mod（hit_any 搜索命中）+ containers（容器台账行）/ ledger（概览带 + 台账入口）/ compose_tree（台账内联树行 + tests.rs）/ group_totals（分组资源汇总）/ images / netvol（网络/卷，含排序）/ sort（三个资源列表共用的「过滤→排序→映射」骨架）
+│   ├── ui_rows/               行构建：mod（hit_any 搜索命中）+ containers（容器台账行）/ ledger（概览带 + 台账入口）/ compose_tree（台账内联树行 + tests.rs）/ group_totals（分组资源汇总）/ images / netvol（网络/卷，含排序）/ sort（三个资源列表共用的「过滤→排序→映射」骨架）/ hosts（主机栏行）
 │   ├── ui_update.rs           DrainResult + 有上限 drain_messages + Msg → 变化区域聚合（日志洪峰防护）
 │   ├── ui_update/drain.rs     DrainResult：UiFlag 位掩码 + 声明宏生成 has_ui_changes / logs_only / merge
 │   ├── ui_update/update.rs    自动更新消息 → AppState / DrainResult（从 ui_update 拆出）
@@ -95,6 +97,7 @@ docker-panel/
 │   ├── callbacks_compose.rs   台账内联树回调（分组展开 / 收起 + 组操作：启动/停止/重启/删除/合并日志；compose_collapsed 的唯一写入方）
 │   ├── callbacks_sort.rs      三个资源列表的表头排序回调（各自独立状态 + 持久化）
 │   ├── callbacks_update.rs    自动更新回调：检查 / 安装 / 打开下载页 / 重启 / 三个配置开关
+│   ├── callbacks_hosts.rs     主机栏与主机弹窗回调：切换 / 新增 / 编辑 / 删除 / 测试连接 / 保存（表单读写 `HostsState`）
 │   │
 │   ├── update/
 │   │   ├── mod.rs             任务编排 + 启动调度（1h 节流）+ Msg 投递 + UI 视图快照
@@ -137,6 +140,9 @@ docker-panel/
     ├── theme.slint            浅/深双套色板（31 个颜色令牌）+ theme_mode 三态（is_dark 为 out）
     ├── material-theme.slint   M3 色板映射：Theme.* → MaterialScheme（49 角色全覆盖）
     ├── models.slint           ContainerRow / ImageRow / NetworkRow / VolumeRow / DetailPair / LogRow / LedgerSummary struct
+    ├── hosts-state.slint      HostsState global：主机行数组 / 活动主机 / 切换中 + 新增编辑弹窗表单字段
+    ├── host-rail.slint        左侧主机栏（MACHINES）：状态点 + 名称 + 版本/计数 + 齿轮编辑 + 「+ 添加主机」
+    ├── host-dialog.slint      主机新增 / 编辑弹窗：名称 / SSH 目标 / 端口 / 远程 socket / 私钥 + 测试连接与保存
     ├── top-bar.slint          TopBar：logo + 连接状态 + 搜索框 + 主题/刷新/清理/更新/拉取按钮
     ├── sub-bar.slint          SubBar：筛选 chips + 排序 + 4 视图 tabs（chips/排序/多选仅容器视图）
     ├── list-area.slint        资源列表区：容器视图走台账，镜像/网络/卷走表格列表（含空状态 + 背景点击层）
@@ -181,7 +187,9 @@ main.rs
   ├── ui_update.rs   → ui_state + models::Msg + docker::compute_cpu_delta
   ├── ui_apply.rs    → slint_gen (MainWindow) + detail_fmt::DrawerData + render + ui_state::SharedState
   ├── callbacks.rs   → slint_gen + ui_state::SharedState + docker + config
-  ├── callbacks_container.rs / callbacks_image.rs → 同 callbacks.rs
+  ├── callbacks_container.rs / callbacks_image.rs / callbacks_hosts.rs → 同 callbacks.rs
+  ├── host_switch/   → hosts（注册表 / connect_runtime / probe）+ docker::{set_active, ActiveTarget} + bootstrap / event_watch 的代际参数
+  ├── hosts/         → docker::{ActiveTarget, local_socket_path} + bollard（unix / ssh 建连）；不反依赖 ui_*
   ├── callbacks_update.rs → update（spawn_check / spawn_install）+ ui_apply（toast / 浮层提示）
   ├── update/        → discover（三级回退 + `version.json.sig` 验签）+ manifest（清单纯逻辑 + `checksums.txt.sig`）+ signature（内置公钥清单）+ github（curl）+ version（纯逻辑）+ install（阻塞 IO）+ models::Msg + i18n
   └── docker/        → 纯 async 层，不反依赖任何上层模块
@@ -192,7 +200,8 @@ ui/*.slint           app.slint 是唯一组装入口，import 其余子文件；
                      ledger→ledger-row/ledger-tree-row/ledger-band/ledger-cols、
                      image-list/network-list/volume-list→components-list/models/components、
                      drawer→drawer-*-row、dialogs→components-dialog、material-theme→theme、
-                     main-area→list-area/sub-bar/batch-bar），
+                     main-area→list-area/sub-bar/batch-bar、
+                     app→host-rail/host-dialog/hosts-state），
                      不存在互相 import / 循环
 ```
 

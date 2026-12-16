@@ -28,23 +28,33 @@ const STATS_INTERVAL: std::time::Duration = std::time::Duration::from_secs(6);
 
 pub fn spawn_stats_interval(state: &SharedState) {
     let state_s = state.clone();
-    let rt_h = {
+    let (rt_h, generation, my_gen) = {
         let Ok(s) = state_s.lock() else {
             crate::lock::poison("bootstrap");
             return;
         };
-        s.rt.handle().clone()
+        (
+            s.rt.handle().clone(),
+            s.host_generation.clone(),
+            s.host_generation.load(Ordering::Acquire),
+        )
     };
     rt_h.spawn(async move {
         let mut tick = tokio::time::interval(STATS_INTERVAL);
         let mut stale = StaleTracker::new(STATS_STALE_ROUNDS);
         loop {
             tick.tick().await;
+            if generation.load(Ordering::Acquire) != my_gen {
+                break;
+            }
             let (tx, ids): (_, Vec<String>) = {
                 let Ok(s) = state_s.lock() else {
                     crate::lock::poison("bootstrap");
                     continue;
                 };
+                if s.shutdown.load(Ordering::Relaxed) {
+                    break;
+                }
                 (
                     s.tx.clone(),
                     s.containers
@@ -58,6 +68,9 @@ pub fn spawn_stats_interval(state: &SharedState) {
             // 把重绘次数按片数乘上去（实测 6s 单批 0.19% / 2s 单批 0.52% /
             // 2s 八片 2.3%），既不提高单行新鲜度也更费 CPU。
             let batch = crate::docker::sample_all(&ids, true).await;
+            if generation.load(Ordering::Acquire) != my_gen {
+                break;
+            }
             let got_sample = !batch.is_empty();
             if got_sample {
                 let _ = tx.send(Msg::StatsBatch(batch));
@@ -74,23 +87,33 @@ pub fn spawn_stats_interval(state: &SharedState) {
 /// 首帧立即执行一次（否则卷体积列 / 台账磁盘列会空到第一个 30s 周期）
 pub fn spawn_disk_usage_interval(state: &SharedState) {
     let state_s = state.clone();
-    let rt_h = {
+    let (rt_h, generation, my_gen) = {
         let Ok(s) = state_s.lock() else {
             crate::lock::poison("bootstrap");
             return;
         };
-        s.rt.handle().clone()
+        (
+            s.rt.handle().clone(),
+            s.host_generation.clone(),
+            s.host_generation.load(Ordering::Acquire),
+        )
     };
     rt_h.spawn(async move {
         let mut tick = tokio::time::interval(DISK_USAGE_INTERVAL);
         let mut stale = StaleTracker::new(DISK_STALE_ROUNDS);
         loop {
             tick.tick().await;
+            if generation.load(Ordering::Acquire) != my_gen {
+                break;
+            }
             let tx = {
                 let Ok(s) = state_s.lock() else {
                     crate::lock::poison("bootstrap");
                     continue;
                 };
+                if s.shutdown.load(Ordering::Relaxed) {
+                    break;
+                }
                 s.tx.clone()
             };
 
@@ -98,6 +121,9 @@ pub fn spawn_disk_usage_interval(state: &SharedState) {
                 with_timeout(volume_sizes()),
                 with_timeout(container_sizes())
             );
+            if generation.load(Ordering::Acquire) != my_gen {
+                break;
+            }
             let got_sample = vols.is_ok() && conts.is_ok();
             if let Ok(sizes) = vols {
                 let _ = tx.send(Msg::VolumeSizes(sizes));
@@ -124,12 +150,16 @@ pub fn spawn_initial_load(state: &SharedState) {
     };
     let tx = s.tx.clone();
     let rt = s.rt.handle().clone();
+    let generation = s.host_generation.clone();
+    let my_gen = generation.load(Ordering::Acquire);
     drop(s);
     // 版本查询独立任务：慢/失败都不拖首屏列表（失败路径只显示占位符）
-    let (tx_v, rt_v) = (tx.clone(), rt.clone());
+    let (tx_v, rt_v, gen_v) = (tx.clone(), rt.clone(), generation.clone());
     rt_v.spawn(async move {
         let res = with_timeout(crate::docker::version()).await;
-        let _ = tx_v.send(Msg::DockerVersion(res));
+        if gen_v.load(Ordering::Acquire) == my_gen {
+            let _ = tx_v.send(Msg::DockerVersion(res));
+        }
     });
     rt.spawn(async move {
         let _ = crate::docker::connect();
@@ -143,6 +173,9 @@ pub fn spawn_initial_load(state: &SharedState) {
         // 镜像的「被几个容器引用」需要容器列表：这里直接用刚拿到的 `shared`，
         // 不必为此再请求一次，也不必让容器行等镜像。
         let c_res = with_timeout(list_containers(true)).await;
+        if generation.load(Ordering::Acquire) != my_gen {
+            return;
+        }
         let first_id = c_res
             .as_ref()
             .ok()
@@ -165,6 +198,9 @@ pub fn spawn_initial_load(state: &SharedState) {
             with_timeout(list_networks()),
             with_timeout(list_volumes()),
         );
+        if generation.load(Ordering::Acquire) != my_gen {
+            return;
+        }
         let i_res = i_raw.map(|mut imgs| {
             attach_container_refs(&mut imgs, &shared);
             imgs
@@ -174,12 +210,17 @@ pub fn spawn_initial_load(state: &SharedState) {
         let _ = tx.send(Msg::Volumes(v_res));
         // 首屏立即采样：运行中容器的 CPU / 内存 / 网络这一轮就有值
         let batch = crate::docker::sample_all(&stats_ids, false).await;
+        if generation.load(Ordering::Acquire) != my_gen {
+            return;
+        }
         if !batch.is_empty() {
             let _ = tx.send(Msg::StatsBatch(batch));
         }
         if let Some(id) = first_id {
             if let Ok(detail) = with_timeout(inspect_container(&id)).await {
-                let _ = tx.send(Msg::ContainerDetail(Ok(detail)));
+                if generation.load(Ordering::Acquire) == my_gen {
+                    let _ = tx.send(Msg::ContainerDetail(Ok(detail)));
+                }
             }
         }
     });

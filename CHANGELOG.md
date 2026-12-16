@@ -6,6 +6,23 @@
 > 0.4.3 之前的版本缺少第三方许可文件与 Slint 署名，对应的 GitHub Release 与 tag 已下架；
 > 历史变更记录保留在此处，但不再提供下载。
 
+## [0.11.0] - 2026-12-17
+
+### 新增
+
+- **多主机管理（本机 + SSH 远程）**：左侧新增固定宽度主机栏（MACHINES），把「当前在看哪台机器」做成作用域开关——主机行显示状态点（本地 / 已连接 / 连接中 / 失败）、名称、守护进程版本或错误摘要与 `运行中/总数`，本机固定首行且不可删除；窗口窄于 880px 时收成 52px 图标轨。点行即切换作用域，列表 / 抽屉 / 统计 / 事件流全部指向活动主机，切换过程中旧主机的后台结果按代际丢弃，不会串到新主机。行尾齿轮进入编辑，栏底「+ 添加主机」打开新增弹窗（名称 / SSH 目标 / 端口 / 远程 socket / 私钥），弹窗内可直接「测试连接」而无需先保存。
+- **主机清单 `hosts.json`**：多主机配置持久化到 `~/.config/docker-panel/hosts.json`（同目录原子写、文件 0600 / 目录 0700），**不含任何口令或密钥内容**，只记录目标、端口与私钥路径；单条非法只丢弃该条，整份损坏回落「只有本机」。不需要设置 `DOCKER_HOST` 或任何环境变量。
+- **主机级后台任务**：非活动主机由 30s 一轮的低频 `info` 探测维持状态与计数（并发上限 2），任何一台失败只更新自己的状态；SSH 磁盘占用采样同样走远端 `docker system dial-stdio`，失败时只有磁盘列显示「—」。
+
+### 变更
+
+- **SSH 连接方式从环境变量改为界面配置**：`DOCKER_HOST=ssh://user@host` 由主机栏取代，`DOCKER_HOST` 只保留「改本机 socket 路径」这一窄用途；bollard 升级到 0.22（ssh 传输），严格校验 `known_hosts`、仅支持密钥 / ssh-agent 认证，不做密码输入。deb 包补 `Recommends: openssh-client`。
+- **主机能力按职责拆分**：新增 `hosts/{config,registry,connect,store}` 与 `host_switch/{mod,form,probe}`，注册表、建连、持久化与切换编排各自独立；架构 / 配置 / 排障 / 路线图 / SECURITY / CONTRIBUTING / wiki 同步更新。
+
+### 修复
+
+- **崩溃后「点图标没反应」**：`kill -9` / 断电时 `Drop` 没跑到，`/run/user/<uid>/docker-panel-<uid>.sock` 会留下一个没有监听者的死 socket。旧实现在 bind 撞到 `AddrInUse` 时只换下一个候选路径，于是新实例悄悄退到 `/tmp`，第二个实例的 raise 仍发给主路径 → 连的是死 socket（`ECONNREFUSED`），窗口永远提不到前台，而且死 socket 一直留在主路径上。现在改为「先探活、再回收」：只在已持有权威抽象锁后碰文件 socket，删之前必须 `connect` 一次，连得上（真有监听者：另一个 netns / 共享 /tmp 的容器 / 未升级的旧版本）绝不删，只有连不上才当残留回收；正常退出仍由 `Drop` 删除，多开防护语义不变。`--status` 同时探活主路径与回落路径，不会因主路径残留下错判。
+
 ## [0.10.1] - 2026-12-15
 
 ### 修复
@@ -639,6 +656,7 @@
 [0.8.0]: https://github.com/pengtang1024/docker-panel/compare/0.7.19...0.8.0
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
+[0.11.0]: https://github.com/pengtang1024/docker-panel/releases/tag/0.11.0
 [0.10.0]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.0
 [0.9.4]: https://github.com/pengtang1024/docker-panel/releases/tag/0.9.4
 [0.9.2]: https://github.com/pengtang1024/docker-panel/compare/0.9.1...0.9.2

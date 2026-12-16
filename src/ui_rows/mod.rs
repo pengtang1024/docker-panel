@@ -14,6 +14,7 @@
 mod compose_tree;
 mod containers;
 mod group_totals;
+mod hosts;
 mod images;
 mod ledger;
 mod netvol;
@@ -21,6 +22,7 @@ mod sort;
 
 pub use compose_tree::{group_label, group_members, GroupMember};
 pub(crate) use containers::{hyst_cpu, hyst_mem};
+pub use hosts::build_host_rows;
 pub use images::build_image_rows;
 pub use ledger::build_container_ledger;
 pub use netvol::{build_network_rows, build_volume_rows};

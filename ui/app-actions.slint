@@ -56,6 +56,14 @@ export global AppActions {
     callback pull_close();
     callback cleanup_submit(bool, bool, bool, bool);
     callback cleanup_close();
+    // —— 多主机 ——
+    callback host_select(string);
+    callback host_add_open();
+    callback host_edit_open(string);
+    callback host_dialog_close();
+    callback host_test();
+    callback host_save();
+    callback host_delete();
     // —— 自动更新 ——
     callback update_check();
     callback update_close();

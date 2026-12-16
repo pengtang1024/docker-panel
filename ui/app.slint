@@ -12,13 +12,15 @@ import { AppActions } from "app-actions.slint";
 import { UpdateState } from "update-state.slint";
 import { SettingsState } from "settings-state.slint";
 import { UiState } from "ui-state.slint";
+import { HostsState } from "hosts-state.slint";
+import { HostRail } from "host-rail.slint";
 import { MaterialTheme } from "material-theme.slint";
 import { MaterialPalette, MaterialSchemes } from "@material";
 import { Palette } from "std-widgets.slint";
 import { Layout } from "layout.slint";
 // 再导出：Slint 只把「主文件导出的类型」暴露给 Rust（否则 AppActions 变成内部类型，
 // Rust 侧 ui.global::<AppActions>() 找不到符号）
-export { AppActions, UpdateState, SettingsState, UiState }
+export { AppActions, UpdateState, SettingsState, UiState, HostsState }
 
 export component MainWindow inherits Window {
     title: "Docker Panel";
@@ -184,6 +186,13 @@ export component MainWindow inherits Window {
         width: 100%; height: 100%;
         spacing: 0px;
 
+        // 左侧主机导航：本地 + 多台 SSH 主机的一等入口
+        HostRail {
+            host_select(id) => { AppActions.host_select(id); }
+            host_add => { AppActions.host_add_open(); }
+            host_edit(id) => { AppActions.host_edit_open(id); }
+        }
+
         content-column := VerticalLayout {
             horizontal-stretch: 1;
             // 允许被抽屉压缩：否则子元素固有最小宽度（约 903px）会顶穿窗口右缘
@@ -326,6 +335,10 @@ export component MainWindow inherits Window {
         update_set_auto_restart(v) => { AppActions.update_set_auto_restart(v); }
         settings_close => { AppActions.settings_close(); }
         set_theme(v) => { AppActions.set_theme(v); }
+        host_dialog_close => { AppActions.host_dialog_close(); }
+        host_test => { AppActions.host_test(); }
+        host_save => { AppActions.host_save(); }
+        host_delete => { AppActions.host_delete(); }
     }
     }
 }

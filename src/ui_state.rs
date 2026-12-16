@@ -11,7 +11,7 @@
 //! 产出 DrainResult 的方法一律归 ui_update 系列（ui_update.rs / ui_update/*），不要混放。
 
 use std::collections::{BTreeSet, HashMap};
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -77,6 +77,13 @@ pub const DISK_USAGE_INTERVAL: Duration = Duration::from_secs(30);
 pub struct AppState {
     pub rt: Runtime,
     pub tx: mpsc::Sender<Msg>,
+
+    /// 主机配置 + 每主机运行期状态（本地 / SSH）。
+    pub hosts: crate::hosts::HostRegistry,
+    /// 主机切换代际：切换时递增，旧任务据此丢弃过期结果。
+    pub host_generation: Arc<AtomicU64>,
+    /// 正在切换主机（UI 显示连接中，禁止重复切换）。
+    pub switching: bool,
 
     pub containers: Vec<ContainerInfo>,
     pub images: Vec<ImageInfo>,
@@ -201,6 +208,9 @@ impl AppState {
         let state = Arc::new(Mutex::new(Self {
             rt,
             tx,
+            hosts: crate::hosts::HostRegistry::load(),
+            host_generation: Arc::new(AtomicU64::new(0)),
+            switching: false,
             containers: Vec::new(),
             images: Vec::new(),
             networks: Vec::new(),
@@ -244,6 +254,33 @@ impl AppState {
     /// 把当前 UI 状态写入配置文件（低频回调/退出时调用；小文件原子写）
     pub fn persist(&self) {
         config_io::save(self);
+    }
+
+    /// 当前活动主机 ID。
+    pub fn active_host_id(&self) -> String {
+        self.hosts.active_id().to_string()
+    }
+
+    /// 清空当前主机工作区（主机切换 / 删除活动主机时调用）。
+    ///
+    /// 只清「属于某台主机」的数据；主题、更新、窗口偏好等应用级状态保留。
+    pub fn reset_workspace(&mut self) {
+        self.containers.clear();
+        self.images.clear();
+        self.networks.clear();
+        self.volumes.clear();
+        self.detail = None;
+        self.image_detail = None;
+        self.sel = Selection::default();
+        self.image_layers.clear();
+        self.volume_sizes.clear();
+        self.container_sizes.clear();
+        self.stats_prev.clear();
+        self.batch = BatchState::default();
+        self.clear_logs();
+        self.rows_epoch
+            .mark(ROWS_CONTAINERS | ROWS_IMAGES | ROWS_NETWORKS | ROWS_VOLUMES);
+        self.refresh_dirty.store(0, Ordering::Release);
     }
 
     /// 应用一批日志后归还积压计账（consumer 侧唯一递减点）
@@ -298,11 +335,14 @@ impl AppState {
 
     /// 只刷新指定资源（事件驱动路径用：容器启停不必重拉镜像 / 网络 / 卷）。
     pub fn refresh_kinds(&mut self, kinds: refresh::Kinds) {
+        let generation = self.host_generation.load(Ordering::Acquire);
         refresh::spawn(
             &self.rt,
             self.tx.clone(),
             self.refresh_inflight.clone(),
             self.refresh_dirty.clone(),
+            self.host_generation.clone(),
+            generation,
             kinds,
         );
     }
@@ -321,6 +361,8 @@ impl AppState {
             return;
         }
         let tx = self.tx.clone();
+        let generation = self.host_generation.clone();
+        let my_gen = generation.load(Ordering::Acquire);
         self.rt.spawn(async move {
             let futs = missing.into_iter().map(|id| async move {
                 let n = crate::docker::with_timeout(crate::docker::image_layer_count(&id))
@@ -329,25 +371,35 @@ impl AppState {
                 (id, n)
             });
             let got: Vec<(String, usize)> = futures::future::join_all(futs).await;
-            let _ = tx.send(Msg::ImageLayers(got));
+            if generation.load(Ordering::Acquire) == my_gen {
+                let _ = tx.send(Msg::ImageLayers(got));
+            }
         });
     }
 
     /// 请求 inspect 一个容器（供 callbacks.rs 在锁内 spawn）
     pub fn request_detail(&mut self, id: String) {
         let tx = self.tx.clone();
+        let generation = self.host_generation.clone();
+        let my_gen = generation.load(Ordering::Acquire);
         self.rt.spawn(async move {
             let res = crate::docker::with_timeout(inspect_container(&id)).await;
-            let _ = tx.send(Msg::ContainerDetail(res));
+            if generation.load(Ordering::Acquire) == my_gen {
+                let _ = tx.send(Msg::ContainerDetail(res));
+            }
         });
     }
 
     /// 请求 inspect 一个镜像
     pub fn request_image_detail(&mut self, name: String) {
         let tx = self.tx.clone();
+        let generation = self.host_generation.clone();
+        let my_gen = generation.load(Ordering::Acquire);
         self.rt.spawn(async move {
             let res = crate::docker::with_timeout(crate::docker::inspect_image(&name)).await;
-            let _ = tx.send(Msg::ImageDetail(res));
+            if generation.load(Ordering::Acquire) == my_gen {
+                let _ = tx.send(Msg::ImageDetail(res));
+            }
         });
     }
 

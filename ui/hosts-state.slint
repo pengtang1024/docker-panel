@@ -1,0 +1,35 @@
+// 主机栏 / 主机弹窗的全局状态。
+// 约束：HostRow 必须是扁平结构（Slint 的 struct 不支持嵌套数组/对象）。
+
+export struct HostRow {
+    id: string,
+    label: string,
+    kind: int,       // 0 = 本地，1 = SSH
+    status: int,     // 0 本地 / 1 已连接 / 2 连接中 / 3 错误 / 4 禁用
+    version: string,
+    running: int,
+    total: int,
+    err: string,
+    active: bool,
+}
+
+export global HostsState {
+    in-out property <[HostRow]> hosts: [];
+    in-out property <string> active_id: "";
+    in-out property <string> active_label: "";
+    in-out property <bool> switching: false;
+
+    // 新增 / 编辑弹窗
+    in-out property <bool> dialog_open: false;
+    in-out property <bool> editing: false;
+    in-out property <bool> form_is_local: false;
+    in-out property <string> form_id: "";
+    in-out property <string> form_label: "";
+    in-out property <string> form_destination: "";
+    in-out property <string> form_port: "22";
+    in-out property <string> form_identity: "";
+    in-out property <string> form_socket: "/var/run/docker.sock";
+    in-out property <string> form_status: "";
+    in-out property <bool> form_busy: false;
+    in-out property <bool> form_confirm_delete: false;
+}

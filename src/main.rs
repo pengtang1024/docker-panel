@@ -19,6 +19,7 @@ mod callbacks;
 mod callbacks_compose;
 mod callbacks_container;
 mod callbacks_drawer;
+mod callbacks_hosts;
 mod callbacks_image;
 mod callbacks_netvol;
 mod callbacks_settings;
@@ -32,6 +33,8 @@ mod docker;
 mod event_watch;
 mod follow_runtime;
 mod format;
+mod host_switch;
+mod hosts;
 mod i18n;
 mod lock;
 mod log_status;
@@ -124,13 +127,9 @@ fn main() {
     // Receiver 交给 consumer 线程独占，绝不进 Mutex（防死锁关键）。
     let (state, rx) = AppState::new();
 
-    // 首屏数据：**尽早**发出去，与窗口创建重叠。
-    // 它只需要 `tx` 与 tokio handle，不依赖窗口 / UI 线程；消息先进 mpsc 队列，
-    // consumer 线程稍后才启动，队列照常缓冲不会丢。
-    // 实测（同二进制交替各 5 次，首个非空容器行模型写入时刻）：放在 `MainWindow::new()`
-    // 之后是 153–164ms（中位 154ms），提前到此处是 30–41ms（中位 33ms）——省掉的是
-    // 窗口创建与首屏准备期间对 Docker 冷连接的纯等待。
-    bootstrap::spawn_initial_load(&state);
+    // 主机启动：读取 hosts.json，连接活动主机（本地/SSH），并启动后台探测。
+    // 首屏列表仍由 spawn_initial_load 发出，但它必须在活动主机客户端就绪之后。
+    host_switch::spawn_startup(&state);
 
     let ui = MainWindow::new().expect("create window");
 
@@ -163,11 +162,8 @@ fn main() {
 
     // consumer 线程：Msg 泵 → UI 更新
     let consumer_handle = consumer::spawn(state.clone(), rx, ui.as_weak());
-    // 事件驱动：Docker 资源变化即时刷新（空闲零请求）
-    event_watch::spawn(&state);
-    // 后台定时任务：6s stats 采样、30s 卷占用（列表本身由事件驱动刷新）
-    bootstrap::spawn_stats_interval(&state);
-    bootstrap::spawn_disk_usage_interval(&state);
+    // 事件驱动 / 6s stats / 30s df 由 host_switch 在活动主机连接成功后启动；
+    // 切换主机时会递增代际，旧的循环自动退出。
     // 自动更新：启动 10s 后检查一次，之后每 30min 唤醒判断（1h 节流）
     update::spawn_scheduler(&state);
 

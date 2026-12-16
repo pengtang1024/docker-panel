@@ -64,6 +64,24 @@
 //! 属重型依赖，且仍受合成器策略约束）。当前刻意不引入 xdotool / zbus /
 //! 原生 wayland-client 等外部手段 —— 它们在无会话 / 不同合成器下只会带来新的失败模式。
 
+//! # 陈旧 socket 的回收语义（2026-12 修正）
+//!
+//! 文件 socket 的 `unlink` 只在 `Drop` 里做，所以 `kill -9`、断电、包管理器强杀都会留下
+//! 一个**没有监听者**的 socket 文件。旧实现在 `bind` 撞到 `AddrInUse` 时只是「跳过、换下一个
+//! 候选路径」，结果：
+//!   - `/run/user/<uid>/docker-panel-<uid>.sock` 永远留着，视觉上像锁还在；
+//!   - 新实例悄悄退到 `/tmp/docker-panel-<uid>.sock`，而第二个实例的 raise 仍发给主路径
+//!     → 连的是死 socket → 「点图标没反应」，且 raise 通道永久失效。
+//!
+//! 现在的规则是「**先探活、再回收**」，两条前提缺一不可：
+//!   1. 只有在**已持有权威抽象锁**之后才碰文件 socket —— 同网络命名空间内不可能有同版本
+//!      实例在跑，文件只可能是残留；
+//!   2. 删之前必须 `connect` 一次：连得上就说明真有监听者（另一个 netns、共享 /tmp 的容器、
+//!      或还没升级的旧版本），**绝不删**；只有连不上（ECONNREFUSED / ENOTSOCK）才当成残留回收。
+//!
+//! 回收范围只覆盖本版本自己的两个候选路径（主路径 + 临时目录回落），旧版本的
+//! `docker-panel-<user>.sock` 由 `legacy_running()` 单独判定，不在这里动。
+
 use std::io::{ErrorKind, Read, Write};
 use std::os::linux::net::SocketAddrExt;
 use std::os::unix::net::{SocketAddr, UnixListener, UnixStream};
@@ -152,12 +170,23 @@ pub fn acquire() -> std::io::Result<Acquire> {
         return Ok(Acquire::AlreadyRunning);
     };
     // 文件 socket 只做 raise IPC 与可见性：拿不到也照样能互斥，绝不因此放行第二个实例。
-    let (path, listener) = attach_file_socket(&primary);
+    let (path, listener) = attach_file_socket(&file_candidates(&primary));
     Ok(Acquire::Primary(InstanceGuard {
         path,
         listener,
         exclusive,
     }))
+}
+
+/// 文件 socket 的候选路径：主路径优先，运行目录不可用时回落系统临时目录。
+/// 两个路径可能相同（`lock_dir()` 自己就会退到临时目录），去重避免重复绑定。
+fn file_candidates(primary: &Path) -> Vec<PathBuf> {
+    let mut candidates = vec![primary.to_path_buf()];
+    let fallback = std::env::temp_dir().join(lock_name());
+    if fallback != primary {
+        candidates.push(fallback);
+    }
+    candidates
 }
 
 /// 生产环境的权威锁名：
@@ -211,40 +240,67 @@ fn bind_exclusives(
     Ok(Some(held))
 }
 
-/// 绑定文件系统 socket（raise IPC + 可见性）：先主路径，再临时目录；都不行就放弃。
-fn attach_file_socket(primary: &Path) -> (Option<PathBuf>, Option<UnixListener>) {
-    for path in [
-        primary.to_path_buf(),
-        std::env::temp_dir().join(lock_name()),
-    ] {
+/// 绑定文件系统 socket（raise IPC + 可见性）：按候选顺序尝试，顺手回收崩溃残留。
+///
+/// 安全前提：调用方已持有权威抽象锁（见文件头「陈旧 socket 的回收语义」）。
+/// 绑定成功后会清理后续候选里**确定没有监听者**的残留，避免 /tmp 里躺着一个永远不用的旧 socket。
+fn attach_file_socket(candidates: &[PathBuf]) -> (Option<PathBuf>, Option<UnixListener>) {
+    for (index, path) in candidates.iter().enumerate() {
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        match UnixListener::bind(&path) {
-            Ok(listener) => return (Some(path), Some(listener)),
-            Err(e) if e.kind() == ErrorKind::AddrInUse => {
-                // 活着的实例占着文件锁：raise 一下，然后不带文件 socket 继续
-                // （互斥已由抽象锁保证，文件 socket 只是 IPC 通道）。
-                let _ = request_raise(&path);
+        if let Some(listener) = bind_reclaiming(path) {
+            for stale in &candidates[index + 1..] {
+                reclaim_if_stale(stale);
             }
-            Err(_) => {}
+            return (Some(path.clone()), Some(listener));
         }
     }
     (None, None)
 }
 
+/// 在 `path` 上绑定文件 socket；撞到已存在时**先探活、再决定是否删**。
+///
+/// - 绑定成功 → 拿到监听；
+/// - 已被占用、`connect` 成功 → 真有监听者（另一个 netns / 旧版本），不删，交给下一个候选；
+/// - 已被占用、`connect` 失败 → 崩溃残留，删掉重绑一次（失败就交给下一个候选）。
+fn bind_reclaiming(path: &Path) -> Option<UnixListener> {
+    match UnixListener::bind(path) {
+        Ok(listener) => Some(listener),
+        Err(e) if e.kind() == ErrorKind::AddrInUse => {
+            if request_raise(path) {
+                return None;
+            }
+            let _ = std::fs::remove_file(path);
+            UnixListener::bind(path).ok()
+        }
+        Err(_) => None,
+    }
+}
+
+/// 清理「确定没有监听者」的残留 socket；`connect` 得通的一律不碰。
+fn reclaim_if_stale(path: &Path) {
+    if path.symlink_metadata().is_ok() && !request_raise(path) {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
 /// 是否已有实例在跑（`--status` 用；零副作用，不建锁、不打扰运行中的实例）。
 pub fn is_running() -> bool {
     let primary = default_path();
+    // 主路径被别的 netns 占着时，活着的实例会绑定回落路径 —— 两处都要探。
+    let fallback = std::env::temp_dir().join(lock_name());
+    let file_live =
+        || UnixStream::connect(&primary).is_ok() || UnixStream::connect(&fallback).is_ok();
     match bind_exclusives(&exclusive_names(&primary), None) {
         // 能绑上全部锁名 → 没人持有；随后释放并探一眼文件 socket（兼容旧版本）
         Ok(Some(held)) => {
             drop(held);
-            UnixStream::connect(&primary).is_ok()
+            file_live()
         }
         Ok(None) => true,
         // 绑定出错（极少见）时按文件 socket 判定，宁可少报也不打扰运行中的实例
-        Err(_) => UnixStream::connect(&primary).is_ok(),
+        Err(_) => file_live(),
     }
 }
 

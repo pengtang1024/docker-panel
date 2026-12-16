@@ -11,6 +11,12 @@ fn temp_path(tag: &str) -> PathBuf {
         .join("docker-panel.sock")
 }
 
+/// 每个用例独占一个临时目录（不预先建目录）。
+fn temp_dir(tag: &str) -> PathBuf {
+    let n = SEQ.fetch_add(1, Ordering::Relaxed);
+    std::env::temp_dir().join(format!("dp-si-{}-{n}-{tag}", std::process::id()))
+}
+
 fn cleanup(path: &Path) {
     if let Some(dir) = path.parent() {
         let _ = std::fs::remove_dir_all(dir);
@@ -187,6 +193,61 @@ fn stale_regular_file_does_not_block() {
     let acquired = acquire_in(&path).expect("acquire over file");
     assert!(matches!(acquired, Acquire::Primary(_)));
     cleanup(&path);
+}
+
+#[test]
+fn stale_primary_socket_is_reclaimed_on_acquire() {
+    // kill -9 / 断电：Drop 没跑，socket 文件留下但没有监听者。
+    // 拿到抽象锁后必须在主路径上回收重绑，而不是悄悄退到回落路径。
+    let dir = temp_dir("reclaim");
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    let primary = dir.join("docker-panel.sock");
+    let fallback = dir.join("fallback.sock");
+    drop(UnixListener::bind(&primary).expect("bind stale"));
+
+    let (path, listener) = attach_file_socket(&[primary.clone(), fallback.clone()]);
+    assert_eq!(path.as_deref(), Some(primary.as_path()), "应回收主路径");
+    let listener = listener.expect("主路径必须重新绑定成功");
+    assert!(request_raise(&primary), "回收后主路径必须能收到 raise");
+    assert!(!fallback.exists(), "没被用到的回落路径不应留下文件");
+
+    drop(listener);
+    cleanup(&primary);
+}
+
+#[test]
+fn stale_fallback_socket_is_cleaned_when_primary_binds() {
+    let dir = temp_dir("fallback-clean");
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    let primary = dir.join("docker-panel.sock");
+    let fallback = dir.join("fallback.sock");
+    drop(UnixListener::bind(&fallback).expect("bind stale fallback"));
+
+    let (path, listener) = attach_file_socket(&[primary.clone(), fallback.clone()]);
+    assert_eq!(path.as_deref(), Some(primary.as_path()));
+    assert!(!fallback.exists(), "主路径可用时必须清掉回落的陈旧 socket");
+
+    drop(listener);
+    cleanup(&primary);
+}
+
+#[test]
+fn live_file_socket_is_never_deleted() {
+    // 同名的活监听者（另一个 netns / 旧版本）连得上，绝不能当成残留删掉。
+    let dir = temp_dir("live-foreign");
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    let primary = dir.join("docker-panel.sock");
+    let fallback = dir.join("fallback.sock");
+    let live = UnixListener::bind(&primary).expect("bind live");
+
+    let (path, listener) = attach_file_socket(&[primary.clone(), fallback.clone()]);
+    assert_eq!(path.as_deref(), Some(fallback.as_path()), "应改用回落路径");
+    assert!(primary.exists(), "活着的 socket 文件不许删");
+    assert!(request_raise(&primary), "活着的那一份必须仍可连接");
+
+    drop(listener);
+    drop(live);
+    cleanup(&primary);
 }
 
 #[test]

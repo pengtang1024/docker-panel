@@ -1,0 +1,134 @@
+// host-rail.slint — 左侧主机导航栏（多机器的一等入口）
+import { Theme } from "theme.slint";
+import { Layout } from "layout.slint";
+import { HostsState } from "hosts-state.slint";
+import { VCenterText } from "components-align.slint";
+import { IconBtn, TextButton } from "components-interact.slint";
+
+export component HostRail inherits Rectangle {
+    callback host_select(string);
+    callback host_add();
+    callback host_edit(string);
+
+    width: Layout.rail-w;
+    height: 100%;
+    background: Theme.card;
+    border-width: 1px;
+    border-color: Theme.line;
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding: Theme.s2;
+
+        // 标题 / 添加入口
+        Rectangle {
+            height: 36px;
+            HorizontalLayout {
+                padding-left: Theme.s2;
+                padding-right: Theme.s2;
+                alignment: space-between;
+                cross-axis-alignment: center;
+                VCenterText {
+                    visible: !Layout.narrow;
+                    text: "MACHINES";
+                    font-size: Theme.fs_xs;
+                    font-weight: 700;
+                    color: Theme.ink_3;
+                }
+                IconBtn {
+                    icon_name: "settings";
+                    size: 26px;
+                    icon_size: 14px;
+                    tip: "添加主机";
+                    clicked => { root.host_add(); }
+                }
+            }
+        }
+
+        // 主机列表
+        for h in HostsState.hosts : Rectangle {
+            height: Layout.narrow ? 42px : 48px;
+            border-radius: Theme.r_md;
+            background: h.active ? Theme.row_sel : row_touch.has-hover ? Theme.row_hover : transparent;
+
+            HorizontalLayout {
+                width: 100%;
+                height: 100%;
+                padding-left: Layout.narrow ? 0px : Theme.s2;
+                padding-right: Layout.narrow ? 0px : Theme.s2;
+                spacing: Layout.narrow ? 0px : Theme.s2;
+                alignment: Layout.narrow ? center : start;
+                cross-axis-alignment: center;
+
+                // 状态点
+                Rectangle {
+                    width: 9px;
+                    height: 9px;
+                    border-radius: 5px;
+                    background: h.status == 0 || h.status == 1 ? Theme.ok
+                        : h.status == 2 ? Theme.warn
+                        : h.status == 3 ? Theme.err
+                        : Theme.stop;
+                }
+
+                VerticalLayout {
+                    visible: !Layout.narrow;
+                    spacing: 1px;
+                    VCenterText {
+                        text: h.label;
+                        font-size: Theme.fs_md;
+                        font-weight: h.active ? 600 : 500;
+                        color: h.active ? Theme.ink : Theme.ink_2;
+                        overflow: elide;
+                    }
+                    VCenterText {
+                        text: h.err != "" ? h.err
+                            : h.status == 2 ? "连接中…"
+                            : h.status == 3 ? "连接失败"
+                            : h.total > 0 ? h.running + "/" + h.total + " 容器"
+                            : h.version;
+                        font-size: Theme.fs_xs;
+                        color: h.err != "" || h.status == 3 ? Theme.err : Theme.ink_3;
+                        overflow: elide;
+                    }
+                }
+
+                // 窄屏：只显示被截断的名称
+                VCenterText {
+                    visible: Layout.narrow;
+                    text: h.label;
+                    width: 22px;
+                    font-size: 9px;
+                    color: h.active ? Theme.ink : Theme.ink_3;
+                    overflow: elide;
+                }
+            }
+
+            row_touch := TouchArea {
+                width: parent.width;
+                height: parent.height;
+                clicked => { root.host_select(h.id); }
+            }
+
+            // 编辑按钮（覆盖在行 TouchArea 之上）
+            IconBtn {
+                x: parent.width - self.width - 2px;
+                y: (parent.height - self.height) / 2;
+                icon_name: "settings";
+                size: Layout.narrow ? 20px : 24px;
+                icon_size: Layout.narrow ? 10px : 12px;
+                tip: "编辑主机";
+                clicked => { root.host_edit(h.id); }
+            }
+        }
+
+        Rectangle { vertical-stretch: 1; }
+
+        TextButton {
+            label: Layout.narrow ? "＋" : "+ 添加主机";
+            outline: true;
+            clicked => { root.host_add(); }
+        }
+    }
+}

@@ -13,6 +13,7 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 
 use crate::docker::compute_cpu_delta;
+use crate::hosts::HostStatus;
 use crate::models::Msg;
 use crate::ui_rows::{hyst_cpu, hyst_mem};
 use crate::ui_state::AppState;
@@ -50,6 +51,21 @@ impl AppState {
         res.has_more = res.processed >= max;
         res.shutdown = self.shutdown.load(Ordering::Relaxed);
         res
+    }
+
+    /// 列表结果同步活动主机状态；只在状态真正变化时标脏主机栏。
+    fn sync_active_host(&mut self, res: &mut DrainResult, ok: bool, err: &str) {
+        let id = self.active_host_id();
+        let changed = if ok {
+            self.hosts
+                .set_status(&id, HostStatus::Connected, String::new())
+        } else {
+            self.hosts
+                .set_status(&id, HostStatus::Error, err.to_string())
+        };
+        if changed {
+            res.mark(UiFlag::HostsChanged);
+        }
     }
 
     /// 单条消息 → AppState + UI 意图。日志洪峰下每条只做 O(1) 状态更新。
@@ -138,10 +154,22 @@ impl AppState {
                         {
                             res.mark(UiFlag::ImagesChanged);
                         }
+                        self.sync_active_host(res, true, "");
+                        let running =
+                            self.containers.iter().filter(|c| c.is_running()).count() as i32;
+                        let total = self.containers.len() as i32;
+                        let host_id = self.active_host_id();
+                        if self.hosts.set_counts(&host_id, running, total) {
+                            res.mark(UiFlag::HostsChanged);
+                        }
                     }
                     // 列表刷新失败不写状态栏：每轮闪一次会让底栏数字被推挤，
                     // 且失败已由连接红点表达；仅留 stderr 供排查。
-                    Err(e) => eprintln!("container refresh failed: {e}"),
+                    Err(e) => {
+                        self.sync_active_host(res, false, &e);
+                        res.loading = Some(false);
+                        eprintln!("container refresh failed: {e}");
+                    }
                 }
             }
             Msg::Images(r) => {
@@ -154,34 +182,53 @@ impl AppState {
                         self.images = list;
                         // 列表 API 不给层数，首次/新增镜像后台补查一次
                         self.request_missing_layers();
+                        self.sync_active_host(res, true, "");
                     }
                     // 同上：连接状态已由红点表达，不刷底栏文字
-                    Err(e) => eprintln!("image refresh failed: {e}"),
+                    Err(e) => {
+                        self.sync_active_host(res, false, &e);
+                        eprintln!("image refresh failed: {e}");
+                    }
                 }
             }
             Msg::Networks(r) => {
                 // 与容器/镜像一致：网络列表的失败同样表达连通性（不能只让容器失败才变红）
                 res.docker_ok = Some(r.is_ok());
-                if let Ok(list) = r {
-                    res.mark(UiFlag::NetworksChanged);
-                    self.networks = list;
+                match r {
+                    Ok(list) => {
+                        res.mark(UiFlag::NetworksChanged);
+                        self.networks = list;
+                        self.sync_active_host(res, true, "");
+                    }
+                    Err(e) => self.sync_active_host(res, false, &e),
                 }
             }
             Msg::Volumes(r) => {
                 res.docker_ok = Some(r.is_ok());
-                if let Ok(list) = r {
-                    res.mark(UiFlag::VolumesChanged);
-                    self.volumes = list;
+                match r {
+                    Ok(list) => {
+                        res.mark(UiFlag::VolumesChanged);
+                        self.volumes = list;
+                        self.sync_active_host(res, true, "");
+                    }
+                    Err(e) => self.sync_active_host(res, false, &e),
                 }
             }
             Msg::StatsStale(stale) => res.stats_stale = Some(stale),
             Msg::DiskStale(stale) => res.disk_stale = Some(stale),
             Msg::DockerVersion(r) => {
                 // 取不到时显示占位符，绝不伪造版本号（底栏曾写死 v26.1）
-                res.docker_version = Some(match r {
+                let text = match r {
                     Ok(v) => format!("v{v}"),
                     Err(_) => crate::detail_fmt::dash(),
-                });
+                };
+                if let Some(v) = text.strip_prefix('v') {
+                    let id = self.active_host_id();
+                    if self.hosts.set_version(&id, v.to_string()) {
+                        res.mark(UiFlag::HostsChanged);
+                    }
+                }
+                res.docker_version = Some(text);
             }
             Msg::ImageLayers(pairs) => {
                 res.mark(UiFlag::ImagesChanged);
@@ -256,6 +303,37 @@ impl AppState {
                 // 清理是低频的用户显式操作，多一轮刷新可接受。
                 res.mark(UiFlag::RefreshNow);
             }
+            Msg::HostsChanged => res.mark(UiFlag::HostsChanged),
+            Msg::ActiveHostChanged(id) => {
+                self.hosts.set_active(&id);
+                res.switching = Some(false);
+                res.mark(UiFlag::HostsChanged);
+            }
+            Msg::WorkspaceCleared => {
+                self.reset_workspace();
+                res.mark(UiFlag::ContainersChanged);
+                res.mark(UiFlag::ImagesChanged);
+                res.mark(UiFlag::NetworksChanged);
+                res.mark(UiFlag::VolumesChanged);
+                res.mark(UiFlag::DrawerChanged);
+                res.mark(UiFlag::LogsChanged);
+                res.mark(UiFlag::WorkspaceCleared);
+                res.mark(UiFlag::CloseDrawer);
+                res.loading = Some(true);
+                res.docker_ok = Some(false);
+                res.docker_version = Some(crate::detail_fmt::dash());
+                res.stats_stale = Some(false);
+                res.disk_stale = Some(false);
+            }
+            Msg::HostSwitchFailed(e) => {
+                res.loading = Some(false);
+                res.toast_text = Some(format!("主机连接失败: {e}"));
+                res.mark(UiFlag::Toast);
+                res.mark(UiFlag::HostsChanged);
+            }
+            Msg::HostFormBusy(busy) => res.host_form_busy = Some(busy),
+            Msg::HostFormStatus(text) => res.host_form_status = Some(text),
+            Msg::HostDialogClose => res.host_dialog_open = Some(false),
             // 已在函数开头提前分派到 apply_update_msg
             Msg::UpdateCheckDone(..) | Msg::UpdateProgress(..) | Msg::UpdateDone(..) => {
                 unreachable!("update messages are dispatched before the main match")

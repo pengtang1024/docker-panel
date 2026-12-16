@@ -1,27 +1,33 @@
-# Docker 接入层：接入约定与 bollard 0.21 坑条
+# Docker 接入层：接入约定与 bollard 0.22 坑条
 
-> **一句话**：调用 Docker API 前先看这页——哪些接口走 bollard、哪些必须自己发裸 HTTP，以及 bollard 0.21 已经踩过的类型坑。
+> **一句话**：调用 Docker API 前先看这页——哪些接口走 bollard、哪些必须自己发裸 HTTP，以及 bollard 0.22 已经踩过的类型坑。
 >
 > **本文件是 Docker 接入约定与 bollard 坑条的唯一权威源**（[AGENTS.md](../../AGENTS.md) 只留指针，不维护副本）。
 
-**对应源码**：`src/docker/`（`mod.rs` / `raw_http.rs` / `logs.rs` / `stats.rs` / `system.rs`）｜**上位文档**：[architecture.md 总纲](../architecture.md)
+**对应源码**：`src/docker/`（`mod.rs` / `raw_http.rs` / `logs.rs` / `stats.rs` / `system.rs`）+ `src/hosts/connect.rs`（建连）｜**上位文档**：[architecture.md 总纲](../architecture.md)
 
 ## 1. Docker 接入约定
 
-- 连接：`src/docker/connection.rs` 按 `DOCKER_HOST` scheme 分流——空 / `unix://` 走本机 `connect_with_unix_defaults()`（默认 `/var/run/docker.sock`）；`ssh://user@host` 走 bollard 原生 `connect_with_ssh()`（需 bollard 的 `ssh` feature，内部 openssh 在远端跑 `docker system dial-stdio`）；tcp / http 明文远控明确拒绝，不静默回退本机。裸 HTTP（`/system/df`）在 ssh 目标下走系统 `ssh` + 远端 `curl`（参数数组直传，禁止拼 shell）
+- 连接：**活动主机优先**。`hosts::connect_runtime` 按主机类型建连并写入 `docker::set_active(client, target)`——本机走 `connect_with_unix(路径, 120, API_DEFAULT_VERSION).negotiate_version()`；SSH 走 `connect_with_ssh_options("ssh://目标", 10, API_DEFAULT_VERSION, SshOptions)`（`ssh` feature，内部在远端执行 `docker system dial-stdio`，要求远端有 `docker` CLI，不依赖 sshd 的 `StreamLocalForwarding`）。`docker::connect()` 只返回活动主机客户端的 clone；没有活动主机时才回退旧的 `DOCKER_HOST` 解析（CLI / 测试兼容）。tcp / http 明文远控明确拒绝，不静默回退本机
+- SSH 选项：`KnownHosts::Strict`（未知主机密钥直接失败，UI 提示先在终端确认）、`connect_timeout` 与 `channel_acquire_timeout` 取配置值（1–60s，默认 8）；私钥路径可选，`~` 由 `expand_tilde` 展开；端口为 22 时**不拼** `:22`，让 `~/.ssh/config` 的 `Port` 生效
+- **API 版本协商**：自定义路径的 `connect_with_unix` / `connect_with_ssh_options` 不会自动协商，必须显式 `.negotiate_version().await`，否则 bollard 的默认 API 版本高于旧守护进程（如 1.45）时所有调用被拒
 - 错误统一转中文 `String` 上抛，UI 层展示
 - 删除容器 `force=true`；删除镜像 `force=true`，被引用时 Docker 拒绝
 - `inspect_container`：`docker::inspect_container(&id).await → ContainerDetail`
 - `version`：`docker.version().await` 取 `Version` 字段（如 `"26.1.4"`），作为底栏版本文案的数据源；字段缺失或为空串视为失败，上层显示占位符 `—`，**不伪造版本号**。仅在启动时查询一次（`bootstrap::spawn_initial_load` 内独立任务）
 - `follow_logs`：`.follow(true).tail(tail_lines)` 返回 Stream，**整批** `tx.send(Msg::LogBatch(epoch, lines))`（满 1024 行或距首行 60ms 投一批；逐行 send 在洪峰下会形成惊群）；额外接 `watch::Receiver`，换容器时 drop sender 让旧流在 `select!` 中退出；返回 `LogStreamOutcome { end, lines }`（`LogStreamEnd`：Cancelled/Eof/Idle/Error(LogError) + 已推送行数），`LogError` 保留 Docker HTTP 状态码用于判定致命错误；超过 `LOG_IDLE_TIMEOUT`（180s）无新日志判定为 Idle（连接挂死）；重连策略由 `follow_runtime` 负责；任务结束发 `Msg::LogStreamEnded(epoch)`。默认 tail=200，Clear/续流用 0
 - 可重试调用统一 `docker::with_timeout`（10s）：列表 / stats / inspect / 卷占用；列表刷新由 `/events` 事件驱动（400ms 双沿合并窗口），`refresh_inflight` in-flight 去重：上一轮未完成时只置脏标记、本轮结束补跑一次，防止慢守护进程下叠加调用
-- **裸 HTTP 例外**：`bollard` 的低层入口（`process*` / `build_request`）全是 `pub(crate)`，没有公开的裸请求 API → 守护进程返回、但 bollard **未建模**的接口只能自己发一条 HTTP/1.1（`docker/raw_http.rs`：Unix socket + chunked 解码 + `spawn_blocking`）。现役用例：`/system/df?type=volume` 的 `Volumes` 键（卷占用）与 `/system/df?type=container` 的 `Containers` 键（容器可写层占用）——bollard 0.21 的 `SystemDataUsageResponse` 只建模了废弃的 `VolumeUsage` 键，而守护进程（API ≥1.25）返回的是 `Volumes` 数组 → 走 bollard 的 `df()` 拿到的是**空表**
+- **裸 HTTP 例外**：`bollard` 的低层入口（`process*` / `build_request`）全是 `pub(crate)`，没有公开的裸请求 API → 守护进程返回、但 bollard **未建模**的接口只能自己发一条 HTTP/1.1（`docker/raw_http.rs`：Unix socket + chunked 解码 + `spawn_blocking`）。SSH 主机没有本地 socket，改走 `ssh -o BatchMode=yes -o StrictHostKeyChecking=yes ... <目标> env DOCKER_HOST=unix://<remote_socket> docker system dial-stdio`，把同一段 HTTP 文本写进子进程 stdin。现役用例：`/system/df?type=volume` 的 `Volumes` 键（卷占用）与 `/system/df?type=container` 的 `Containers` 键（容器可写层占用）——bollard 的 `SystemDataUsageResponse` 只建模了废弃的 `VolumeUsage` 键，而守护进程（API ≥1.25）返回的是 `Volumes` 数组 → 走 bollard 的 `df()` 拿到的是**空表**
 - 清理：`cleanup(stopped, dangling, unused_net, unused_vol)` 四个开关与清理弹窗的四个复选框一一对应，可任意组合：`stopped→prune_containers` / `dangling→prune_images(dangling=true)` / `unused_net→prune_networks` / `unused_vol→prune_volumes`（不加 `all` 过滤器，Docker 默认只 prune 匿名卷，与弹窗回填的「匿名卷」计数同口径）
 
-## 2. bollard 0.21 易踩坑速查
+## 2. bollard 0.22 易踩坑速查
 
 | 项目 | 实际类型 | 备注 |
 |------|----------|------|
+| `connect_with_unix` / `connect_with_ssh_options` 的 API 版本 | 不自动协商 | 必须 `.negotiate_version().await`；否则新版客户端拒绝旧守护进程（实测 1.57 vs 1.45 直接全失败） |
+| SSH 建连 | `Docker::connect_with_ssh_options(url, timeout, api_version, SshOptions)` | `SshOptions` 不实现 `Clone` 之外的链式复用也无需共享；`with_keypair_path` 收 `String` |
+| SSH 目标 URL | `ssh://host` / `ssh://host:port` | 端口 22 时不要拼 `:22`，否则 `~/.ssh/config` 的 `Port` 被覆盖 |
+| `docker system dial-stdio` + 裸 HTTP | 子进程 stdin 必须保持打开直到读完 stdout | 提前关闭 stdin 会被守护进程当成 `context canceled`，返回 `500 {"message":"context canceled"}` |
 | `LogOutput` | `LogOutput::StdOut { message: Bytes }` | struct 变体，**不是** tuple |
 | `ContainerStateStatusEnum` | 没有 Default | 用 `.as_ref().map(\|e\| e.to_string()).unwrap_or_default()` |
 | `NetworkSettings.ports` | `Option<HashMap<String, Option<Vec<PortBinding>>>>` | 双层 Option |

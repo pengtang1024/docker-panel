@@ -23,7 +23,8 @@
 //! 每次调用都重连。目标 scheme 只在这里解析一次。
 
 use std::future::Future;
-use std::sync::OnceLock;
+use std::path::PathBuf;
+use std::sync::{OnceLock, RwLock};
 use std::time::Duration;
 
 use bollard::{Docker, API_DEFAULT_VERSION};
@@ -84,13 +85,76 @@ pub async fn with_timeout<T>(fut: impl Future<Output = Result<T, String>>) -> Re
 /// 目标由 `connection::resolve_target()` 按 DOCKER_HOST scheme 决定（unix / ssh）。
 static DOCKER: OnceLock<Result<Docker, String>> = OnceLock::new();
 
-/// 建立 Docker 连接（首次调用建客户端，之后返回共享实例的 clone）。
-///
-/// - 本机 unix socket：`Docker::connect_with_unix_defaults()`（DOCKER_HOST 为空）
-///   或 `connect_with_unix(path)`（显式 unix:// 路径）。
-/// - 远端 ssh：`Docker::connect_with_ssh()`，私钥可选（DOCKER_SSH_KEY）。
-/// - 其它 scheme：解析阶段就报错，绝不静默回退本机 socket。
+/// 当前活动主机的客户端与传输目标。GUI 多主机切换时由 `host_switch` 更新；
+/// 未设置时回退到旧的 DOCKER_HOST 解析路径（兼容 CLI / 单元测试）。
+static ACTIVE_CLIENT: RwLock<Option<Docker>> = RwLock::new(None);
+static ACTIVE_TARGET: RwLock<Option<ActiveTarget>> = RwLock::new(None);
+
+/// SSH 主机的传输参数（供 raw_http 的 `docker system dial-stdio` 使用）。
+#[derive(Clone, Debug)]
+pub struct SshEndpoint {
+    pub destination: String,
+    pub port: u16,
+    pub identity_file: String,
+    pub remote_socket: String,
+    pub connect_timeout_secs: u64,
+}
+
+/// 当前活动主机的传输方式。
+#[derive(Clone, Debug)]
+pub enum ActiveTarget {
+    Unix(PathBuf),
+    Ssh(SshEndpoint),
+}
+
+/// 切换当前活动主机的 Docker 客户端与传输目标。
+pub fn set_active(client: Option<Docker>, target: Option<ActiveTarget>) {
+    if let Ok(mut c) = ACTIVE_CLIENT.write() {
+        *c = client;
+    }
+    if let Ok(mut t) = ACTIVE_TARGET.write() {
+        *t = target;
+    }
+}
+
+/// 当前活动主机的 unix socket（本机 / 旧版 ssh 转发时存在）。
+pub fn active_socket_path() -> Option<PathBuf> {
+    ACTIVE_TARGET.read().ok().and_then(|t| match t.as_ref() {
+        Some(ActiveTarget::Unix(path)) => Some(path.clone()),
+        _ => None,
+    })
+}
+
+/// 当前活动主机的 SSH 传输参数（bollard 走 dial-stdio 时没有本地 socket）。
+pub fn active_ssh() -> Option<SshEndpoint> {
+    ACTIVE_TARGET.read().ok().and_then(|t| match t.as_ref() {
+        Some(ActiveTarget::Ssh(ssh)) => Some(ssh.clone()),
+        _ => None,
+    })
+}
+
+/// 本机 Docker socket 路径：显式 `DOCKER_HOST=unix://` 或默认 `/var/run/docker.sock`。
+pub fn local_socket_path() -> PathBuf {
+    match connection::resolve_target() {
+        Ok(connection::Target::Unix {
+            explicit_socket: Some(path),
+        }) => path,
+        _ => PathBuf::from("/var/run/docker.sock"),
+    }
+}
+
+/// 建立 Docker 连接。优先返回当前活动主机；未设置活动主机时回退到
+/// `DOCKER_HOST` 旧路径（保持 CLI/测试兼容）。
 pub fn connect() -> Result<Docker, String> {
+    if let Ok(active) = ACTIVE_CLIENT.read() {
+        if let Some(client) = active.as_ref() {
+            return Ok(client.clone());
+        }
+    }
+    legacy_connect()
+}
+
+fn legacy_connect() -> Result<Docker, String> {
     match DOCKER.get_or_init(|| {
         let target = connection::resolve_target()?;
         let result = match target {

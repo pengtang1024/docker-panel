@@ -198,6 +198,17 @@ fn apply_ui(state: &SharedState, ui_weak: &Weak<MainWindow>, pending: &mut Drain
     let update_done = res.is_set(UiFlag::UpdateDone);
     let update_view = (update_check_done || res.is_set(UiFlag::UpdateProgress) || update_done)
         .then(|| crate::update::view_snapshot(&s));
+    // 主机栏：只在主机相关状态变化时重建
+    let host_rows = res
+        .is_set(UiFlag::HostsChanged)
+        .then(|| crate::ui_rows::build_host_rows(&s));
+    let active_host_id = s.hosts.active_id().to_string();
+    let active_host_label = s
+        .hosts
+        .get(&active_host_id)
+        .map(|h| h.config.label.clone())
+        .unwrap_or_default();
+    let switching = s.switching;
 
     drop(s); // ⚠️ invoke_from_event_loop 之前必须释放锁
 
@@ -205,7 +216,38 @@ fn apply_ui(state: &SharedState, ui_weak: &Weak<MainWindow>, pending: &mut Drain
     let ui_w_for_toast = ui_w.clone();
     invoke_from_event_loop(move || {
         let Some(ui) = ui_w.upgrade() else { return };
-        ui.global::<UiState>().set_loading(false);
+        // loading：切换主机时先 true，首列表到达后由 ContainersChanged 置 false。
+        if let Some(v) = res.loading {
+            ui.global::<UiState>().set_loading(v);
+        } else if res.is_set(UiFlag::ContainersChanged) {
+            ui.global::<UiState>().set_loading(false);
+        }
+        // 主机栏 / 当前主机上下文
+        let hs = ui.global::<HostsState>();
+        if let Some(rows) = host_rows {
+            hs.set_hosts(crate::render::hosts(rows));
+        }
+        hs.set_active_id(SharedString::from(active_host_id.as_str()));
+        hs.set_active_label(SharedString::from(active_host_label.as_str()));
+        if let Some(v) = res.switching {
+            hs.set_switching(v);
+        } else {
+            hs.set_switching(switching);
+        }
+        if let Some(v) = res.host_form_busy {
+            hs.set_form_busy(v);
+        }
+        if let Some(ref text) = res.host_form_status {
+            hs.set_form_status(SharedString::from(text.as_str()));
+        }
+        if let Some(v) = res.host_dialog_open {
+            hs.set_dialog_open(v);
+        }
+        if res.is_set(UiFlag::CloseDrawer) {
+            ui.set_drawer_open(false);
+            ui.set_log_rows(crate::render::clear_logs());
+            ui.set_log_status(SharedString::from(""));
+        }
         // 走 render::*（thread_local 缓存模型就地同步），只 set 变化的列表
         // 每个列表独立判定代际：变了 = 条件已被回调改过（回调已用新条件重建并
         // 应用），丢弃这批旧行以免顺序与箭头不一致

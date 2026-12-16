@@ -27,7 +27,7 @@ Docker Panel 是一款极简 Docker Engine 桌面管理面板：给“只想看�
 | 技术形态 | Rust 单二进制 + Slint 原生 GUI + 纯软件渲染器 |
 | 运行开销 | 零 GPU 依赖、零 Electron / Node 运行时；不常驻后台、不注册系统服务、不上传数据 |
 | 平台 | Linux（当前唯一验证与支持的平台）；Debian / Ubuntu amd64 deb 是唯一官方发行物 |
-| 连接方式 | 本机 Docker unix socket `/var/run/docker.sock`；`DOCKER_HOST=ssh://user@host` 可连远端 Docker（需免密 SSH） |
+| 连接方式 | 本机 Docker unix socket `/var/run/docker.sock`；远端主机在应用左侧主机栏里添加 SSH 主机（需免密 SSH） |
 | 许可 | 自有代码 MIT；Slint 采用 Royalty-free 2.0 许可分支 |
 
 ## 2. 30 秒上手
@@ -59,7 +59,7 @@ Docker Panel 是一款极简 Docker Engine 桌面管理面板：给“只想看�
 | --- | --- |
 | 删除无二次确认 | 容器删除带 `force=true`，立即执行、不可恢复；批量删除前先确认选择范围 |
 | 镜像行 ▶ 只回显提示 | 尚未接入真正的 `docker run`，不会创建并启动容器 |
-| 远程 Docker | 支持 `ssh://user@host`（免密 SSH，可选 `DOCKER_SSH_KEY`）；tcp / http 明文远控不支持 |
+| 远程 Docker | 支持，在左侧主机栏添加 SSH 主机（免密密钥 / ssh-agent、严格 `known_hosts`、远端需 `docker` CLI）；tcp / http 明文远控不支持 |
 | 日志有窗口上限 | 断流补齐仅 `json-file` 驱动生效，单次最多 2000 行；日志窗口最多保留 2000 行 |
 | 更新仅 Linux | 自动更新只支持 Linux 的 deb / 裸二进制；开发构建与其它平台只提示并打开下载页 |
 | 单实例前置为尽力而为 | GNOME Wayland 下第二个实例不会自动置前，需从面板坞 / 任务栏切换 |

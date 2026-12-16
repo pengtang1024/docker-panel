@@ -8,7 +8,7 @@
 //! 会丢刷新——窗口内到来的请求看到所有权仍被占，只置脏就返回；随后所有权
 //! 被释放，那条脏标记再没人消费，列表就停在旧数据上。
 
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::mpsc;
 use std::sync::Arc;
 
@@ -118,6 +118,8 @@ pub fn spawn(
     tx: mpsc::Sender<Msg>,
     inflight: Arc<AtomicBool>,
     dirty: Arc<AtomicU8>,
+    generation: Arc<AtomicU64>,
+    my_generation: u64,
     kinds: Kinds,
 ) {
     let gate = RefreshGate::new(inflight, dirty);
@@ -127,7 +129,7 @@ pub fn spawn(
     rt.spawn(async move {
         let mut kinds = kinds;
         loop {
-            refresh_once(&tx, kinds).await;
+            refresh_once(&tx, kinds, &generation, my_generation).await;
             gate.release();
             // 顺序纪律：先释放所有权，再复查脏标记（反了会丢刷新）
             let dirty = gate.take_dirty();
@@ -144,9 +146,13 @@ pub fn spawn(
 
 /// 一轮刷新：只拉 `kinds` 选中的那几路，未选中的不发请求。
 ///
-/// 四路都用 `join!` 包住（哪怕只有一路要拉），这样 `Kinds::ALL` 的行为与
-/// 拆分前完全一致：仍然是并发，而不是退化成串行。
-async fn refresh_once(tx: &mpsc::Sender<Msg>, kinds: Kinds) {
+/// 主机切换后（代际不一致）不再发送结果，避免旧主机的列表覆盖新主机。
+async fn refresh_once(
+    tx: &mpsc::Sender<Msg>,
+    kinds: Kinds,
+    generation: &AtomicU64,
+    my_generation: u64,
+) {
     let (c, i, n, v) = futures::join!(
         async {
             if kinds.contains(Kinds::CONTAINERS) {
@@ -177,6 +183,9 @@ async fn refresh_once(tx: &mpsc::Sender<Msg>, kinds: Kinds) {
             }
         },
     );
+    if generation.load(Ordering::Acquire) != my_generation {
+        return;
+    }
     // 容器先发：镜像的「被引用容器数」在应用侧用它重算（Msg 处理里）
     if let Some(c) = c {
         let _ = tx.send(Msg::Containers(c));
@@ -273,7 +282,8 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn empty_kinds_sends_nothing() {
         let (tx, rx) = mpsc::channel();
-        refresh_once(&tx, Kinds::NONE).await;
+        let gen = AtomicU64::new(0);
+        refresh_once(&tx, Kinds::NONE, &gen, 0).await;
         assert!(rx.try_recv().is_err(), "空掩码不应发任何 Msg");
     }
 
@@ -285,6 +295,7 @@ mod tests {
     async fn bench_refresh_round() {
         use std::time::Instant;
         let (tx, _rx) = mpsc::channel();
+        let gen = AtomicU64::new(0);
         for (label, kinds) in [
             ("containers 单路", Kinds::CONTAINERS),
             ("ALL 四路", Kinds::ALL),
@@ -292,7 +303,7 @@ mod tests {
             let mut best = f64::MAX;
             for _ in 0..5 {
                 let t = Instant::now();
-                refresh_once(&tx, kinds).await;
+                refresh_once(&tx, kinds, &gen, 0).await;
                 let ms = t.elapsed().as_secs_f64() * 1000.0;
                 if ms < best {
                     best = ms;

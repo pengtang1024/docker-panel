@@ -196,6 +196,20 @@ pub enum Msg {
     UpdateProgress(i32, String),
     /// 更新安装完成（结果文案, 是否需要重启）
     UpdateDone(Result<String, String>, bool),
+    /// 主机列表 / 状态 / 计数发生变化，通知 UI 重建主机栏
+    HostsChanged,
+    /// 活动主机切换完成（主机 ID）
+    ActiveHostChanged(String),
+    /// 清空当前主机工作区（切换 / 删除活动主机时）
+    WorkspaceCleared,
+    /// 活动主机连接失败（错误文案；保留目标主机，允许切回其它主机）
+    HostSwitchFailed(String),
+    /// 主机弹窗繁忙状态
+    HostFormBusy(bool),
+    /// 主机弹窗状态文案（测试连接 / 保存结果）
+    HostFormStatus(String),
+    /// 关闭主机弹窗
+    HostDialogClose,
 }
 
 /// inspect_container 结果的精简版本——只取 UI 详情面板需要的字段

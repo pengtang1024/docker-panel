@@ -21,7 +21,7 @@ docker version          # 能正常打印版本即可
 systemctl status docker # Linux 上确认服务 active
 ```
 
-默认通过本机 unix socket `/var/run/docker.sock` 连接；`DOCKER_HOST=unix://...` 可指定其它本机 socket，`DOCKER_HOST=ssh://user@host` 可连远端 Docker（需免密 SSH，可选 `DOCKER_SSH_KEY`），见 [FAQ](FAQ)。
+默认通过本机 unix socket `/var/run/docker.sock` 连接；`DOCKER_HOST=unix://...` 可指定其它本机 socket。远端 Docker 在应用的左侧主机栏里添加 SSH 主机（需本机 `openssh-client` + 免密密钥 / ssh-agent + 远端 `docker` CLI），配置持久化，不需要环境变量，见 [FAQ](FAQ)。
 
 ## 3. 安装 deb 包（Debian / Ubuntu amd64）
 

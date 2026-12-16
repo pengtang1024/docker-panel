@@ -69,7 +69,7 @@ sudo usermod -aG docker $USER
 docker ps
 ```
 
-应用按 `DOCKER_HOST` scheme 连接：本机 `unix://` 或远端 `ssh://user@host`（可选 `DOCKER_SSH_KEY`）；tcp / http 明文远控刻意不支持。
+应用连接本机 Docker 时读 `DOCKER_HOST` 的 `unix://` 形式；远端主机在应用的左侧主机栏里添加（bollard ssh 传输 + 远端 `docker` CLI，需免密密钥）；tcp / http 明文远控刻意不支持。
 
 ### 克隆与运行
 

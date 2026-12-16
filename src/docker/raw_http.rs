@@ -19,8 +19,12 @@ use std::time::Duration;
 /// 单次裸请求的上限（守护进程无响应时不能挂住后台任务）
 const IO_TIMEOUT: Duration = Duration::from_secs(10);
 
-/// Docker Unix socket 路径（与 bollard `connect_with_unix_defaults` 保持一致）
+/// Docker Unix socket 路径：优先当前活动主机（SSH 时为本地转发 socket），
+/// 未设置活动主机时回退到 DOCKER_HOST / 默认路径。
 fn socket_path() -> std::path::PathBuf {
+    if let Some(path) = crate::docker::active_socket_path() {
+        return path;
+    }
     std::env::var("DOCKER_HOST")
         .ok()
         .filter(|h| h.starts_with("unix://"))
@@ -31,10 +35,21 @@ fn socket_path() -> std::path::PathBuf {
 /// GET 请求，返回响应体（字节）
 ///
 /// 路径形如 `/system/df?type=volume`（不带 API 版本前缀 → 守护进程用默认版本）。
-/// 按当前连接目标分流：本机走 Unix socket，远端走 ssh + 远端 curl。
+/// 活动主机优先：Unix socket 直连，或 SSH `docker system dial-stdio`。
+/// 无活动主机时保持旧行为：本机 unix 或 DOCKER_HOST 的远端 ssh。
 #[cfg(unix)]
 pub async fn get(path: &str) -> Result<Vec<u8>, String> {
     let path = path.to_string();
+    if crate::docker::active_socket_path().is_some() {
+        return tokio::task::spawn_blocking(move || get_blocking(&path))
+            .await
+            .map_err(|e| format!("raw http task failed: {e}"))?;
+    }
+    if let Some(ssh) = crate::docker::active_ssh() {
+        return tokio::task::spawn_blocking(move || get_over_dial_stdio(&ssh, &path))
+            .await
+            .map_err(|e| format!("raw http task failed: {e}"))?;
+    }
     let ssh = match crate::docker::connection::resolve_target() {
         Ok(crate::docker::connection::Target::Ssh { host, keypair }) => Some((host, keypair)),
         Ok(_) => None,
@@ -46,6 +61,81 @@ pub async fn get(path: &str) -> Result<Vec<u8>, String> {
     })
     .await
     .map_err(|e| format!("raw http task failed: {e}"))?
+}
+
+/// SSH 主机裸 GET：通过 `ssh host docker system dial-stdio` 建立一个临时
+/// HTTP 通道。bollard 的 SSH 客户端也走同一个远端命令，因此不要求
+/// sshd 允许 StreamLocalForwarding，只要求远端有 docker CLI。
+#[cfg(unix)]
+fn get_over_dial_stdio(ssh: &crate::docker::SshEndpoint, path: &str) -> Result<Vec<u8>, String> {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    let mut cmd = Command::new("ssh");
+    cmd.arg("-o")
+        .arg("BatchMode=yes")
+        .arg("-o")
+        .arg(format!(
+            "ConnectTimeout={}",
+            ssh.connect_timeout_secs.clamp(1, 60)
+        ))
+        .arg("-o")
+        .arg("StrictHostKeyChecking=yes")
+        .arg("-o")
+        .arg("ControlMaster=no")
+        .arg("-o")
+        .arg("ControlPath=none")
+        .arg("-o")
+        .arg("ServerAliveInterval=15")
+        .arg("-o")
+        .arg("ServerAliveCountMax=2");
+    if ssh.port != 22 {
+        cmd.arg("-p").arg(ssh.port.to_string());
+    }
+    if !ssh.identity_file.trim().is_empty() {
+        cmd.arg("-i").arg(ssh.identity_file.trim());
+    }
+    cmd.arg(ssh.destination.trim())
+        .arg("env")
+        .arg(format!("DOCKER_HOST=unix://{}", ssh.remote_socket.trim()))
+        .arg("docker")
+        .arg("system")
+        .arg("dial-stdio")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("SSH raw http 启动失败: {e}"))?;
+    let req = format!(
+        "GET {path} HTTP/1.1\r\n\
+         Host: localhost\r\n\
+         Accept: application/json\r\n\
+         User-Agent: docker-panel\r\n\
+         Connection: close\r\n\r\n"
+    );
+    let mut stdin = child
+        .stdin
+        .take()
+        .ok_or_else(|| "SSH raw http 没有 stdin 管道".to_string())?;
+    stdin
+        .write_all(req.as_bytes())
+        .map_err(|e| format!("SSH raw http 写入失败: {e}"))?;
+    stdin
+        .flush()
+        .map_err(|e| format!("SSH raw http flush 失败: {e}"))?;
+    // 关键：读取期间保持 stdin 打开。若提前关闭，docker dial-stdio 会把
+    // 当前请求当作 context canceled（实测 500）。
+    let out = child
+        .wait_with_output()
+        .map_err(|e| format!("SSH raw http 读取失败: {e}"))?;
+    drop(stdin);
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        return Err(format!("远端 df 采样失败: {err}"));
+    }
+    parse_response(&out.stdout)
 }
 
 /// 远端 GET：ssh 到目标主机后执行固定的 `curl --unix-socket /var/run/docker.sock`。

@@ -24,7 +24,7 @@
 
 ### 顶栏显示未连接？
 
-按顺序确认：① `docker ps` 能否免 sudo 执行；不行就 `sudo usermod -aG docker $USER` 后重新登录。② 本机默认 socket 是 `/var/run/docker.sock`（`DOCKER_HOST=unix://路径` 可改），远端用 `DOCKER_HOST=ssh://user@host`（需免密 SSH），tcp / http 明文地址会被拒绝。③ 确认 Docker 服务 active（`systemctl status docker`）。
+按顺序确认：① `docker ps` 能否免 sudo 执行；不行就 `sudo usermod -aG docker $USER` 后重新登录。② 本机默认 socket 是 `/var/run/docker.sock`（`DOCKER_HOST=unix://路径` 可改），远端主机在左侧主机栏添加 SSH 主机（需免密 SSH、严格 known_hosts、远端 docker CLI），tcp / http 明文地址会被拒绝。③ 确认 Docker 服务 active（`systemctl status docker`）。
 
 ### 列表不刷新？
 

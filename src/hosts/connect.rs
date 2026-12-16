@@ -1,0 +1,121 @@
+//! 建连与探测：本地 unix / SSH dial-stdio。
+//!
+//! SSH 走 bollard 的 ssh 传输（远端执行 `docker system dial-stdio`），
+//! 不依赖本地端口转发（远端 sshd 常禁用 StreamLocalForwarding）。
+
+use bollard::{Docker, KnownHosts, SshOptions};
+
+use super::config::{HostConfig, HostKind};
+
+/// 连接成功后的运行期产物。
+pub struct ConnectedHost {
+    pub client: Docker,
+    pub endpoint: crate::docker::ActiveTarget,
+}
+
+/// 一次探测的结果（机群概览 / 主机栏用）。
+#[derive(Clone, Debug, Default)]
+pub struct Probe {
+    pub version: String,
+    pub running: i32,
+    pub total: i32,
+}
+
+/// 建立一台主机的运行期连接（本地直连 / SSH dial-stdio）。
+pub async fn connect_runtime(config: &HostConfig) -> Result<ConnectedHost, String> {
+    match config.kind {
+        HostKind::Local => {
+            let socket = crate::docker::local_socket_path();
+            let client = Docker::connect_with_unix(
+                &socket.to_string_lossy(),
+                120,
+                bollard::API_DEFAULT_VERSION,
+            )
+            .map_err(|e| format!("连接本机 Docker 失败: {e}"))?
+            // bollard 0.22 的默认连接会做 API 版本协商；自定义 socket 路径
+            // 需要显式协商，否则新版客户端会拒绝旧版守护进程。
+            .negotiate_version()
+            .await
+            .map_err(|e| format!("协商 Docker API 版本失败: {e}"))?;
+            Ok(ConnectedHost {
+                client,
+                endpoint: crate::docker::ActiveTarget::Unix(socket),
+            })
+        }
+        HostKind::Ssh => {
+            let ssh = config.ssh.as_ref().ok_or("SSH 主机缺少连接参数")?;
+            let addr = ssh_url(&ssh.destination, ssh.port);
+            let mut options = SshOptions::new()
+                // 严格校验 known_hosts；未知主机密钥由 UI 提示先在终端确认。
+                .with_known_hosts_check(KnownHosts::Strict)
+                .with_connect_timeout(std::time::Duration::from_secs(
+                    ssh.connect_timeout_secs.clamp(1, 60),
+                ))
+                .with_channel_acquire_timeout(std::time::Duration::from_secs(
+                    ssh.connect_timeout_secs.clamp(1, 60) + 5,
+                ));
+            let identity = expand_tilde(&ssh.identity_file);
+            if !identity.is_empty() {
+                options = options.with_keypair_path(identity.clone());
+            }
+            let client =
+                Docker::connect_with_ssh_options(&addr, 10, bollard::API_DEFAULT_VERSION, options)
+                    .map_err(|e| format!("创建 SSH Docker 客户端失败: {e}"))?
+                    .negotiate_version()
+                    .await
+                    .map_err(|e| {
+                        format!("SSH 连接失败（请确认密钥/known_hosts 与远端 docker CLI）: {e}")
+                    })?;
+            // dial-stdio 需要远端 docker CLI；用一次 info 验证权限与守护进程状态。
+            probe(&client).await?;
+            Ok(ConnectedHost {
+                client,
+                endpoint: crate::docker::ActiveTarget::Ssh(crate::docker::SshEndpoint {
+                    destination: ssh.destination.clone(),
+                    port: ssh.port,
+                    identity_file: identity,
+                    remote_socket: ssh.remote_socket.clone(),
+                    connect_timeout_secs: ssh.connect_timeout_secs,
+                }),
+            })
+        }
+    }
+}
+
+/// 轻量探测：一次 `info` 拿到版本与容器计数。
+pub async fn probe(client: &Docker) -> Result<Probe, String> {
+    let info = tokio::time::timeout(std::time::Duration::from_secs(10), client.info())
+        .await
+        .map_err(|_| "探测 Docker 超时".to_string())?
+        .map_err(|e| format!("探测 Docker 失败: {e}"))?;
+    Ok(Probe {
+        version: info.server_version.unwrap_or_default(),
+        running: info.containers_running.unwrap_or(0) as i32,
+        total: info.containers.unwrap_or(0) as i32,
+    })
+}
+
+pub(super) fn ssh_url(destination: &str, port: u16) -> String {
+    let dest = destination.trim();
+    // 22 是默认端口：不拼 :22，让 ~/.ssh/config 的 Port 生效。
+    // 已显式带端口（IPv6 除外）时不再追加。
+    if port == 22 || dest.contains(':') {
+        format!("ssh://{dest}")
+    } else {
+        format!("ssh://{dest}:{port}")
+    }
+}
+
+/// `~` 不会被非 shell 的 ssh 参数展开，这里显式展开。
+pub(super) fn expand_tilde(path: &str) -> String {
+    let path = path.trim();
+    if path == "~" {
+        return std::env::var("HOME").unwrap_or_else(|_| path.to_string());
+    }
+    if let Some(rest) = path.strip_prefix("~/") {
+        if let Ok(home) = std::env::var("HOME") {
+            return format!("{home}/{rest}");
+        }
+    }
+    path.to_string()
+}

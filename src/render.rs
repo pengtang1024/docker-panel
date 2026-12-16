@@ -16,7 +16,9 @@ use std::rc::Rc;
 
 use slint::{Model, ModelRc, VecModel};
 
-use crate::slint_gen::{ContainerRow, DetailPair, ImageRow, LogRow, NetworkRow, VolumeRow};
+use crate::slint_gen::{
+    ContainerRow, DetailPair, HostRow, ImageRow, LogRow, NetworkRow, VolumeRow,
+};
 
 thread_local! {
     static CONTAINERS: Rc<VecModel<ContainerRow>> = Rc::new(VecModel::default());
@@ -26,6 +28,7 @@ thread_local! {
     static DETAIL: Rc<VecModel<DetailPair>> = Rc::new(VecModel::default());
     static ENV: Rc<VecModel<DetailPair>> = Rc::new(VecModel::default());
     static LOGS: Rc<VecModel<LogRow>> = Rc::new(VecModel::default());
+    static HOSTS: Rc<VecModel<HostRow>> = Rc::new(VecModel::default());
 }
 
 /// 就地同步一个缓存模型：对齐长度 → 逐行比对 → 仅变化行 set_row_data。
@@ -65,6 +68,11 @@ pub fn networks(data: Vec<NetworkRow>) -> ModelRc<NetworkRow> {
 /// 卷列表模型（须在 UI 线程调用）
 pub fn volumes(data: Vec<VolumeRow>) -> ModelRc<VolumeRow> {
     VOLUMES.with(|m| sync(Rc::clone(m), data))
+}
+
+/// 主机栏模型（须在 UI 线程调用）
+pub fn hosts(data: Vec<HostRow>) -> ModelRc<HostRow> {
+    HOSTS.with(|m| sync(Rc::clone(m), data))
 }
 
 /// 抽屉详情行模型（须在 UI 线程调用）

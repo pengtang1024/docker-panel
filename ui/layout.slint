@@ -23,4 +23,6 @@ export global Layout {
     out property <bool> short:    win-height < 480px;
     out property <length> gap:    win-width < 640px ? 4px : win-width < 880px ? 6px : 10px;
     out property <length> pad-x:  win-width < 640px ? 8px : win-width < 880px ? 10px : 14px;
+    // 左侧主机栏：宽屏显示名称，窄屏收成状态点/图标栏
+    out property <length> rail-w: win-width < 880px ? 52px : 196px;
 }

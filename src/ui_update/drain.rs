@@ -209,6 +209,12 @@ drain_result! {
         UpdateProgress = 11;
         /// 更新安装完成（成功或失败）
         UpdateDone = 12;
+        /// 主机列表 / 状态 / 计数变化，需要重建主机栏
+        HostsChanged = 13;
+        /// 当前主机工作区被清空（切换 / 删除活动主机）
+        WorkspaceCleared = 14;
+        /// 关闭抽屉（切换主机时）
+        CloseDrawer = 15;
     }
     options: {
         /// 列表刷新的连通性结果（None = 本批没有列表结果）。
@@ -233,5 +239,15 @@ drain_result! {
         stats_stale: bool;
         /// 磁盘占用采样是否已过期（`/system/df` 连续多轮失败；只在跃迁时到达）
         disk_stale: bool;
+        /// 是否显示全局 loading 骨架（切换主机时先 true，首列表到达后 false）
+        loading: bool;
+        /// 是否正在切换主机
+        switching: bool;
+        /// 主机弹窗 busy 态
+        host_form_busy: bool;
+        /// 主机弹窗状态文案
+        host_form_status: String;
+        /// 主机弹窗开关（Some(false) 关闭）
+        host_dialog_open: bool;
     }
 }

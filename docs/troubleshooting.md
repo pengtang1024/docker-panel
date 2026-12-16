@@ -14,6 +14,7 @@
 | 窗口空白 / 花屏 / 字体全是方块 | [启动与窗口](#1-启动与窗口) |
 | 配置文件损坏导致启动异常 | [启动与窗口](#1-启动与窗口) |
 | 顶栏显示 `Disconnected` / 连不上 Docker | [连不上 Docker](#2-连不上-docker) |
+| 主机栏里的 SSH 主机连不上 / 状态点变红 | [SSH 主机连不上](#主机栏里的-ssh-主机连不上) |
 | 列表不刷新 / 数据不更新 | [列表不刷新 / 数据不更新](#3-列表不刷新--数据不更新) |
 | 点「检查更新」没反应 / 更新报错 | [自动更新](#4-自动更新) |
 | 日志面板提示异常 / 复制不全 | [日志面板](#5-日志面板) |
@@ -118,18 +119,38 @@ sudo systemctl start docker
 
 ### socket 路径不是默认值
 
-应用按 `DOCKER_HOST` 的 scheme 选连接目标：为空 / `unix://路径` 走本机 socket；`ssh://user@host` 走远端 Docker（需免密 SSH，可选 `DOCKER_SSH_KEY` 指定私钥）。**tcp / http 明文地址会被明确拒绝**，不会静默回退本机 socket。
+应用连接本机时只看 `DOCKER_HOST` 的 `unix://` 形式：为空走 `/var/run/docker.sock`，`unix://路径` 走指定 socket。**tcp / http 明文地址会被明确拒绝**，不会静默回退本机。远端主机不再靠环境变量，而是在左侧主机栏里添加。
 
 ```bash
 echo $DOCKER_HOST          # 为空则用默认 /var/run/docker.sock
 ls -l /var/run/docker.sock
 ```
 
-如果 Docker 装在了非默认位置（如 rootless 模式），把 `DOCKER_HOST=unix:///run/user/1000/docker.sock` 写进启动环境再启动应用。远端主机用 `DOCKER_HOST=ssh://user@host`；如私钥不在默认位置，再加 `DOCKER_SSH_KEY=/path/to/key`。
+如果 Docker 装在了非默认位置（如 rootless 模式），把 `DOCKER_HOST=unix:///run/user/1000/docker.sock` 写进启动环境再启动应用。
 
-远端模式的网络诊断：确认 `ssh -F /dev/null -o BatchMode=yes <host> docker version` 能免密执行；裸 HTTP 磁盘采样需要远端有 `curl`（失败时仅磁盘列显示「—」，不影响其它功能）。
+### 主机栏里的 SSH 主机连不上
 
-`Permission denied (publickey)` 且提示 `UNPROTECTED PRIVATE KEY FILE` 时，是私钥权限过松（如 0664），需 `chmod 600 ~/.ssh/<your_key>`；应用内建的裸 HTTP 采样固定用 `-F /dev/null -o ControlMaster=no -o ControlPath=none` 绕开本机异常的 ssh_config。
+**结论**：主机行状态点变红（失败）时，错误原文就在该行副标题与编辑弹窗的「状态」里；按下面的顺序核对，覆盖了绝大多数情况。
+
+| 现象 / 报错片段 | 原因 | 处理 |
+|------|------|------|
+| `Host key verification failed` / `REMOTE HOST IDENTIFICATION HAS CHANGED` | 严格校验 `known_hosts`，首次连接或主机密钥变更 | 先在终端 `ssh <目标> docker version` 手工确认并写入 `known_hosts`，再回界面「测试连接」 |
+| `Permission denied (publickey)` | 没有可用密钥、agent 未启动、或私钥权限过松 | `ssh-add -l` 看 agent；`chmod 600 ~/.ssh/<key>`；或在弹窗里填私钥路径（支持 `~`） |
+| `docker: command not found` | 远端没装 `docker` CLI（bollard 与磁盘采样都要在远端执行 `docker system dial-stdio`） | 远端装 docker CLI；纯 socket 转发不可用，多数发行版默认禁用 `StreamLocalForwarding` |
+| `协商 Docker API 版本失败` / `client version ... is too new` | 远端守护进程 API 版本过旧 | 升级远端 Docker；本机会自动协商到守护进程支持的版本 |
+| 一直停在「连接中」 | 网络不可达 / 端口被拦 / 目标写错 | 用弹窗里的「测试连接」确认；核对端口（`22` 时留空即可走 ssh_config 的 `Port`） |
+| 主机行显示 `—` 或计数不更新 | 后台探测失败但连接曾成功 | 点该主机行重新切换一次；探测 30s 一轮，失败只影响该主机自己的状态 |
+
+主机行状态点的含义：
+
+| 状态点 | 含义 |
+|--------|------|
+| 灰（本地） | 本机条目，固定第一行，不可删除 |
+| 绿（已连接） | 最近一次 `info` 探测成功，副标题显示守护进程版本与 `运行中/总数` |
+| 黄（连接中） | 正在握手 / 正在切换，后台结果按代际丢弃 |
+| 红（失败） | 建连或探测失败，副标题是错误摘要 |
+
+SSH 的磁盘占用采样同样走远端 `docker system dial-stdio`，失败时只有磁盘列显示「—」，不影响列表、日志与统计。
 
 ### 应用内报错文案
 

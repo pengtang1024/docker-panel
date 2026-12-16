@@ -1,0 +1,173 @@
+// host-dialog.slint — 新增 / 编辑 SSH 主机
+import { Theme } from "theme.slint";
+import { Layout } from "layout.slint";
+import { HostsState } from "hosts-state.slint";
+import { VCenterText } from "components-align.slint";
+import { TextField } from "components-form.slint";
+import { TextButton } from "components-interact.slint";
+import { DialogShell } from "components-dialog.slint";
+
+export component HostDialog inherits DialogShell {
+    open: HostsState.dialog_open;
+    card_width: 460px;
+    card_height: 560px;
+    close => { root.cancel(); }
+
+    callback cancel();
+    callback test();
+    callback save();
+    callback delete();
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+
+        // Header
+        Rectangle {
+            height: 60px;
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                alignment: space-between;
+                cross-axis-alignment: center;
+                VerticalLayout {
+                    VCenterText {
+                        text: HostsState.editing ? "编辑主机" : "添加主机";
+                        font-size: Theme.fs_lg;
+                        font-weight: 700;
+                        color: Theme.ink;
+                    }
+                    VCenterText {
+                        text: HostsState.form_is_local ? "本机（连接方式不可修改）" : "通过 SSH 连接远程 Docker";
+                        font-size: Theme.fs;
+                        color: Theme.ink_3;
+                    }
+                }
+                TextButton {
+                    label: "关闭";
+                    ghost: true;
+                    clicked => { root.cancel(); }
+                }
+            }
+        }
+
+        Rectangle { height: 1px; background: Theme.line; }
+
+        // Body
+        VerticalLayout {
+            vertical-stretch: 1;
+            padding: 20px;
+            spacing: 12px;
+
+            VCenterText { text: "主机名称"; font-size: Theme.fs; color: Theme.ink_2; }
+            TextField {
+                text <=> HostsState.form_label;
+                placeholder: "例如：生产 A";
+            }
+
+            if !HostsState.form_is_local : VerticalLayout {
+                spacing: 12px;
+                VCenterText { text: "SSH 目标"; font-size: Theme.fs; color: Theme.ink_2; }
+                TextField {
+                    text <=> HostsState.form_destination;
+                    placeholder: "user@host 或 ~/.ssh/config 别名";
+                }
+
+                HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 6px;
+                        VCenterText { text: "端口"; font-size: Theme.fs; color: Theme.ink_2; }
+                        TextField {
+                            text <=> HostsState.form_port;
+                            placeholder: "22";
+                        }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 2;
+                        spacing: 6px;
+                        VCenterText { text: "远程 Docker socket"; font-size: Theme.fs; color: Theme.ink_2; }
+                        TextField {
+                            text <=> HostsState.form_socket;
+                            placeholder: "/var/run/docker.sock";
+                            font_family: Theme.mono;
+                        }
+                    }
+                }
+
+                VCenterText { text: "私钥路径（可选，留空使用 ssh-agent / ssh config）"; font-size: Theme.fs; color: Theme.ink_2; }
+                TextField {
+                    text <=> HostsState.form_identity;
+                    placeholder: "~/.ssh/id_ed25519";
+                    font_family: Theme.mono;
+                }
+
+                VCenterText {
+                    text: "仅支持密钥 / ssh-agent / ssh config；不保存密码。未知主机密钥需先在终端完成一次 ssh 登录。";
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_3;
+                    wrap: word-wrap;
+                    height: 34px;
+                }
+            }
+
+            Rectangle { vertical-stretch: 1; }
+
+            VCenterText {
+                text: HostsState.form_status;
+                font-size: Theme.fs;
+                color: Theme.ink_2;
+                wrap: word-wrap;
+                height: 36px;
+            }
+        }
+
+        Rectangle { height: 1px; background: Theme.line; }
+
+        // Footer
+        Rectangle {
+            height: 58px;
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                spacing: 8px;
+                alignment: end;
+                cross-axis-alignment: center;
+
+                if HostsState.editing && !HostsState.form_is_local : TextButton {
+                    label: HostsState.form_confirm_delete ? "确认删除" : "删除";
+                    danger: true;
+                    enabled: !HostsState.form_busy;
+                    clicked => {
+                        if (HostsState.form_confirm_delete) {
+                            root.delete();
+                        } else {
+                            HostsState.form_confirm_delete = true;
+                        }
+                    }
+                }
+
+                Rectangle { horizontal-stretch: 1; }
+
+                TextButton {
+                    label: "测试连接";
+                    outline: true;
+                    enabled: !HostsState.form_busy && !HostsState.form_is_local;
+                    clicked => { root.test(); }
+                }
+                TextButton {
+                    label: "取消";
+                    ghost: true;
+                    clicked => { root.cancel(); }
+                }
+                TextButton {
+                    label: HostsState.form_busy ? "处理中…" : "保存";
+                    filled: true;
+                    enabled: !HostsState.form_busy;
+                    clicked => { root.save(); }
+                }
+            }
+        }
+    }
+}

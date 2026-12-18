@@ -92,9 +92,12 @@ export global Theme {
     out property <length> drawer_w: 400px;
     // 抽屉内部布局契约（单一真相源）：内容区高 = 抽屉高 - 头部 -（容器才有）Tab 栏
     // Drawer.height 为百分比，其后代不能再依赖 height:% → 用这些定值显式推导
-    out property <length> drawer_head: 56px;
-    out property <length> drawer_tabs: 40px;
-    out property <length> drawer_logbar: 40px;
+    // 头部高由内容决定（标题 24 + 间隔 s1 + 副标题 16 + 上 s5 下 s4 = 72），此处只记录契约值
+    out property <length> drawer_head: 72px;
+    out property <length> drawer_tabs: 36px;
+    out property <length> drawer_logbar: 36px;
+    // 详情行左侧标签列宽（右对齐到数值列）：标签最长「重启策略」4 字 × 12px + 余量
+    out property <length> drawer_label_w: 88px;
 
     // ===== 阴影 =====
     // prototype: --shadow = 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25)

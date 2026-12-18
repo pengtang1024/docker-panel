@@ -96,29 +96,19 @@ pub fn bind_container_actions(ui: &MainWindow, state: &SharedState) {
         });
     }
 
-    // 容器删除
+    // 容器删除 → 开确认弹窗
     {
-        let s = state.clone();
+        let ui_a = ui.as_weak();
         actions.on_container_remove(move |row_id: SharedString| {
+            let Some(ui) = ui_a.upgrade() else { return };
             let id = row_id.to_string();
-            let (rt_handle, tx) = {
-                let Ok(st) = s.lock() else {
-                    crate::lock::poison("callbacks_container");
-                    return;
-                };
-                (st.rt.handle().clone(), st.tx.clone())
-            };
-            rt_handle.spawn(async move {
-                match docker::remove_container(&id).await {
-                    Ok(_) => {
-                        let _ =
-                            tx.send(Msg::ActionDone("Container removed".into(), Ok("ok".into())));
-                    }
-                    Err(e) => {
-                        let _ = tx.send(Msg::ActionDone("Failed to remove".into(), Err(e)));
-                    }
-                }
-            });
+            ui.set_confirm_scope(0);
+            ui.set_confirm_data(SharedString::from(&id));
+            ui.set_confirm_title(SharedString::from("Remove container"));
+            ui.set_confirm_body(SharedString::from("This action cannot be undone."));
+            ui.set_confirm_detail(SharedString::from(&id));
+            ui.set_confirm_primary(SharedString::from("Remove"));
+            ui.set_confirm_open(true);
         });
     }
 
@@ -247,20 +237,53 @@ pub fn bind_container_actions(ui: &MainWindow, state: &SharedState) {
         });
     }
 
-    // 批量删除
+    // 批量删除 → 开确认弹窗（scope=1，data=逗号分隔 ids；确认回调在 bind_confirm_dialog 内统一分发执行）
     {
+        let ui_a = ui.as_weak();
         let s = state.clone();
         actions.on_batch_remove(move || {
-            let ids = {
+            let (ids, view) = {
                 let Ok(st) = s.lock() else {
                     crate::lock::poison("callbacks_container");
                     return;
                 };
-                st.batch.ids_sorted()
+                (st.batch.ids_sorted(), st.view)
             };
-            for id in ids {
-                spawn_container_op(&s, &id, OpKind::Remove);
+            if ids.is_empty() {
+                return;
             }
+            let Some(ui) = ui_a.upgrade() else { return };
+            let joined = ids.join(",");
+            let count = ids.len();
+            let (kind, body, title) = match view {
+                1 => (
+                    "image",
+                    trf("Remove {0} image(s)?", &[&count.to_string()]),
+                    "Remove images".to_string(),
+                ),
+                2 => (
+                    "network",
+                    trf("Remove {0} network(s)?", &[&count.to_string()]),
+                    "Remove networks".to_string(),
+                ),
+                3 => (
+                    "volume",
+                    trf("Remove {0} volume(s)?", &[&count.to_string()]),
+                    "Remove volumes".to_string(),
+                ),
+                _ => (
+                    "container",
+                    trf("Remove {0} container(s)?", &[&count.to_string()]),
+                    "Remove containers".to_string(),
+                ),
+            };
+            let _ = kind;
+            ui.set_confirm_scope(1);
+            ui.set_confirm_data(SharedString::from(joined));
+            ui.set_confirm_title(SharedString::from(title));
+            ui.set_confirm_body(SharedString::from(body));
+            ui.set_confirm_primary(SharedString::from("Remove"));
+            ui.set_confirm_open(true);
         });
     }
 }

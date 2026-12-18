@@ -1,0 +1,109 @@
+// drawer-layer.slint — 抽屉覆盖层（右侧浮层：点击捕获 + 阴影 + 抽屉本体）
+//
+// 抽屉从「布局子元素」改成「覆盖层」后，宽度分配不再经过 HorizontalLayout：
+// 打开抽屉时内容列宽度不变（不会把列表挤窄、不会引起列宽跳动）。
+//
+// 三层，声明顺序即 z 序（后声明在上）：
+//   1) 点击捕获层：覆盖抽屉左侧的内容区，点一下关闭抽屉
+//   2) 阴影条：抽屉左缘向外 16px 的渐变，模拟投影
+//   3) Drawer 本体：右对齐、满高
+//
+// 为什么阴影不用 drop-shadow：本项目纯软件渲染器下 drop-shadow-* 会画出发虚 / 错位的
+// artifact，仓库既有约定已全局禁用（见 components-interact.slint / components-form.slint），
+// 因此用一条渐变矩形实现同一视觉。
+//
+// 交互语义（已核对 Slint 1.18 输入分发源码）：
+//   - 滚轮：TouchArea 对 Wheel 走 ForwardAndIgnore，scroll-event 返回 Reject 后事件继续按
+//     FrontToBack 遍历到下面的 Flickable → 覆盖期间列表仍可滚动。
+//   - 点击：TouchArea 接受 Pressed/Released → 被捕获层吃掉，**不会穿透**到下面的行
+//     （避免"关抽屉的同时又选中另一行"）。
+//   - 点击捕获层只在抽屉未铺满整窗时存在；窄屏全宽时无处可点，只能 Esc / ✕ 关闭。
+import { Theme } from "theme.slint";
+import { Drawer } from "drawer.slint";
+import { DetailPair, LogRow } from "models.slint";
+
+export component DrawerLayer inherits Rectangle {
+    in-out property <bool> open: false;
+    /// 抽屉宽度（唯一真相源来自 app.slint.drawer_w）
+    in property <length> layer_width: 400px;
+    /// 窗口宽度：用于右对齐定位与判断是否还留有"外部"可点击区域
+    in property <length> win_width: 1280px;
+
+    in-out property <int> tab: 0;
+    in-out property <bool> log_follow: true;
+    in-out property <string> title: "";
+    in-out property <string> sub: "";
+    in-out property <bool> tabs_visible: true;
+    in-out property <bool> log_only: false;
+    in-out property <[DetailPair]> detail_rows: [];
+    in-out property <[DetailPair]> env_rows: [];
+    in-out property <[LogRow]> log_rows: [];
+    in-out property <string> log_status: "";
+
+    // —— 镜像多 tag 清理区 ——
+    in-out property <bool> tag_cleanup_show: false;
+    in-out property <string> tag_cleanup_hint: "";
+
+    callback close();
+    callback set_tab(int);
+    callback log_follow_click();
+    callback log_copy_click();
+    callback log_clear_click();
+    callback value_copy(string);
+    callback tag_cleanup_click();
+
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    // 1) 点击外部关闭（仅在抽屉左侧还有内容区时存在）
+    if root.open && root.layer_width < root.win_width : Rectangle {
+        x: 0;
+        y: 0;
+        width: root.win_width - root.layer_width;
+        height: 100%;
+        background: transparent;
+        TouchArea {
+            clicked => { root.close(); }
+            // 显式拒绝滚轮 → 交回下层列表（默认即拒绝，写出来是为了钉住语义）
+            scroll-event(e) => { reject }
+        }
+    }
+
+    // 2) 投影：由透明到 15% 黑的横向渐变，暗部只贴在抽屉一侧
+    if root.open : Rectangle {
+        x: root.win_width - root.layer_width - 16px;
+        y: 0;
+        width: 16px;
+        height: 100%;
+        background: @linear-gradient(90deg, #00000000, #00000026);
+    }
+
+    // 3) 抽屉本体
+    if root.open : Drawer {
+        x: root.win_width - root.layer_width;
+        y: 0;
+        width: root.layer_width;
+        height: 100%;
+        open <=> root.open;
+        tab <=> root.tab;
+        log_follow <=> root.log_follow;
+        log_rows <=> root.log_rows;
+        log_status <=> root.log_status;
+        title <=> root.title;
+        sub <=> root.sub;
+        tabs_visible <=> root.tabs_visible;
+        log_only <=> root.log_only;
+        detail_rows <=> root.detail_rows;
+        env_rows <=> root.env_rows;
+        tag_cleanup_show <=> root.tag_cleanup_show;
+        tag_cleanup_hint <=> root.tag_cleanup_hint;
+        close => { root.close(); }
+        set_tab(t) => { root.set_tab(t); }
+        log_follow_click => { root.log_follow_click(); }
+        log_copy_click => { root.log_copy_click(); }
+        log_clear_click => { root.log_clear_click(); }
+        value_copy(v) => { root.value_copy(v); }
+        tag_cleanup_click => { root.tag_cleanup_click(); }
+    }
+}

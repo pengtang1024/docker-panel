@@ -14,7 +14,7 @@ import { Theme } from "theme.slint";
 import { Tip, CardMenu } from "components-align.slint";
 import { TipLayer } from "components-interact.slint";
 import { SortMenu, CardMenuLayer } from "menu-layers.slint";
-import { PullDialog, CleanupDialog } from "dialogs.slint";
+import { PullDialog, CleanupDialog, ConfirmDialog } from "dialogs.slint";
 import { ToastLayer } from "components-feedback.slint";
 import { UiState } from "ui-state.slint";
 import { UpdateDialog } from "update-dialog.slint";
@@ -49,6 +49,14 @@ export component Overlays inherits Rectangle {
     in-out property <string> cleanup_result: "";
     in-out property <bool> cleanup_busy: false;
     in-out property <string> cleanup_hint: "";
+    // —— 统一确认弹窗 ——
+    in-out property <bool> confirm_open: false;
+    in property <string> confirm_title: "";
+    in property <string> confirm_body: "";
+    in property <string> confirm_detail: "";
+    in property <string> confirm_primary: "";
+    in property <string> confirm_cancel_label: "";
+    in property <bool> confirm_destructive: true;
     callback sort_pick(int);
     // 卡片「···」菜单（容器 / 镜像 / 网络 / 卷）
     callback card_stop(string);
@@ -81,6 +89,9 @@ export component Overlays inherits Rectangle {
     callback host_test();
     callback host_save();
     callback host_delete();
+    // —— 确认弹窗动作（app.slint 注入 AppActions）——
+    callback confirm_confirm();
+    callback confirm_cancel();
 
     width: 100%;
     height: 100%;
@@ -193,6 +204,18 @@ export component Overlays inherits Rectangle {
         test => { root.host_test(); }
         save => { root.host_save(); }
         delete => { root.host_delete(); }
+    }
+
+    ConfirmDialog {
+        open <=> root.confirm_open;
+        title <=> root.confirm_title;
+        body <=> root.confirm_body;
+        detail <=> root.confirm_detail;
+        primary <=> root.confirm_primary;
+        cancel_label <=> root.confirm_cancel_label;
+        destructive <=> root.confirm_destructive;
+        close => { root.confirm_cancel(); }
+        confirm => { root.confirm_confirm(); }
     }
 
     // 全局提示浮层：所有组件 hover 时写 Tip，这里统一渲染并做边界收敛

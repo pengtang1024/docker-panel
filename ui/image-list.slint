@@ -4,7 +4,7 @@
 // 列起点固定：表头与行共用 TableShell 下发的 name_w（规范 #20）。
 import { Theme } from "theme.slint";
 import { VCenterText, RightText, CardMenu } from "components-align.slint";
-import { IconBtn } from "components-interact.slint";
+import { IconBtn, CheckCell } from "components-interact.slint";
 import { ListCols, TableShell } from "components-list.slint";
 import { ImageRow } from "models.slint";
 import { ListView } from "@material";
@@ -12,8 +12,8 @@ import { ListView } from "@material";
 // ============ 行（30px）============
 component ImageRowView inherits Rectangle {
     in property <ImageRow> data;
-    /// 菜单展开态由列表按 id 回灌
     in-out property <bool> menu_open: false;
+    in property <bool> sel_mode: false;
     in property <length> name_w: 200px;
     in property <length> size_w: 96px;
     in property <length> created_w: 110px;
@@ -22,6 +22,7 @@ component ImageRowView inherits Rectangle {
     callback select(string);
     callback run(string);
     callback menu_toggle(string, int, bool, length, length);
+    callback box(string);
 
     private property <bool> act_show: touch.has-hover || root.menu_open
         || main_btn.hovered || more_btn.hovered;
@@ -29,7 +30,8 @@ component ImageRowView inherits Rectangle {
     private property <length> menu_my: root.absolute-position.y + 26px;
 
     height: ListCols.row_h;
-    background: touch.has-hover ? Theme.row_hover : transparent;
+    background: root.data.is_selected ? Theme.row_sel
+        : (touch.has-hover ? Theme.row_hover : transparent);
 
     // 行热区：必须声明在内容**之前**（命中顺序铁律，规范 #19）
     touch := TouchArea {
@@ -37,6 +39,8 @@ component ImageRowView inherits Rectangle {
         clicked => {
             if (root.menu_open) {
                 root.menu_toggle(root.data.id, 1, false, 0px, 0px);
+            } else if (root.sel_mode) {
+                root.box(root.data.id);
             } else {
                 root.select(root.data.id);
             }
@@ -48,6 +52,17 @@ component ImageRowView inherits Rectangle {
         spacing: ListCols.gap;
         padding-left: ListCols.pad_x; padding-right: ListCols.pad_x;
         cross-axis-alignment: center;
+
+        // 多选 checkbox
+        Rectangle {
+            width: 18px; height: 18px;
+            if root.sel_mode : CheckCell {
+                width: 18px; height: 18px;
+                box: 18px;
+                checked: root.data.is_selected;
+                toggled => { root.box(root.data.id); }
+            }
+        }
 
         // 名称 = repo:tag（表格里用 `repo:tag` 单文本最紧凑；
         // 全部 tag 列表在抽屉详情里看）
@@ -119,10 +134,12 @@ component ImageRowView inherits Rectangle {
 
 export component ImageList inherits TableShell {
     in-out property <[ImageRow]> rows: [];
+    in property <bool> sel_mode: false;
 
     callback select(string);
     callback run(string);
     callback menu_toggle(string, int, bool, length, length);
+    callback box(string);
 
     name_label: @tr("Image");
     col2_label: @tr("Size");
@@ -143,6 +160,7 @@ export component ImageList inherits TableShell {
         mouse_drag_pan_enabled: false;
         for row[i] in root.rows : ImageRowView {
             data: row;
+            sel_mode: root.sel_mode;
             menu_open: CardMenu.id == row.id;
             width: 100%;
             height: ListCols.row_h;
@@ -152,6 +170,7 @@ export component ImageList inherits TableShell {
             act_w: root.act_w;
             select(id) => { root.select(id); }
             run(id) => { root.run(id); }
+            box(id) => { root.box(id); }
             menu_toggle(id, kind, can_stop, mx, my) => {
                 root.menu_toggle(id, kind, can_stop, mx, my);
             }

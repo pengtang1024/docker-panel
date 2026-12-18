@@ -81,13 +81,34 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
             }
         });
     }
-    // 删除全组：全部成员
+    // 删除全组 → 开确认弹窗（scope=2；confirm_data 存 group key）
     {
+        let ui_w = ui.as_weak();
         let s = state.clone();
         actions.on_compose_remove(move |key: SharedString| {
-            for m in group_members_locked(&s, key.as_str()) {
-                spawn_container_op(&s, &m.id, OpKind::Remove);
+            let Some(ui) = ui_w.upgrade() else { return };
+            let key_str = key.to_string();
+            let members = group_members_locked(&s, &key_str);
+            let count = members.len();
+            if count == 0 {
+                return;
             }
+            let label = group_label(&key_str);
+            let detail = members
+                .iter()
+                .map(|m| m.name.as_str())
+                .collect::<Vec<_>>()
+                .join(", ");
+            ui.set_confirm_scope(2);
+            ui.set_confirm_data(SharedString::from(&key_str));
+            ui.set_confirm_title(SharedString::from(&trf("Remove group {0}", &[&label])));
+            ui.set_confirm_body(SharedString::from(&trf(
+                "Removes {0} container(s): {1}",
+                &[&count.to_string(), &detail],
+            )));
+            ui.set_confirm_detail(SharedString::from(&detail));
+            ui.set_confirm_primary(SharedString::from("Remove"));
+            ui.set_confirm_open(true);
         });
     }
 

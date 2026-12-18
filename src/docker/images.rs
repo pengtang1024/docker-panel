@@ -27,12 +27,12 @@ pub async fn list_images_raw() -> Result<Vec<ImageInfo>, String> {
         .into_iter()
         .map(|img| {
             let id = img.id.clone();
-            let (name, tag) = match img.repo_tags.first() {
+            let name = match img.repo_tags.first() {
                 Some(rt) => match rt.rsplit_once(':') {
-                    Some((n, t)) => (n.to_string(), t.to_string()),
-                    None => (rt.clone(), "latest".to_string()),
+                    Some((n, _t)) => n.to_string(),
+                    None => rt.clone(),
                 },
-                None => ("<none>".to_string(), "<none>".to_string()),
+                None => "<none>".to_string(),
             };
             // 多 tag：repo_tag 形如 "registry:5000/name:tag"，取最后一个 ':' 之后部分
             let tags: Vec<String> = img
@@ -46,7 +46,6 @@ pub async fn list_images_raw() -> Result<Vec<ImageInfo>, String> {
             ImageInfo {
                 id,
                 name,
-                tag,
                 tags,
                 size: img.size,
                 created: img.created,
@@ -127,7 +126,8 @@ pub async fn image_layer_count(id: &str) -> Result<usize, String> {
         .unwrap_or(0))
 }
 
-/// 删除镜像
+/// **强制**删除整个镜像（所有 tag + layer）。
+/// tag 传空串或 `<none>` 时走 force=true 删除整个镜像。
 pub async fn remove_image(name: &str, tag: &str) -> Result<String, String> {
     let docker = connect()?;
     let reference = if tag.is_empty() || tag == "<none>" {
@@ -141,6 +141,25 @@ pub async fn remove_image(name: &str, tag: &str) -> Result<String, String> {
         .await
         .map_err(|e| crate::i18n::trf("Failed to remove image: {0}", &[&e.to_string()]))?;
     Ok(crate::i18n::trf("Image {0} removed", &[&reference]))
+}
+
+/// 删除镜像上的**单个 tag**（force=false，镜像本体 + 其余 tag 完整保留）。
+/// 对应 `docker rmi name:tag`。如果这个 tag 是镜像最后的 tag，Docker 会返回 409 ——
+/// 调用方应改用 [`remove_image`]（force 删除整个镜像）。
+pub async fn remove_image_tag(name: &str, tag: &str) -> Result<String, String> {
+    let docker = connect()?;
+    let reference = format!("{name}:{tag}");
+    let options = RemoveImageOptionsBuilder::new().force(false).build();
+    docker
+        .remove_image(&reference, Some(options), None)
+        .await
+        .map_err(|e| {
+            crate::i18n::trf(
+                "Failed to remove tag {0}: {1}",
+                &[&reference, &e.to_string()],
+            )
+        })?;
+    Ok(crate::i18n::trf("Tag {0} removed", &[&reference]))
 }
 
 /// 拉取镜像（spec 形如 "nginx:latest"，进度通过 `on_progress` 回调上报）
@@ -250,7 +269,6 @@ mod tests {
         ImageInfo {
             id: id.into(),
             name: name.into(),
-            tag: tag.into(),
             tags: vec![tag.into()],
             size: 0,
             created: 0,

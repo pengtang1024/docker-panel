@@ -1,6 +1,7 @@
 fn main() {
     println!("cargo:rerun-if-changed=translations");
     println!("cargo:rerun-if-changed=material-1.1.0");
+    println!("cargo:rerun-if-changed=ui");
 
     let manifest_dir = std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let material_path = manifest_dir.join("material-1.1.0/material.slint");

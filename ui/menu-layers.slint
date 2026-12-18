@@ -115,7 +115,7 @@ export component CardMenuLayer inherits Dropdown {
 
     // 分组：停止全部 / 重启全部 / 合并日志 / 删除全部
     if root.kind == 4 && root.can_stop : MenuItem {
-        icon_name: "";
+        icon_name: "stop";
         label: @tr("Stop all");
         clicked => { root.group_stop(root.id); }
     }

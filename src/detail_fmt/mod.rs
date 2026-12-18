@@ -35,6 +35,18 @@ pub struct DrawerData {
     pub tabs_visible: bool,
     pub detail: Vec<DetailPair>,
     pub env: Vec<DetailPair>,
+    /// 镜像多 tag 清理区：None = 不展示；Some = 展示「只保留最新版本」按钮
+    pub tag_cleanup: Option<TagCleanup>,
+}
+
+/// 镜像多 tag 清理动作所需数据
+pub struct TagCleanup {
+    /// 清理目标镜像的 name（拼 tag 引用用）
+    pub image_name: String,
+    /// 将要删除的 tag 列表（逐个调 remove_image_tag）
+    pub remove_tags: Vec<String>,
+    /// 提示文本："Keeps v3.0.4.10 (latest + highest), removes 3 old tags"
+    pub hint: String,
 }
 
 /// 卡片紧凑字节格式（prototype .stat b 风格：8M / 512K / 1.2G，无空格）

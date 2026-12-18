@@ -2,8 +2,16 @@
 import { Theme } from "theme.slint";
 import { Layout } from "layout.slint";
 import { HostsState } from "hosts-state.slint";
-import { VCenterText } from "components-align.slint";
+import { Tip, VCenterText } from "components-align.slint";
 import { IconBtn, TextButton } from "components-interact.slint";
+
+// 窄屏图标栏（<880px）的「添加主机」入口：与宽屏头部的 + 共用同一图标与提示
+component RailAddBtn inherits IconBtn {
+    icon_name: "plus";
+    size: 24px;
+    icon_size: 13px;
+    tip: "添加主机";
+}
 
 export component HostRail inherits Rectangle {
     callback host_select(string);
@@ -21,8 +29,11 @@ export component HostRail inherits Rectangle {
         height: 100%;
         padding: Theme.s2;
 
-        // 标题 / 添加入口
-        Rectangle {
+        // 标题 / 添加入口：只在宽屏出现。
+        // 窄屏栏内容宽只有 34px，而「MACHINES + 26px 按钮」在 space-between 下放不下，
+        // 按钮会被布局挤到内容区外、整块不渲染（这就是窄屏看不到 + 的原因）。
+        // 窄屏的添加入口改由底部居中图标按钮承担。
+        if !Layout.narrow : Rectangle {
             height: 36px;
             HorizontalLayout {
                 padding-left: Theme.s2;
@@ -30,17 +41,14 @@ export component HostRail inherits Rectangle {
                 alignment: space-between;
                 cross-axis-alignment: center;
                 VCenterText {
-                    visible: !Layout.narrow;
                     text: "MACHINES";
                     font-size: Theme.fs_xs;
                     font-weight: 700;
                     color: Theme.ink_3;
                 }
-                IconBtn {
-                    icon_name: "settings";
+                RailAddBtn {
                     size: 26px;
                     icon_size: 14px;
-                    tip: "添加主机";
                     clicked => { root.host_add(); }
                 }
             }
@@ -48,33 +56,67 @@ export component HostRail inherits Rectangle {
 
         // 主机列表
         for h in HostsState.hosts : Rectangle {
+            property <color> dot_color: h.status == 0 || h.status == 1 ? Theme.ok
+                : h.status == 2 ? Theme.warn
+                : h.status == 3 ? Theme.err
+                : Theme.stop;
+            property <string> tip_text: h.err != "" ? h.label + " · " + h.err
+                : h.status == 2 ? h.label + " · 连接中…"
+                : h.status == 3 ? h.label + " · 连接失败"
+                : h.total > 0 ? h.label + " · " + h.running + "/" + h.total + " 容器"
+                : h.label + " · " + h.version;
+
             height: Layout.narrow ? 42px : 48px;
             border-radius: Theme.r_md;
             background: h.active ? Theme.row_sel : row_touch.has-hover ? Theme.row_hover : transparent;
 
-            HorizontalLayout {
-                width: 100%;
-                height: 100%;
-                padding-left: Layout.narrow ? 0px : Theme.s2;
-                padding-right: Layout.narrow ? 0px : Theme.s2;
-                spacing: Layout.narrow ? 0px : Theme.s2;
-                alignment: Layout.narrow ? center : start;
-                cross-axis-alignment: center;
+            // 点击层放在内容下面：内容里的按钮（编辑）优先命中，
+            // 点的空白/状态点再落回本层选中主机。
+            row_touch := TouchArea {
+                width: parent.width;
+                height: parent.height;
+                clicked => { root.host_select(h.id); }
+            }
 
-                // 状态点
+            // 窄屏：状态点 + 编辑按钮并排居中，名称与状态走 tooltip。
+            // 旧实现是「9px 截断名称 + 绝对定位齿轮」，两者在 34px 内互相压叠、
+            // 名称还被栏边裁掉 —— 这里改成纯图标排版，不再有文字溢出。
+            if Layout.narrow : HorizontalLayout {
+                alignment: center;
+                spacing: Theme.s1;
+                cross-axis-alignment: center;
                 Rectangle {
                     width: 9px;
                     height: 9px;
                     border-radius: 5px;
-                    background: h.status == 0 || h.status == 1 ? Theme.ok
-                        : h.status == 2 ? Theme.warn
-                        : h.status == 3 ? Theme.err
-                        : Theme.stop;
+                    background: dot_color;
                 }
+                IconBtn {
+                    flat: true;
+                    icon_name: "settings";
+                    size: 20px;
+                    icon_size: 10px;
+                    tip: "编辑主机";
+                    clicked => { root.host_edit(h.id); }
+                }
+            }
 
+            // 宽屏：状态点 + 两行文字（名称 / 状态摘要）
+            if !Layout.narrow : HorizontalLayout {
+                width: 100%;
+                height: 100%;
+                padding-left: Theme.s2;
+                padding-right: Theme.s2;
+                spacing: Theme.s2;
+                cross-axis-alignment: center;
+                Rectangle {
+                    width: 9px;
+                    height: 9px;
+                    border-radius: 5px;
+                    background: dot_color;
+                }
                 VerticalLayout {
-                    visible: !Layout.narrow;
-                    spacing: 1px;
+                    spacing: Theme.s1;
                     VCenterText {
                         text: h.label;
                         font-size: Theme.fs_md;
@@ -93,40 +135,48 @@ export component HostRail inherits Rectangle {
                         overflow: elide;
                     }
                 }
-
-                // 窄屏：只显示被截断的名称
-                VCenterText {
-                    visible: Layout.narrow;
-                    text: h.label;
-                    width: 22px;
-                    font-size: 9px;
-                    color: h.active ? Theme.ink : Theme.ink_3;
-                    overflow: elide;
-                }
             }
 
-            row_touch := TouchArea {
-                width: parent.width;
-                height: parent.height;
-                clicked => { root.host_select(h.id); }
-            }
-
-            // 编辑按钮（覆盖在行 TouchArea 之上）
-            IconBtn {
-                x: parent.width - self.width - 2px;
+            // 宽屏编辑按钮（覆盖在行 TouchArea 之上）：flat 避免露出 card 方块底色
+            if !Layout.narrow : IconBtn {
+                x: parent.width - self.width - Theme.s1;
                 y: (parent.height - self.height) / 2;
+                flat: true;
                 icon_name: "settings";
-                size: Layout.narrow ? 20px : 24px;
-                icon_size: Layout.narrow ? 10px : 12px;
+                size: 24px;
+                icon_size: 12px;
                 tip: "编辑主机";
                 clicked => { root.host_edit(h.id); }
+            }
+
+            // 窄屏 tooltip：图标栏没有名称文字，靠提示气泡给出「名称 · 状态」
+            // （Slint 的 changed 不接受点路径，用行内属性做别名）
+            out property <bool> row_hovered: row_touch.has-hover;
+            changed row_hovered => {
+                if (Layout.narrow) {
+                    if (row_hovered) {
+                        Tip.text = tip_text;
+                        Tip.ax = row_touch.absolute-position.x + row_touch.width / 2;
+                        Tip.ay = row_touch.absolute-position.y;
+                        Tip.btn_h = row_touch.height;
+                    } else if (Tip.text == tip_text) {
+                        Tip.text = "";
+                    }
+                }
             }
         }
 
         Rectangle { vertical-stretch: 1; }
 
-        TextButton {
-            label: Layout.narrow ? "＋" : "+ 添加主机";
+        // 添加入口：宽屏用带文字的主入口，窄屏用居中图标按钮（文字放不下）
+        if Layout.narrow : HorizontalLayout {
+            alignment: center;
+            RailAddBtn {
+                clicked => { root.host_add(); }
+            }
+        }
+        if !Layout.narrow : TextButton {
+            label: "+ 添加主机";
             outline: true;
             clicked => { root.host_add(); }
         }

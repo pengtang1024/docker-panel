@@ -48,6 +48,9 @@ export component IconBtn inherits Rectangle {
     in-out property <bool> active: false;
     in-out property <bool> enabled: true;
     in-out property <bool> hidden: false;
+    /// 行内动作变体：无底色、无描边，只保留 hover 状态层。
+    /// 用于选中行 / hover 行等非 card 表面——否则 `Theme.card` 方块会浮在行底色上。
+    in-out property <bool> flat: false;
     in-out property <length> size: 32px;
     in-out property <length> icon_size: 16px;
     in-out property <string> tip: "";
@@ -56,14 +59,14 @@ export component IconBtn inherits Rectangle {
     width: root.size;
     height: root.size;
     border-radius: Theme.r_md;
-    border-width: root.primary ? 0px : 1px;
+    border-width: root.primary || root.flat ? 0px : 1px;
     border-color: root.active ? Theme.ok : Theme.line;
-    opacity: root.hidden ? 0.0 : 1.0;
+    opacity: root.hidden ? 0.0 : (root.enabled ? 1.0 : 0.4);
     animate opacity { duration: 120ms; easing: ease-out; }
 
     // primary 模式（主按钮，如拉取）：始终深灰底+亮白图标，两主题都有对比度
     // 颜色走 Theme 令牌（唯一真相源），不再在本文件硬编码。
-    property <color> base_bg: root.primary ? Theme.primary_btn_bg : root.active ? Theme.pill_on_bg : Theme.card;
+    property <color> base_bg: root.primary ? Theme.primary_btn_bg : root.active ? Theme.pill_on_bg : root.flat ? transparent : Theme.card;
     property <color> icon_color: root.primary ? Theme.primary_btn_ink
         : root.active ? Theme.ok
         : root.danger ? Theme.err
@@ -104,6 +107,7 @@ export component IconBtn inherits Rectangle {
         : root.icon_name == "memory" ? IconPaths.memory
         : root.icon_name == "disk" ? IconPaths.disk
         : root.icon_name == "check-square" ? IconPaths.check_square
+        : root.icon_name == "plus" ? IconPaths.plus
         : "";
 
     area := StateArea {
@@ -163,6 +167,8 @@ export component TextButton inherits Rectangle {
     border-radius: Theme.r_md;
     border-width: root.outline ? 1px : 0px;
     border-color: root.outline ? Theme.line : transparent;
+    // 禁用态必须有可见区分（保存 / 测试连接等在请求进行中会置灰）
+    opacity: root.enabled ? 1.0 : 0.4;
 
     property <color> bg_base: root.filled ? Theme.ink : root.ghost ? transparent : Theme.card;
     property <color> fg_base: root.filled ? Theme.card : root.danger ? Theme.err : Theme.ink_2;

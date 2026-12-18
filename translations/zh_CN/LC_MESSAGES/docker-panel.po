@@ -450,6 +450,9 @@ msgstr "日志为空"
 msgid "Copied {0} log lines"
 msgstr "已复制 {0} 行日志"
 
+msgid "Copy"
+msgstr "复制"
+
 msgid "Copy failed"
 msgstr "复制失败"
 

@@ -1,4 +1,4 @@
-// dialogs.slint — PullDialog / CleanupDialog（继承 DialogShell 基类）
+// dialogs.slint — PullDialog / CleanupDialog / ConfirmDialog（继承 DialogShell 基类）
 // 结构：每个子类直接写 VerticalLayout { Header + Body + Footer } 落到 @children
 import { Theme } from "theme.slint";
 import { Layout } from "layout.slint";
@@ -227,6 +227,93 @@ export component CleanupDialog inherits DialogShell {
                     filled: true;
                     enabled: root.busy == false;
                     clicked => { root.submit(root.stopped, root.dangling, root.unused_net, root.unused_vol); }
+                }
+            }
+        }
+    }
+}
+
+// ============ ConfirmDialog（统一删除/危险操作确认）============
+export component ConfirmDialog inherits DialogShell {
+    // payload：父组件（Overlays）从 MainWindow 根属性 `<=>` 绑定下来
+    in property <string> title: "";
+    in property <string> body: "";
+    in property <string> detail: "";
+    in property <string> primary: "";
+    in property <string> cancel_label: "";
+    in property <bool> destructive: true;
+
+    callback confirm();
+
+    // 小弹窗：正文通常只有 1~2 行提示 + 资源列表，不需要 PullDialog 那么高
+    card_width: 420px;
+    card_height: 260px;
+
+    VerticalLayout {
+        width: 100%; height: 100%; spacing: 0px;
+
+        // Header
+        Rectangle {
+            min-height: 60px; vertical-stretch: 0;
+            Rectangle { y: parent.height - 1px; width: 100%; height: 1px; background: Theme.line; }
+            HorizontalLayout {
+                width: 100%; height: 100%; spacing: 0px;
+                padding-left: 20px; padding-right: 20px;
+                padding-top: 18px; padding-bottom: 14px;
+                VerticalLayout {
+                    horizontal-stretch: 1; spacing: 3px; alignment: start;
+                    VCenterText {
+                        text: root.title == "" ? @tr("Confirm") : root.title;
+                        font-size: Theme.fs_lg; font-weight: 700; color: Theme.ink;
+                    }
+                    VCenterText {
+                        text: root.body == "" ? @tr("This action cannot be undone.") : root.body;
+                        font-size: Theme.fs; color: Theme.ink_2;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+
+        // Body（资源名列表，mono 等宽 + 折行）
+        Rectangle {
+            vertical-stretch: 1;
+            HorizontalLayout {
+                width: 100%; height: 100%; spacing: 0px;
+                padding-left: 20px; padding-right: 20px;
+                padding-top: 8px; padding-bottom: 8px;
+                VerticalLayout {
+                    width: 100%; spacing: Theme.s2; alignment: start;
+                    if root.detail != "" : Text {
+                        width: 100%;
+                        text: root.detail;
+                        font-size: Theme.fs_sm;
+                        font-family: Theme.mono;
+                        color: Theme.ink_3;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+
+        // Footer
+        Rectangle {
+            min-height: 56px; vertical-stretch: 0;
+            Rectangle { y: 0px; width: 100%; height: 1px; background: Theme.line; }
+            HorizontalLayout {
+                width: 100%; height: 100%;
+                padding-left: 20px; padding-right: 20px;
+                padding-top: 14px; padding-bottom: 14px;
+                Rectangle { horizontal-stretch: 1; }
+                TextButton {
+                    label: root.cancel_label == "" ? @tr("Cancel") : root.cancel_label;
+                    clicked => { root.close(); }
+                }
+                TextButton {
+                    label: root.primary == "" ? @tr("Remove") : root.primary;
+                    filled: true;
+                    danger: root.destructive;
+                    clicked => { root.confirm(); }
                 }
             }
         }

@@ -451,6 +451,9 @@ msgstr "Protokolle leer"
 msgid "Copied {0} log lines"
 msgstr "{0} Protokollzeilen kopiert"
 
+msgid "Copy"
+msgstr "Kopieren"
+
 msgid "Copy failed"
 msgstr "Kopieren fehlgeschlagen"
 

@@ -5,7 +5,7 @@ import { CardMenu } from "components-align.slint";
 import { TopBar } from "top-bar.slint";
 import { MainArea } from "main-area.slint";
 import { FootBar } from "foot-bar.slint";
-import { Drawer } from "drawer.slint";
+import { DrawerLayer } from "drawer-layer.slint";
 import { Overlays } from "overlays.slint";
 import { DetailPair, LogRow } from "models.slint";
 import { AppActions } from "app-actions.slint";
@@ -95,6 +95,10 @@ export component MainWindow inherits Window {
 
     // —— 抽屉 ——
     in-out property <bool> drawer_open: false;
+    /// 覆盖层宽度（唯一真相源）：Drawer 本体、左侧阴影条、点击捕获层都读它。
+    ///   micro/mini（<640）→ 铺满整个窗口；narrow（640-879）→ 340px；其余 → 400px（Theme.drawer_w）
+    property <length> drawer_w:
+        (Layout.micro || Layout.mini) ? root.width : (Layout.narrow ? 340px : Theme.drawer_w);
     in-out property <int> drawer_tab: 0;    // 0=详情 1=日志 2=环境
     in-out property <bool> log_follow: true;
     // 抽屉内容统一走 DetailPair 行列表（Rust 侧按选中类型构建，见 detail_fmt.rs）
@@ -106,6 +110,12 @@ export component MainWindow inherits Window {
     in-out property <bool> drawer_log_only: false;
     in-out property <[DetailPair]> detail_rows: [];
     in-out property <[DetailPair]> env_rows: [];
+
+    // —— 镜像多 tag 清理（抽屉底部的独立区域）——
+    in-out property <bool> drawer_tag_cleanup_show: false;
+    in-out property <string> drawer_tag_cleanup_hint: "";
+    in-out property <string> drawer_tag_cleanup_name: "";
+    in-out property <string> drawer_tag_cleanup_remove: "";
 
     // —— 弹窗 ——
     in-out property <bool> pull_open: false;
@@ -127,6 +137,17 @@ export component MainWindow inherits Window {
     in-out property <string> cleanup_result: "";
     in-out property <bool> cleanup_busy: false;
     in-out property <string> cleanup_hint: "";
+
+    // —— 统一删除/危险操作确认弹窗 ——
+    in-out property <bool> confirm_open: false;
+    in-out property <string> confirm_title: "";
+    in-out property <string> confirm_body: "";
+    in-out property <string> confirm_detail: "";
+    in-out property <string> confirm_primary: "";
+    in-out property <string> confirm_cancel_label: "";
+    in-out property <int> confirm_scope: 0;
+    in-out property <string> confirm_data: "";
+    in-out property <bool> confirm_destructive: true;
 
     // —— 全局快捷键（capture 阶段拦截：必须是所有可聚焦元素的祖先，
     //    否则捕获路径不含此 FocusScope，搜索框聚焦时收不到组合键）——
@@ -180,8 +201,8 @@ export component MainWindow inherits Window {
             }
         }
 
-    // 根横向布局：内容列（stretch:1）+ 抽屉（固定宽，仅打开时实例化）。
-    // 抽屉作为正式布局子元素，高度由布局引擎分配，ScrollView 视口不会再塌陷。
+    // 根横向布局：主机栏 + 内容列（stretch:1）。抽屉是覆盖层、**不参与**这里的宽度分配，
+    // 所以抽屉开关不会改变内容列宽度（旧实现把抽屉当布局子元素 → 列表被挤窄、列宽跳动）。
     HorizontalLayout {
         width: 100%; height: 100%;
         spacing: 0px;
@@ -195,7 +216,7 @@ export component MainWindow inherits Window {
 
         content-column := VerticalLayout {
             horizontal-stretch: 1;
-            // 允许被抽屉压缩：否则子元素固有最小宽度（约 903px）会顶穿窗口右缘
+            // 内容列始终独占剩余宽度；抽屉覆盖在它之上，不再要求它让位
             min-width: 0px;
             spacing: 0px;
 
@@ -244,37 +265,49 @@ export component MainWindow inherits Window {
                 i_select(id) => { CardMenu.close(); AppActions.image_select(id); }
                 i_run(id) => { AppActions.image_run(id); }
                 i_remove(id) => { AppActions.image_remove(id); }
+                i_box(id) => { AppActions.image_toggle_select(id); }
                 n_select(id) => { CardMenu.close(); AppActions.network_select(id); }
                 n_remove(id) => { AppActions.network_remove(id); }
+                n_box(id) => { AppActions.network_toggle_select(id); }
                 v_select(id) => { CardMenu.close(); AppActions.volume_select(id); }
                 v_remove(id) => { AppActions.volume_remove(id); }
+                v_box(id) => { AppActions.volume_toggle_select(id); }
             }
 
             FootBar {
             }
         }
 
-        // 抽屉：仅打开时实例化，作为布局子元素（固定宽 400px，高度吃满根布局）。
-        // 关闭时整棵子树不存在 → 完全不占布局空间、内容列自动回满宽度。
-        if root.drawer_open : Drawer {
-            open <=> root.drawer_open;
-            tab <=> root.drawer_tab;
-            log_follow <=> root.log_follow;
-            log_rows <=> root.log_rows;
-            log_status <=> root.log_status;
-            title <=> root.drawer_title;
-            sub <=> root.drawer_sub;
-            tabs_visible <=> root.drawer_tabs;
-            log_only <=> root.drawer_log_only;
-            detail_rows <=> root.detail_rows;
-            env_rows <=> root.env_rows;
-            close => { AppActions.drawer_close(); }
-            set_tab(t) => { AppActions.drawer_tab(t); }
-            log_follow_click => { AppActions.log_toggle_follow(); }
-            log_copy_click => { AppActions.log_copy(); }
-            log_clear_click => { AppActions.log_clear(); }
-            value_copy(v) => { AppActions.value_copy(v); }
-        }
+    }
+
+    // ====== 抽屉覆盖层 ======
+    // 浮在内容之上、**不参与**布局宽度分配：打开抽屉不会挤压列表、不会引起列宽跳动。
+    // 内部三层（点击外部关闭 / 投影渐变 / 抽屉本体）与交互语义见 drawer-layer.slint。
+    if root.drawer_open : DrawerLayer {
+        width: 100%;
+        height: 100%;
+        open <=> root.drawer_open;
+        win_width: root.width;
+        layer_width: root.drawer_w;
+        tab <=> root.drawer_tab;
+        log_follow <=> root.log_follow;
+        log_rows <=> root.log_rows;
+        log_status <=> root.log_status;
+        title <=> root.drawer_title;
+        sub <=> root.drawer_sub;
+        tabs_visible <=> root.drawer_tabs;
+        log_only <=> root.drawer_log_only;
+        detail_rows <=> root.detail_rows;
+        env_rows <=> root.env_rows;
+        tag_cleanup_show <=> root.drawer_tag_cleanup_show;
+        tag_cleanup_hint <=> root.drawer_tag_cleanup_hint;
+        close => { AppActions.drawer_close(); }
+        set_tab(t) => { AppActions.drawer_tab(t); }
+        log_follow_click => { AppActions.log_toggle_follow(); }
+        log_copy_click => { AppActions.log_copy(); }
+        log_clear_click => { AppActions.log_clear(); }
+        value_copy(v) => { AppActions.value_copy(v); }
+        tag_cleanup_click => { AppActions.drawer_tag_cleanup(); }
     }
 
     // 窗口级浮层（排序菜单 / 卡片菜单 / 弹窗 / 全局提示）：必须声明在内容布局之后
@@ -303,6 +336,13 @@ export component MainWindow inherits Window {
         cleanup_result <=> root.cleanup_result;
         cleanup_busy <=> root.cleanup_busy;
         cleanup_hint <=> root.cleanup_hint;
+        confirm_open <=> root.confirm_open;
+        confirm_title <=> root.confirm_title;
+        confirm_body <=> root.confirm_body;
+        confirm_detail <=> root.confirm_detail;
+        confirm_primary <=> root.confirm_primary;
+        confirm_cancel_label <=> root.confirm_cancel_label;
+        confirm_destructive <=> root.confirm_destructive;
         sort_pick(f) => { AppActions.set_sort(f); }
         card_stop(id) => { AppActions.container_toggle(id); }
         card_logs(id) => { AppActions.container_logs(id); }
@@ -339,6 +379,8 @@ export component MainWindow inherits Window {
         host_test => { AppActions.host_test(); }
         host_save => { AppActions.host_save(); }
         host_delete => { AppActions.host_delete(); }
+        confirm_confirm => { AppActions.confirm_confirm(); }
+        confirm_cancel => { AppActions.confirm_cancel(); }
     }
     }
 }

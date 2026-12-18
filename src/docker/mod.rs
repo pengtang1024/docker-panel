@@ -50,6 +50,7 @@ pub use containers::{
 pub use image_details::inspect_image;
 pub use images::{
     attach_container_refs, image_layer_count, list_images_raw, pull_image, remove_image,
+    remove_image_tag,
 };
 pub use log_types::{
     retry_delay, LogStreamEnd, IDLE_RETRY_DELAY, KEEPALIVE_INTERVAL, LOG_IDLE_TIMEOUT,

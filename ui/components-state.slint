@@ -32,6 +32,10 @@ export component StateArea inherits Rectangle {
     out property <bool> has_hover: touch.has-hover;
     callback clicked();
 
+    // 底色必须跟着 layer_radius 圆角，否则放在非 card 表面（选中行 / hover 行）上时
+    // 会露出一块方角深色底：hover 层是圆角的，填充层却不是（IconBtn 的旧外观缺陷）。
+    border-radius: root.layer_radius;
+
     touch := TouchArea {
         width: 100%; height: 100%;
         enabled: root.area_enabled;

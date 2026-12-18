@@ -16,6 +16,7 @@ pub(crate) fn build(s: &AppState) -> Option<DrawerData> {
         tabs_visible: true,
         detail: detail_rows(d, c),
         env: env_rows(d),
+        tag_cleanup: None,
     })
 }
 

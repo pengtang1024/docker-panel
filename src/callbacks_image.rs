@@ -2,10 +2,8 @@
 
 use slint::{ComponentHandle, SharedString};
 
-use crate::docker;
 use crate::i18n::trf;
-use crate::models::Msg;
-use crate::slint_gen::*;
+use crate::slint_gen::{AppActions, MainWindow, UiState};
 use crate::ui_state::{SelKind, SharedState};
 
 pub fn bind_image_actions(ui: &MainWindow, state: &SharedState) {
@@ -38,32 +36,34 @@ pub fn bind_image_actions(ui: &MainWindow, state: &SharedState) {
         });
     }
 
-    // 镜像删除
+    // 镜像删除 → 开确认弹窗（按 name 删，force=true 让 Docker 清掉所有 tag + layer）
     {
-        let s = state.clone();
+        let ui_a = ui.as_weak();
         actions.on_image_remove(move |row_id: SharedString| {
-            let full_id = row_id.to_string();
-            let (name, tag) = match full_id.rsplit_once(':') {
-                Some((n, t)) if !n.is_empty() && !t.contains('/') => (n.to_string(), t.to_string()),
-                _ => (full_id, "".to_string()),
-            };
-            let (rt_handle, tx) = {
-                let Ok(st) = s.lock() else {
-                    crate::lock::poison("callbacks_image");
-                    return;
-                };
-                (st.rt.handle().clone(), st.tx.clone())
-            };
-            rt_handle.spawn(async move {
-                match docker::remove_image(&name, &tag).await {
-                    Ok(_) => {
-                        let _ = tx.send(Msg::ActionDone("Image removed".into(), Ok("ok".into())));
-                    }
-                    Err(e) => {
-                        let _ = tx.send(Msg::ActionDone("Failed to remove image".into(), Err(e)));
-                    }
-                }
-            });
+            let Some(ui) = ui_a.upgrade() else { return };
+            let name = row_id.to_string();
+            ui.set_confirm_scope(0);
+            ui.set_confirm_data(SharedString::from(&name));
+            ui.set_confirm_title(SharedString::from("Remove image"));
+            ui.set_confirm_body(SharedString::from("This will remove all tags and layers."));
+            ui.set_confirm_detail(SharedString::from(&name));
+            ui.set_confirm_primary(SharedString::from("Remove"));
+            ui.set_confirm_open(true);
+        });
+    }
+
+    // 镜像 checkbox 切换选中
+    {
+        let ui_c = ui.as_weak();
+        let s = state.clone();
+        actions.on_image_toggle_select(move |row_id: SharedString| {
+            let Some(ui) = ui_c.upgrade() else { return };
+            if let Some(mut st) = crate::lock::acquire(&s, "callbacks_image") {
+                st.batch.toggle(row_id.to_string());
+                let n = st.batch.selected_ids.len() as i32;
+                drop(st);
+                ui.global::<UiState>().set_batch_count(n);
+            }
         });
     }
 }

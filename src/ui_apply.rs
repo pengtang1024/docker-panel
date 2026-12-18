@@ -22,6 +22,21 @@ pub fn apply_drawer(ui: &MainWindow, d: &DrawerData) {
     let env = crate::render::env_rows(d.env.clone());
     ui.set_detail_rows(detail);
     ui.set_env_rows(env);
+    // 镜像多 tag 清理区 —— None 时显式清零，避免切抽屉残留上一次的清理区
+    match &d.tag_cleanup {
+        Some(tc) => {
+            ui.set_drawer_tag_cleanup_show(true);
+            ui.set_drawer_tag_cleanup_hint(SharedString::from(tc.hint.as_str()));
+            ui.set_drawer_tag_cleanup_name(SharedString::from(tc.image_name.as_str()));
+            ui.set_drawer_tag_cleanup_remove(SharedString::from(tc.remove_tags.join(",")));
+        }
+        None => {
+            ui.set_drawer_tag_cleanup_show(false);
+            ui.set_drawer_tag_cleanup_hint(SharedString::from(""));
+            ui.set_drawer_tag_cleanup_name(SharedString::from(""));
+            ui.set_drawer_tag_cleanup_remove(SharedString::from(""));
+        }
+    }
 }
 
 /// 台账上屏的**唯一编排点**：行模型 + 概览带 + 筛选芯片计数同批写入。

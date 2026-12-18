@@ -53,13 +53,14 @@ export struct LedgerSummary {
 }
 
 export struct ImageRow {
-    id: string,                    // "repo:tag"（选中/删除/详情的主键）
+    id: string,                    // 镜像名（force delete 时整组 tag + layer 一起删）
     short_id: string,
     name: string,                  // 仓库名（不含 tag）
     size: string,                  // 格式化大小
     layers: string,                // 层数（未回填时 "—"）
     created: string,               // 相对时间（如 "2 days ago"）
     containers: int,               // 关联容器数
+    is_selected: bool,
     // —— tag 芯片（spec 3.2 .tags：最多 3 个 +N，latest 高亮）——
     tag1: string,
     tag2: string,
@@ -77,6 +78,7 @@ export struct NetworkRow {
     subnet: string,               // 第一个 IPAM 子网（空 = 无）
     containers: int,
     builtin: bool,                // bridge / host / none
+    is_selected: bool,
 }
 
 export struct VolumeRow {
@@ -86,6 +88,7 @@ export struct VolumeRow {
     mountpoint: string,
     size: string,                 // 来自低频 /system/df；未采样时 "—"
     anonymous: bool,
+    is_selected: bool,
 }
 
 // 日志行（虚拟化列表的一行 = 一条日志）

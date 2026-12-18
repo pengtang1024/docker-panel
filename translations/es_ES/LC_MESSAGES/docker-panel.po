@@ -451,6 +451,9 @@ msgstr "Registros vacíos"
 msgid "Copied {0} log lines"
 msgstr "Copiadas {0} líneas de registros"
 
+msgid "Copy"
+msgstr "Copiar"
+
 msgid "Copy failed"
 msgstr "Error al copiar"
 

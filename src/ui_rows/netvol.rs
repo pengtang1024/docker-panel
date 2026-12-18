@@ -48,6 +48,7 @@ pub fn build_network_rows(s: &AppState) -> Vec<NetworkRow> {
         cmp_networks,
         |k| {
             let n = k.net;
+            let is_sel = s.batch.contains(n.id.as_str());
             NetworkRow {
                 id: SharedString::from(n.id.clone()),
                 short_id: SharedString::from(n.short_id.clone()),
@@ -57,6 +58,7 @@ pub fn build_network_rows(s: &AppState) -> Vec<NetworkRow> {
                 subnet: SharedString::from(n.subnet.clone()),
                 containers: *counts.get(n.name.as_str()).unwrap_or(&0) as i32,
                 builtin: n.builtin,
+                is_selected: is_sel,
             }
         },
     )
@@ -96,6 +98,7 @@ pub fn build_volume_rows(s: &AppState) -> Vec<VolumeRow> {
                 Some(bytes) => crate::format::format_bytes(bytes),
                 None => dash(),
             };
+            let is_sel = s.batch.contains(v.name.as_str());
             VolumeRow {
                 name: SharedString::from(v.name.clone()),
                 display_name: SharedString::from(display_name(&v.name, v.anonymous)),
@@ -103,6 +106,7 @@ pub fn build_volume_rows(s: &AppState) -> Vec<VolumeRow> {
                 mountpoint: SharedString::from(v.mountpoint.clone()),
                 size: SharedString::from(size),
                 anonymous: v.anonymous,
+                is_selected: is_sel,
             }
         },
     )

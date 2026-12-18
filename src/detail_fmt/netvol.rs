@@ -32,6 +32,7 @@ pub(crate) fn build_network(s: &AppState) -> Option<DrawerData> {
             kv(&t("Gateway"), or_dash(&n.gateway), true),
         ],
         env: Vec::new(),
+        tag_cleanup: None,
     })
 }
 
@@ -54,5 +55,6 @@ pub(crate) fn build_volume(s: &AppState) -> Option<DrawerData> {
             kv(&t("Mountpoint"), or_dash(&v.mountpoint), true),
         ],
         env: Vec::new(),
+        tag_cleanup: None,
     })
 }

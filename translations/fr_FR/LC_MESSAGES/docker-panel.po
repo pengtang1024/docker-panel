@@ -451,6 +451,9 @@ msgstr "Journaux vides"
 msgid "Copied {0} log lines"
 msgstr "{0} lignes de journaux copiées"
 
+msgid "Copy"
+msgstr "Copier"
+
 msgid "Copy failed"
 msgstr "Échec de la copie"
 

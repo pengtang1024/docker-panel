@@ -5,9 +5,7 @@
 
 use slint::{ComponentHandle, SharedString};
 
-use crate::docker;
-use crate::models::Msg;
-use crate::slint_gen::*;
+use crate::slint_gen::{AppActions, MainWindow, UiState};
 use crate::ui_state::{SelKind, SharedState};
 
 pub fn bind_netvol_actions(ui: &MainWindow, state: &SharedState) {
@@ -35,41 +33,65 @@ pub fn bind_netvol_actions(ui: &MainWindow, state: &SharedState) {
         });
     }
 
-    // 删除网络
+    // 删除网络 → 开确认弹窗
     {
-        let s = state.clone();
+        let ui_a = ui.as_weak();
         actions.on_network_remove(move |row_id: SharedString| {
+            let Some(ui) = ui_a.upgrade() else { return };
             let id = row_id.to_string();
-            let (rt_handle, tx) = {
-                let Ok(st) = s.lock() else {
-                    crate::lock::poison("callbacks_netvol");
-                    return;
-                };
-                (st.rt.handle().clone(), st.tx.clone())
-            };
-            rt_handle.spawn(async move {
-                let result = docker::remove_network(&id).await;
-                let _ = tx.send(Msg::ActionDone("Network removed".into(), result));
-            });
+            ui.set_confirm_scope(0);
+            ui.set_confirm_data(SharedString::from(&id));
+            ui.set_confirm_title(SharedString::from("Remove network"));
+            ui.set_confirm_body(SharedString::from("This action cannot be undone."));
+            ui.set_confirm_detail(SharedString::from(&id));
+            ui.set_confirm_primary(SharedString::from("Remove"));
+            ui.set_confirm_open(true);
         });
     }
 
-    // 删除卷
+    // 删除卷 → 开确认弹窗
     {
-        let s = state.clone();
+        let ui_a = ui.as_weak();
         actions.on_volume_remove(move |row_name: SharedString| {
+            let Some(ui) = ui_a.upgrade() else { return };
             let name = row_name.to_string();
-            let (rt_handle, tx) = {
-                let Ok(st) = s.lock() else {
-                    crate::lock::poison("callbacks_netvol");
-                    return;
-                };
-                (st.rt.handle().clone(), st.tx.clone())
-            };
-            rt_handle.spawn(async move {
-                let result = docker::remove_volume(&name).await;
-                let _ = tx.send(Msg::ActionDone("Volume removed".into(), result));
-            });
+            ui.set_confirm_scope(0);
+            ui.set_confirm_data(SharedString::from(&name));
+            ui.set_confirm_title(SharedString::from("Remove volume"));
+            ui.set_confirm_body(SharedString::from("This action cannot be undone."));
+            ui.set_confirm_detail(SharedString::from(&name));
+            ui.set_confirm_primary(SharedString::from("Remove"));
+            ui.set_confirm_open(true);
+        });
+    }
+
+    // 网络 checkbox 切换选中
+    {
+        let ui_c = ui.as_weak();
+        let s = state.clone();
+        actions.on_network_toggle_select(move |row_id: SharedString| {
+            let Some(ui) = ui_c.upgrade() else { return };
+            if let Some(mut st) = crate::lock::acquire(&s, "callbacks_netvol") {
+                st.batch.toggle(row_id.to_string());
+                let n = st.batch.selected_ids.len() as i32;
+                drop(st);
+                ui.global::<UiState>().set_batch_count(n);
+            }
+        });
+    }
+
+    // 卷 checkbox 切换选中
+    {
+        let ui_c = ui.as_weak();
+        let s = state.clone();
+        actions.on_volume_toggle_select(move |row_name: SharedString| {
+            let Some(ui) = ui_c.upgrade() else { return };
+            if let Some(mut st) = crate::lock::acquire(&s, "callbacks_netvol") {
+                st.batch.toggle(row_name.to_string());
+                let n = st.batch.selected_ids.len() as i32;
+                drop(st);
+                ui.global::<UiState>().set_batch_count(n);
+            }
         });
     }
 }

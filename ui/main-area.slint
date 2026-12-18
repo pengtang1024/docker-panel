@@ -46,10 +46,13 @@ export component MainArea inherits Rectangle {
     callback i_select(string);
     callback i_run(string);
     callback i_remove(string);
+    callback i_box(string);
     callback n_select(string);
     callback n_remove(string);
+    callback n_box(string);
     callback v_select(string);
     callback v_remove(string);
+    callback v_box(string);
     /// 内联树分组展开 / 收起（分组键）
     callback compose_toggle(string);
     /// 分组操作（分组键）：启动全组 / 重启全组 / 合并日志
@@ -83,6 +86,7 @@ export component MainArea inherits Rectangle {
         }
 
         if UiState.batch_count > 0 : BatchBar {
+            view: root.view;
             height: Theme.batch_h;
             start => { root.batch_start(); }
             stop => { root.batch_stop(); }
@@ -104,10 +108,13 @@ export component MainArea inherits Rectangle {
             i_select(id) => { root.i_select(id); }
             i_run(id) => { root.i_run(id); }
             i_remove(id) => { root.i_remove(id); }
+            i_box(id) => { root.i_box(id); }
             n_select(id) => { root.n_select(id); }
             n_remove(id) => { root.n_remove(id); }
+            n_box(id) => { root.n_box(id); }
             v_select(id) => { root.v_select(id); }
             v_remove(id) => { root.v_remove(id); }
+            v_box(id) => { root.v_box(id); }
             // 台账表头点列 → 走与筛选栏排序菜单同一条链路（同列再点自动翻方向）
             sort_pick(f) => { root.set_sort(f); }
             // 内联树分组展开 / 收起

@@ -101,4 +101,26 @@ pub fn bind_drawer(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
             crate::ui_apply::toast(&ui, &s, &msg);
         });
     }
+
+    // 镜像多 tag 清理 → 开确认弹窗（scope=3 由 bind_confirm_dialog 里的 tag 清理分支处理）
+    {
+        let ui_d = ui.as_weak();
+        actions.on_drawer_tag_cleanup(move || {
+            let Some(ui) = ui_d.upgrade() else { return };
+            let name = ui.get_drawer_tag_cleanup_name().to_string();
+            let remove = ui.get_drawer_tag_cleanup_remove().to_string();
+            if name.is_empty() || remove.is_empty() { return; }
+            let tags_count = remove.split(',').filter(|t| !t.is_empty()).count();
+            ui.set_confirm_scope(3);
+            ui.set_confirm_data(SharedString::from(&remove));
+            ui.set_confirm_title(SharedString::from("Remove old tags"));
+            ui.set_confirm_body(SharedString::from(&crate::i18n::trf(
+                "Removes {0} tag(s) from {1}. The image layers and the latest/highest version tag will be kept.",
+                &[&tags_count.to_string(), &name],
+            )));
+            ui.set_confirm_detail(SharedString::from(&remove));
+            ui.set_confirm_primary(SharedString::from("Remove tags"));
+            ui.set_confirm_open(true);
+        });
+    }
 }

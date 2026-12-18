@@ -452,6 +452,9 @@ msgstr "Логи пусты"
 msgid "Copied {0} log lines"
 msgstr "Скопировано строк логов: {0}"
 
+msgid "Copy"
+msgstr "Копировать"
+
 msgid "Copy failed"
 msgstr "Не удалось скопировать"
 

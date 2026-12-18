@@ -1,0 +1,2 @@
+{"ts": "2026-11-30T00:42:43Z", "pua_count": 7, "level": "L0", "flavor": "Jobs", "task_summary": "项目结构优化：A1 拆 install.rs/A2 迁测试/A3 删死代码/A4 归属注释/A9 清 allow/U-01 断点语义化/文档口径统一；verifier 独立复跑 7/7 全绿", "visible_pua": true, "rated": false}
+{"ts": "2026-11-30T01:31:28Z", "pua_count": 7, "level": "L0", "flavor": "阿里", "task_summary": "docker-panel 0.9.3 发版全链：结构优化→六处版本 bump+CHANGELOG→签 tag 推双平台→CI 草稿→本机离线签名发布→Gitee 同步→双平台资产+三方哈希核对→dsh-root 覆盖安装本地 0.7.18→0.9.3；六阶段逐层贴命令+退出码，四类破坏性操作零触碰", "visible_pua": true, "rated": false}

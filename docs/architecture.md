@@ -161,6 +161,7 @@ docker-panel/
     ├── skel.slint             骨架屏占位
     ├── foot-bar.slint         底部 9 项资源概览（含镜像大小）
     ├── batch-bar.slint        批量操作浮动栏
+    ├── drawer-layer.slint     抽屉覆盖层：点击外部关闭捕获层 + 左缘投影渐变 + Drawer（绝对定位，不占布局宽度）
     ├── drawer.slint           右侧抽屉：详情/日志/环境 三 Tab（四种资源共用，滚动容器用 @material ScrollView+ListView）
     ├── drawer-detail-row.slint 详情/环境行（kv / 代码盒 / 挂载 chip）
     ├── drawer-log-row.slint   日志行 delegate（虚拟化 ListView 的一行 = 一条日志）

@@ -30,7 +30,7 @@ export component DetailRow inherits Rectangle {
             Rectangle { height: Theme.s5; }
             HorizontalLayout {
                 padding-left: Theme.s6; padding-right: Theme.s6;
-                padding-top: 4px;
+                padding-top: Theme.s1;
                 VCenterText {
                     // 布局子元素不要写 width: parent.width：父布局的 padding 不会从
                     // parent.width 里扣除 → 文本/内容会向右溢出 20px（被 Drawer clip 截断）
@@ -41,68 +41,74 @@ export component DetailRow inherits Rectangle {
                     overflow: elide;
                 }
             }
-            Rectangle { height: 10px; }
+            Rectangle { height: Theme.s1; }
         }
 
-        // kind == 0: 普通 kv 行
+        // kind == 0: 普通 kv 行（单行省略，行高与其它行统一为 22+2×s1）
         if root.data.kind == 0 : HorizontalLayout {
             vertical-stretch: 0;
             spacing: Theme.s4;
             padding-left: Theme.s6; padding-right: Theme.s6;
-            padding-top: 5px; padding-bottom: 5px;
+            padding-top: Theme.s1; padding-bottom: Theme.s1;
             RightText {
-                text: root.data.k; width: 88px; horizontal-stretch: 0;
+                text: root.data.k; width: Theme.drawer_label_w; horizontal-stretch: 0;
                 font-size: Theme.fs; color: Theme.ink_3;
             }
             VCenterText {
                 text: root.data.v;
-                font-size: root.data.mono ? Theme.fs_sm : Theme.fs;
+                // 值列字号统一 fs：mono 只换字体，不再降字号（否则同列 11/12 参差）
+                font-size: Theme.fs;
                 font-family: root.data.mono ? Theme.mono : "";
                 color: root.data.mono ? Theme.ink_2 : Theme.ink;
                 font-weight: 500;
                 horizontal-stretch: 1; min-width: 0px;
-                wrap: word-wrap;
+                // 单行 + 尾部省略：ListView 的 delegate 高必须可预期，
+                // 折行会让行高随宽度变化 → 340px 下多行值压到下一行（旧缺陷）。
+                // 完整值仍可通过右侧复制按钮取回。
+                wrap: no-wrap;
+                overflow: elide;
             }
             IconBtn {
                 size: 22px; icon_size: 11px; icon_name: "copy";
                 active: false;
+                tip: @tr("Copy");
                 clicked => { root.copy_request(root.data.v); }
             }
         }
 
-        // kind == 2: kv + 代码盒（带浅灰背景 + 折行）
-        // k 为空时（如环境 tab 的挂载）不保留 88px 标签列，代码盒直接铺满行宽。
-        // 背景/圆角由 Rectangle 提供（Rectangle 在布局中支持 horizontal-stretch，
-        // 见 Slint 1.18 builtin 文档），内部布局负责 padding 与折行。
+        // kind == 2: kv + 代码盒（单行省略；完整值走复制按钮）
+        // k 为空时（如环境 tab 的挂载）不保留标签列，代码盒直接铺满行宽。
         if root.data.kind == 2 : HorizontalLayout {
             vertical-stretch: 0;
             spacing: Theme.s4;
             padding-left: Theme.s6; padding-right: Theme.s6;
-            padding-top: 5px; padding-bottom: 5px;
+            padding-top: Theme.s1; padding-bottom: Theme.s1;
             if root.data.k != "" : RightText {
-                text: root.data.k; width: 88px; horizontal-stretch: 0;
+                text: root.data.k; width: Theme.drawer_label_w; horizontal-stretch: 0;
                 font-size: Theme.fs; color: Theme.ink_3;
             }
             Rectangle {
                 horizontal-stretch: 1;
                 min-width: 0px;
-                border-radius: Theme.r_md; background: Theme.bg;
+                border-radius: Theme.r_sm; background: Theme.bg;
                 HorizontalLayout {
                     width: 100%;
-                    padding-left: 11px; padding-right: 11px;
-                    padding-top: 9px; padding-bottom: 9px;
+                    padding-left: Theme.s3; padding-right: Theme.s3;
+                    padding-top: Theme.s1; padding-bottom: Theme.s1;
                     VCenterText {
                         horizontal-stretch: 1; min-width: 0px;
                         text: root.data.v;
                         font-size: Theme.fs_sm; font-family: Theme.mono;
                         color: Theme.ink_2;
-                        wrap: word-wrap;
+                        wrap: no-wrap;
+                        overflow: elide;
                     }
                 }
             }
             IconBtn {
                 size: 22px; icon_size: 11px; icon_name: "copy";
                 active: false;
+                tip: @tr("Copy");
                 clicked => { root.copy_request(root.data.v); }
             }
         }
@@ -112,35 +118,39 @@ export component DetailRow inherits Rectangle {
             vertical-stretch: 0;
             spacing: 0px;
             padding-left: Theme.s6; padding-right: Theme.s6;
-            padding-top: 1px; padding-bottom: 1px;
+            padding-top: Theme.s1; padding-bottom: Theme.s1;
             Rectangle {
                 // 同上：这里是带 padding 的 VerticalLayout 的子元素，
                 // width: parent.width 会忽略左右各 Theme.s6 的 padding → 代码盒右溢，
                 // 复制按钮被推到 Drawer 边界外裁掉。交给布局分配宽度即可。
                 vertical-stretch: 0;
                 clip: true;
-                border-radius: Theme.r_xs; background: Theme.bg;
+                // 圆角与 kind 2 的代码盒统一（旧实现 r_xs / r_md 两套观感）
+                border-radius: Theme.r_sm; background: Theme.bg;
                 HorizontalLayout {
                     width: parent.width;
                     padding-left: Theme.s3; padding-right: Theme.s3;
-                    padding-top: 2px; padding-bottom: 2px;
+                    padding-top: Theme.s1; padding-bottom: Theme.s1;
                     VCenterText {
                         text: root.data.k == "" ? root.data.v : root.data.k + "=";
                         font-size: Theme.fs_sm; font-family: Theme.mono;
                         color: root.data.k == "" ? Theme.ink_2 : Theme.bar_cpu;
                         horizontal-stretch: root.data.k == "" ? 1 : 0; min-width: 0px;
-                        wrap: word-wrap;
+                        wrap: no-wrap;
+                        overflow: elide;
                     }
                     if root.data.k != "" : VCenterText {
                         text: root.data.v;
                         font-size: Theme.fs_sm; font-family: Theme.mono;
                         color: Theme.ink_2;
                         horizontal-stretch: 1; min-width: 0px;
-                        wrap: word-wrap;
+                        wrap: no-wrap;
+                        overflow: elide;
                     }
                     IconBtn {
                         size: 22px; icon_size: 11px; icon_name: "copy";
                         active: false;
+                        tip: @tr("Copy");
                         clicked => {
                             root.copy_request(root.data.k == "" ? root.data.v : root.data.k + "=" + root.data.v);
                         }

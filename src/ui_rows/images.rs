@@ -47,14 +47,16 @@ pub fn build_image_rows(s: &AppState) -> Vec<ImageRow> {
                 _ => dash(),
             };
             let tags = &img.tags;
+            let is_sel = s.batch.contains(img.name.as_str());
             ImageRow {
-                id: SharedString::from(img.key()),
+                id: SharedString::from(img.name.clone()),
                 short_id: SharedString::from(img.short_id()),
                 name: SharedString::from(img.name.clone()),
                 size: SharedString::from(crate::format::format_bytes(img.size.max(0) as u64)),
                 layers: SharedString::from(layers),
                 created: SharedString::from(rel_time(img.created)),
                 containers: img.containers as i32,
+                is_selected: is_sel,
                 tag1: SharedString::from(tags.first().cloned().unwrap_or_default()),
                 tag2: SharedString::from(tags.get(1).cloned().unwrap_or_default()),
                 tag3: SharedString::from(tags.get(2).cloned().unwrap_or_default()),
@@ -85,7 +87,6 @@ mod tests {
         ImageInfo {
             id: format!("id-{name}"),
             name: name.to_string(),
-            tag: "latest".to_string(),
             tags: vec!["latest".to_string()],
             size,
             created,

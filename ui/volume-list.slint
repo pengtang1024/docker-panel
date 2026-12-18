@@ -4,6 +4,7 @@
 // 列起点固定：表头与行共用 TableShell 下发的 name_w（规范 #20）。
 import { Theme } from "theme.slint";
 import { VCenterText, RightText } from "components-align.slint";
+import { CheckCell } from "components-interact.slint";
 import { ListCols, TableShell } from "components-list.slint";
 import { VolumeRow } from "models.slint";
 import { ListView } from "@material";
@@ -11,19 +12,25 @@ import { ListView } from "@material";
 // ============ 行（30px）============
 component VolumeRowView inherits Rectangle {
     in property <VolumeRow> data;
+    in property <bool> sel_mode: false;
     in property <length> name_w: 200px;
     in property <length> size_w: 96px;
     in property <length> mount_w: 320px;
 
     callback select(string);
+    callback box(string);
 
     height: ListCols.row_h;
-    background: touch.has-hover ? Theme.row_hover : transparent;
+    background: root.data.is_selected ? Theme.row_sel
+        : (touch.has-hover ? Theme.row_hover : transparent);
 
     // 行热区：必须声明在内容**之前**（命中顺序铁律，规范 #19）
     touch := TouchArea {
         width: 100%; height: 100%;
-        clicked => { root.select(root.data.name); }
+        clicked => {
+            if (root.sel_mode) { root.box(root.data.name); }
+            else { root.select(root.data.name); }
+        }
     }
 
     HorizontalLayout {
@@ -31,6 +38,17 @@ component VolumeRowView inherits Rectangle {
         spacing: ListCols.gap;
         padding-left: ListCols.pad_x; padding-right: ListCols.pad_x;
         cross-axis-alignment: center;
+
+        // 多选 checkbox
+        Rectangle {
+            width: 18px; height: 18px;
+            if root.sel_mode : CheckCell {
+                width: 18px; height: 18px;
+                box: 18px;
+                checked: root.data.is_selected;
+                toggled => { root.box(root.data.name); }
+            }
+        }
 
         // 名称（匿名卷截断展示，tooltip 给全名）
         VCenterText {
@@ -65,8 +83,10 @@ component VolumeRowView inherits Rectangle {
 
 export component VolumeList inherits TableShell {
     in-out property <[VolumeRow]> rows: [];
+    in property <bool> sel_mode: false;
 
     callback select(string);
+    callback box(string);
 
     name_label: @tr("Volume");
     col2_label: @tr("Size");
@@ -85,12 +105,14 @@ export component VolumeList inherits TableShell {
         mouse_drag_pan_enabled: false;
         for row[i] in root.rows : VolumeRowView {
             data: row;
+            sel_mode: root.sel_mode;
             width: 100%;
             height: ListCols.row_h;
             name_w: root.name_w;
             size_w: root.col2_w;
             mount_w: root.col3_w;
             select(id) => { root.select(id); }
+            box(id) => { root.box(id); }
         }
     }
 }

@@ -37,10 +37,16 @@ export global AppActions {
     callback image_select(string);
     callback image_run(string);
     callback image_remove(string);
+    callback image_toggle_select(string);
     callback network_select(string);
     callback network_remove(string);
+    callback network_toggle_select(string);
     callback volume_select(string);
     callback volume_remove(string);
+    callback volume_toggle_select(string);
+    // —— 统一确认弹窗 ——
+    callback confirm_confirm();
+    callback confirm_cancel();
     callback batch_start();
     callback batch_stop();
     callback batch_restart();
@@ -48,6 +54,7 @@ export global AppActions {
     callback batch_clear();
     callback drawer_close();
     callback drawer_tab(int);
+    callback drawer_tag_cleanup();
     callback log_toggle_follow();
     callback log_copy();
     callback log_clear();

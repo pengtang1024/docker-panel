@@ -29,6 +29,9 @@ export component TextField inherits Rectangle {
             padding-left: 12px; padding-right: 12px;
             TextInput {
                 width: 100%; height: 100%;
+                // 38px 高的框内必须显式垂直居中：TextInput 默认 top，
+                // 不设这一行文字会贴顶（与顶栏搜索框的表单口径一致）
+                vertical-alignment: center;
                 text <=> root.text;
                 color: Theme.ink;
                 font-family: root.font_family;

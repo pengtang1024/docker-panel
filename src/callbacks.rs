@@ -119,11 +119,13 @@ fn bind_top_bar(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
             let Some(ui) = ui_c.upgrade() else { return };
             // 打开前按当前列表回填各类候选数量（弹窗 .cnt 展示）
             if let Some(st) = crate::lock::acquire(&s, "callbacks") {
-                let (a, b, c, d) = st.cleanup_counts();
+                let (a, b, c, d, e, f) = st.cleanup_counts();
                 ui.set_cleanup_cnt_stopped(SharedString::from(a.to_string().as_str()));
                 ui.set_cleanup_cnt_dangling(SharedString::from(b.to_string().as_str()));
-                ui.set_cleanup_cnt_unused_net(SharedString::from(c.to_string().as_str()));
-                ui.set_cleanup_cnt_unused_vol(SharedString::from(d.to_string().as_str()));
+                ui.set_cleanup_cnt_unused_images(SharedString::from(c.to_string().as_str()));
+                ui.set_cleanup_cnt_unused_net(SharedString::from(d.to_string().as_str()));
+                ui.set_cleanup_cnt_unused_vol(SharedString::from(e.to_string().as_str()));
+                ui.set_cleanup_cnt_keep_latest(SharedString::from(f.to_string().as_str()));
             }
             // 每次打开都是新的一次操作：清掉上次的结果 / busy / 校验提示
             ui.set_cleanup_result(SharedString::from(""));
@@ -299,16 +301,25 @@ fn bind_cleanup_dialog(_ui: &MainWindow, actions: &AppActions, state: &SharedSta
         let ui_c = _ui.as_weak();
         let s = state.clone();
         actions.on_cleanup_submit(
-            move |stopped: bool, dangling: bool, unused_net: bool, unused_vol: bool| {
+            move |stopped: bool,
+                  dangling: bool,
+                  unused_net: bool,
+                  unused_vol: bool,
+                  unused_images: bool,
+                  keep_latest: bool| {
                 let Some(ui) = ui_c.upgrade() else { return };
-                if !stopped && !dangling && !unused_net && !unused_vol {
-                    // 校验失败：弹窗不关，提示走弹窗内的警告行（不写底栏）
+                if !stopped
+                    && !dangling
+                    && !unused_net
+                    && !unused_vol
+                    && !unused_images
+                    && !keep_latest
+                {
                     ui.set_cleanup_hint(SharedString::from(crate::i18n::t(
                         "Select at least one item",
                     )));
                     return;
                 }
-                // 清理中：弹窗保持打开（结果要回到这里），按钮禁用、旧结果清空
                 ui.set_cleanup_busy(true);
                 ui.set_cleanup_hint(SharedString::from(""));
                 ui.set_cleanup_result(SharedString::from(""));
@@ -320,7 +331,15 @@ fn bind_cleanup_dialog(_ui: &MainWindow, actions: &AppActions, state: &SharedSta
                     (st.rt.handle().clone(), st.tx.clone())
                 };
                 rt_handle.spawn(async move {
-                    let result = docker::cleanup(stopped, dangling, unused_net, unused_vol).await;
+                    let result = docker::cleanup(
+                        stopped,
+                        dangling,
+                        unused_net,
+                        unused_vol,
+                        unused_images,
+                        keep_latest,
+                    )
+                    .await;
                     let _ = tx.send(Msg::CleanupDone(result));
                 });
             },

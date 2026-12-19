@@ -862,3 +862,60 @@ msgstr "Vérifier maintenant"
 
 msgid "Checking for updates…"
 msgstr "Recherche de mises à jour…"
+
+msgid "Confirm"
+msgstr ""
+
+msgid "Exit select"
+msgstr ""
+
+msgid "Failed to remove tag {0}: {1}"
+msgstr ""
+
+msgid "For each image name, keep only latest + highest semver tag, remove older"
+msgstr ""
+
+msgid "Keep latest"
+msgstr ""
+
+msgid "Keep latest per name"
+msgstr ""
+
+msgid "Keep latest per name: kept {0}, removed {1} old tag(s), freed {2}"
+msgstr ""
+
+msgid "Keep latest per name: nothing to prune ({0} name(s) already clean)"
+msgstr ""
+
+msgid "Keeps {0}, removes {1} old tag(s)"
+msgstr ""
+
+msgid "Remove all images not used by containers (docker image prune -a)"
+msgstr ""
+
+msgid "Remove anonymous volumes not in use"
+msgstr ""
+
+msgid "Remove orphaned image layers"
+msgstr ""
+
+msgid "Removes {0} container(s): {1}"
+msgstr ""
+
+msgid "Removes {0} tag(s) from {1}. The image layers and the latest/highest version tag will be kept."
+msgstr ""
+
+msgid "Select"
+msgstr ""
+
+msgid "This action cannot be undone."
+msgstr ""
+
+msgid "Unused Images"
+msgstr ""
+
+msgid "Unused images (-a): removed {0}, freed {1}"
+msgstr ""
+
+msgid "Volume"
+msgstr ""

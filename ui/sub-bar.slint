@@ -199,7 +199,8 @@ export component SubBar inherits Rectangle {
             }
         }
 
-        if root.view == 0 : IconBtn {
+        // —— 多选模式切换：四个视图都支持（容器/镜像/网络/卷的 sel_mode 开关统一入口）——
+        IconBtn {
             size: 28px;
             icon_size: 14px;
             active: UiState.sel_mode;

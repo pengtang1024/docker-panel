@@ -9,6 +9,11 @@ import { DialogShell } from "components-dialog.slint";
 import { IconPaths } from "icon-paths.slint";
 
 // ============ CleanItem — 清理行 ============
+// cross-axis 对齐策略：HorizontalLayout cross-axis-alignment:center 让所有
+// 子元素（CheckBox / Icon / VerticalLayout / cnt）**各自以自身中心**
+// 对齐到行高中线。关键是：VerticalLayout 必须 vertical-stretch:0（按内容
+// 高，不被拉到行高），否则 label+desc 贴顶而独立居中的 checkbox 视觉上
+// 就会"飘"在 label 和 desc 中间——和 label 错线。
 component CleanItem inherits Rectangle {
     in-out property <bool> checked: true;
     in-out property <string> label: "";
@@ -17,7 +22,7 @@ component CleanItem inherits Rectangle {
     in-out property <string> cnt: "";
     callback toggled();
 
-    height: 52px;
+    min-height: 56px;
     border-radius: Theme.r_md;
     border-width: 1px;
     border-color: root.checked ? Theme.ink_3 : Theme.line;
@@ -27,11 +32,16 @@ component CleanItem inherits Rectangle {
         width: 100%; height: 100%;
         spacing: 12px;
         padding-left: 12px; padding-right: 12px;
-        alignment: center; cross-axis-alignment: center;
+        padding-top: 10px; padding-bottom: 10px;
+        alignment: start; cross-axis-alignment: center;
 
-        CheckBox { checked <=> root.checked; toggled => { root.toggled(); } }
+        CheckBox {
+            vertical-stretch: 0;
+            checked <=> root.checked;
+            toggled => { root.toggled(); }
+        }
         Rectangle {
-            width: 20px; height: 100%;
+            width: 20px; height: 20px; vertical-stretch: 0;
             Path {
                 width: 20px; height: 20px;
                 stroke: root.checked ? Theme.ink : Theme.ink_2;
@@ -48,10 +58,19 @@ component CleanItem inherits Rectangle {
             visible: root.icon_name != "";
         }
         VerticalLayout {
+            horizontal-stretch: 1; min-width: 0px;
+            vertical-stretch: 0;
+            spacing: 2px; alignment: start;
             VCenterText { text: root.label; font-size: Theme.fs_md; font-weight: 600; color: Theme.ink; overflow: elide; }
-            VCenterText { text: root.desc; font-size: Theme.fs; color: Theme.ink_3; overflow: elide; }
+            Text {
+                width: 100%; min-width: 0px;
+                text: root.desc; font-size: Theme.fs_sm; color: Theme.ink_3;
+                wrap: word-wrap; overflow: elide;
+                max-lines: 2;
+            }
         }
         VCenterText {
+            vertical-stretch: 0;
             text: root.cnt; font-size: Theme.fs;
             font-family: Theme.mono; color: Theme.ink_3;
         }
@@ -133,10 +152,14 @@ export component CleanupDialog inherits DialogShell {
     in-out property <bool> dangling: true;
     in-out property <bool> unused_net: false;
     in-out property <bool> unused_vol: false;
+    in-out property <bool> unused_images: true;
+    in-out property <bool> keep_latest: true;
     in-out property <string> cnt_stopped: "";
     in-out property <string> cnt_dangling: "";
     in-out property <string> cnt_unused_net: "";
     in-out property <string> cnt_unused_vol: "";
+    in-out property <string> cnt_unused_images: "";
+    in-out property <string> cnt_keep_latest: "";
     /// 清理结果（逐项汇总，多行）：非空即切到结果视图，弹窗**保持打开**。
     /// 结果留在触发它的弹窗里，不写底部状态栏（底栏只放稳定状态）。
     in-out property <string> result: "";
@@ -144,13 +167,13 @@ export component CleanupDialog inherits DialogShell {
     in-out property <bool> busy: false;
     /// 校验提示（如一个类型都没勾）：警告色，不关弹窗、不发请求
     in-out property <string> hint: "";
-    callback submit(bool, bool, bool, bool);
+    callback submit(bool, bool, bool, bool, bool, bool);
 
-    // 结果视图只有几行文本，不需要勾选列表那么高：卡片收矮，避免一大片空白。
-    // short 档再收一档（DialogShell 另按 win-height 收敛，双保险不溢出）。
+    // 6 项清理行（每 min-height 56px + spacing + padding ≈ 每行 62px），
+    // Body 区 VerticalLayout 有 vertical-stretch: 1，矮窗时 DialogShell max-height 收敛后自动滚动
     card_height: Layout.short
-        ? (root.result != "" ? 230px : 320px)
-        : (root.result != "" ? 280px : 420px);
+        ? (root.result != "" ? 240px : 480px)
+        : (root.result != "" ? 280px : 580px);
 
     VerticalLayout {
         width: 100%; height: 100%; spacing: 0px;
@@ -198,9 +221,11 @@ export component CleanupDialog inherits DialogShell {
                 if root.result == "" : VerticalLayout {
                     width: 100%; spacing: Theme.s3; alignment: start;
                     CleanItem { label: @tr("Stopped Containers"); desc: @tr("Remove all stopped containers"); cnt: root.cnt_stopped; checked <=> root.stopped; }
-                    CleanItem { label: @tr("Dangling Images"); desc: @tr("Remove unused image layers"); cnt: root.cnt_dangling; checked <=> root.dangling; }
+                    CleanItem { label: @tr("Dangling Images"); desc: @tr("Remove orphaned image layers"); cnt: root.cnt_dangling; checked <=> root.dangling; }
+                    CleanItem { label: @tr("Unused Images"); desc: @tr("Remove all images not used by containers (docker image prune -a)"); cnt: root.cnt_unused_images; checked <=> root.unused_images; }
                     CleanItem { label: @tr("Unused Networks"); desc: @tr("Remove networks not in use"); cnt: root.cnt_unused_net; checked <=> root.unused_net; }
-                    CleanItem { label: @tr("Unused Volumes"); desc: @tr("Remove volumes not in use"); cnt: root.cnt_unused_vol; checked <=> root.unused_vol; }
+                    CleanItem { label: @tr("Unused Volumes"); desc: @tr("Remove anonymous volumes not in use"); cnt: root.cnt_unused_vol; checked <=> root.unused_vol; }
+                    CleanItem { label: @tr("Keep latest per name"); desc: @tr("For each image name, keep only latest + highest semver tag, remove older"); cnt: root.cnt_keep_latest; checked <=> root.keep_latest; }
                     VCenterText {
                         text: root.hint;
                         visible: root.hint != "";
@@ -226,7 +251,7 @@ export component CleanupDialog inherits DialogShell {
                     label: root.busy ? @tr("Cleaning...") : @tr("Cleanup");
                     filled: true;
                     enabled: root.busy == false;
-                    clicked => { root.submit(root.stopped, root.dangling, root.unused_net, root.unused_vol); }
+                    clicked => { root.submit(root.stopped, root.dangling, root.unused_net, root.unused_vol, root.unused_images, root.keep_latest); }
                 }
             }
         }

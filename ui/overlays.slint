@@ -42,10 +42,14 @@ export component Overlays inherits Rectangle {
     in-out property <bool> cleanup_dangling: true;
     in-out property <bool> cleanup_unused_net: false;
     in-out property <bool> cleanup_unused_vol: false;
+    in-out property <bool> cleanup_unused_images: true;
+    in-out property <bool> cleanup_keep_latest: true;
     in-out property <string> cleanup_cnt_stopped: "";
     in-out property <string> cleanup_cnt_dangling: "";
     in-out property <string> cleanup_cnt_unused_net: "";
     in-out property <string> cleanup_cnt_unused_vol: "";
+    in-out property <string> cleanup_cnt_unused_images: "";
+    in-out property <string> cleanup_cnt_keep_latest: "";
     in-out property <string> cleanup_result: "";
     in-out property <bool> cleanup_busy: false;
     in-out property <string> cleanup_hint: "";
@@ -71,7 +75,7 @@ export component Overlays inherits Rectangle {
     callback pull_close();
     callback pull_submit(string);
     callback cleanup_close();
-    callback cleanup_submit(bool, bool, bool, bool);
+    callback cleanup_submit(bool, bool, bool, bool, bool, bool);
     // 更新弹窗动作（app.slint 注入 AppActions）
     callback update_close();
     callback update_check();
@@ -159,15 +163,19 @@ export component Overlays inherits Rectangle {
         dangling <=> root.cleanup_dangling;
         unused_net <=> root.cleanup_unused_net;
         unused_vol <=> root.cleanup_unused_vol;
+        unused_images <=> root.cleanup_unused_images;
+        keep_latest <=> root.cleanup_keep_latest;
         cnt_stopped <=> root.cleanup_cnt_stopped;
         cnt_dangling <=> root.cleanup_cnt_dangling;
         cnt_unused_net <=> root.cleanup_cnt_unused_net;
         cnt_unused_vol <=> root.cleanup_cnt_unused_vol;
+        cnt_unused_images <=> root.cleanup_cnt_unused_images;
+        cnt_keep_latest <=> root.cleanup_cnt_keep_latest;
         result <=> root.cleanup_result;
         busy <=> root.cleanup_busy;
         hint <=> root.cleanup_hint;
         close => { root.cleanup_close(); }
-        submit(a,b,c,d) => { root.cleanup_submit(a,b,c,d); }
+        submit(a,b,c,d,e,f) => { root.cleanup_submit(a,b,c,d,e,f); }
     }
 
     UpdateDialog {

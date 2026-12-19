@@ -861,3 +861,60 @@ msgstr "立即检查"
 
 msgid "Checking for updates…"
 msgstr "正在检查更新…"
+
+msgid "Confirm"
+msgstr ""
+
+msgid "Exit select"
+msgstr ""
+
+msgid "Failed to remove tag {0}: {1}"
+msgstr ""
+
+msgid "For each image name, keep only latest + highest semver tag, remove older"
+msgstr "对每个镜像名，只保留 latest 标签和最高语义化版本，删除旧版本"
+
+msgid "Keep latest"
+msgstr ""
+
+msgid "Keep latest per name"
+msgstr "同名镜像只保留最新"
+
+msgid "Keep latest per name: kept {0}, removed {1} old tag(s), freed {2}"
+msgstr "同名镜像瘦身：保留 {0} 个镜像名，删除 {1} 个旧 tag，释放 {2}"
+
+msgid "Keep latest per name: nothing to prune ({0} name(s) already clean)"
+msgstr "同名镜像瘦身：无需清理（{0} 个镜像已干净）"
+
+msgid "Keeps {0}, removes {1} old tag(s)"
+msgstr ""
+
+msgid "Remove all images not used by containers (docker image prune -a)"
+msgstr "删除所有未被容器引用的镜像（docker image prune -a）"
+
+msgid "Remove anonymous volumes not in use"
+msgstr "删除未使用的匿名卷（仅 prune 匿名卷，命名数据卷安全）"
+
+msgid "Remove orphaned image layers"
+msgstr "清理悬空镜像层"
+
+msgid "Removes {0} container(s): {1}"
+msgstr ""
+
+msgid "Removes {0} tag(s) from {1}. The image layers and the latest/highest version tag will be kept."
+msgstr ""
+
+msgid "Select"
+msgstr ""
+
+msgid "This action cannot be undone."
+msgstr ""
+
+msgid "Unused Images"
+msgstr "未使用镜像"
+
+msgid "Unused images (-a): removed {0}, freed {1}"
+msgstr "未使用镜像：删除 {0} 个，释放 {1}"
+
+msgid "Volume"
+msgstr ""

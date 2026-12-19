@@ -128,11 +128,15 @@ export component MainWindow inherits Window {
     in-out property <bool> cleanup_dangling: true;
     in-out property <bool> cleanup_unused_net: false;
     in-out property <bool> cleanup_unused_vol: false;
+    in-out property <bool> cleanup_unused_images: true;
+    in-out property <bool> cleanup_keep_latest: true;
     // 清理弹窗行右侧数量（Rust 侧按当前列表估算后回填）
     in-out property <string> cleanup_cnt_stopped: "";
     in-out property <string> cleanup_cnt_dangling: "";
     in-out property <string> cleanup_cnt_unused_net: "";
     in-out property <string> cleanup_cnt_unused_vol: "";
+    in-out property <string> cleanup_cnt_unused_images: "";
+    in-out property <string> cleanup_cnt_keep_latest: "";
     // 清理结果 / 进行中 / 校验提示：结果留在清理弹窗里显示，不进底栏
     in-out property <string> cleanup_result: "";
     in-out property <bool> cleanup_busy: false;
@@ -329,10 +333,14 @@ export component MainWindow inherits Window {
         cleanup_dangling <=> root.cleanup_dangling;
         cleanup_unused_net <=> root.cleanup_unused_net;
         cleanup_unused_vol <=> root.cleanup_unused_vol;
+        cleanup_unused_images <=> root.cleanup_unused_images;
+        cleanup_keep_latest <=> root.cleanup_keep_latest;
         cleanup_cnt_stopped <=> root.cleanup_cnt_stopped;
         cleanup_cnt_dangling <=> root.cleanup_cnt_dangling;
         cleanup_cnt_unused_net <=> root.cleanup_cnt_unused_net;
         cleanup_cnt_unused_vol <=> root.cleanup_cnt_unused_vol;
+        cleanup_cnt_unused_images <=> root.cleanup_cnt_unused_images;
+        cleanup_cnt_keep_latest <=> root.cleanup_cnt_keep_latest;
         cleanup_result <=> root.cleanup_result;
         cleanup_busy <=> root.cleanup_busy;
         cleanup_hint <=> root.cleanup_hint;
@@ -364,7 +372,7 @@ export component MainWindow inherits Window {
         pull_close => { AppActions.pull_close(); }
         pull_submit(v) => { AppActions.pull_submit(v); }
         cleanup_close => { AppActions.cleanup_close(); }
-        cleanup_submit(a,b,c,d) => { AppActions.cleanup_submit(a,b,c,d); }
+        cleanup_submit(a,b,c,d,e,f) => { AppActions.cleanup_submit(a,b,c,d,e,f); }
         update_close => { AppActions.update_close(); }
         update_check => { AppActions.update_check(); }
         update_install => { AppActions.update_install(); }

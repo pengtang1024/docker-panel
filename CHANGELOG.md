@@ -6,6 +6,23 @@
 > 0.4.3 之前的版本缺少第三方许可文件与 Slint 署名，对应的 GitHub Release 与 tag 已下架；
 > 历史变更记录保留在此处，但不再提供下载。
 
+
+## [0.12.1] - 2026-12-20
+
+### 新增
+
+- **清理弹窗 6 参数扩展**：从 4 项升到 6 项，新增「未使用镜像（安全版）」和「同名镜像只保留最新」，默认勾中；Unused Images 不走 Docker `image prune -a`（它只看 Config.Image 名字不看 ImageId digest，会误删 `redis:7-alpine` / ImageId=`sha256:xxx(redis:7.4-alpine)` 这种情况），改为先收所有容器 image_id 再过滤逐个 rmi；Keep Latest 对每个镜像名跑 `tag_cleanup_indices`，保留 latest + 最高 semver 其余逐个删。
+- **镜像 / 容器 / 网络 / 列表批量删除**：sub-bar Select 按钮原来只在容器视图可见（`if root.view == 0` 门控），移除后四视图全可见；多选 → 底部红条「确认删除 N 个」→ 统一 ConfirmDialog。
+- **CleanItem / ImageRowView 对齐修复**：所有子元素显式 `vertical-stretch:0`，让 HorizontalLayout `cross-axis-alignment:center` 按各自中心对齐，多行 desc 时 checkbox 不再飘在 label 错线。
+- **清理弹窗实时计数**：`state.cleanup_counts()` 从 4 元组升到 6 元组，回填未使用镜像数和同名需要瘦身高数。
+
+### 变更
+
+- **依赖升级**：serde 1.0.229 → 1.0.230（被 crates.io yanked），curve25519-dalek 5.0.0 → 5.1.0（AVX-512 标量乘漏洞）。
+
+### 修复
+
+- **cargo-deny 门禁全红**：9 个上游传递依赖 advisories（chrono / ttf-parser / zbus 生态 / wikilinks / url 栈溢出）在 deny.toml [advisories].ignore 登记理由（全是 slint / zbus / winit 大版本锁死，下次主版本升级重审）。
 ## [0.11.0] - 2026-12-17
 
 ### 新增
@@ -656,6 +673,9 @@
 [0.8.0]: https://github.com/pengtang1024/docker-panel/compare/0.7.19...0.8.0
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
+[Unreleased]: https://github.com/pengtang1024/docker-panel/compare/v0.12.1...develop
+[0.12.1]: https://github.com/pengtang1024/docker-panel/compare/0.12.0...v0.12.1
+[0.12.0]: https://github.com/pengtang1024/docker-panel/compare/0.11.0...0.12.0
 [0.11.0]: https://github.com/pengtang1024/docker-panel/releases/tag/0.11.0
 [0.10.0]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.0
 [0.9.4]: https://github.com/pengtang1024/docker-panel/releases/tag/0.9.4

@@ -16,7 +16,8 @@ component RailAddBtn inherits IconBtn {
 export component HostRail inherits Rectangle {
     callback host_select(string);
     callback host_add();
-    callback host_edit(string);
+    /// 打开主机管理菜单：id / 是否活动 / 是否本机 / 菜单锚点（窗口坐标）
+    callback host_menu(string, bool, bool, length, length);
 
     width: Layout.rail-w;
     height: 100%;
@@ -91,13 +92,20 @@ export component HostRail inherits Rectangle {
                     border-radius: 5px;
                     background: dot_color;
                 }
-                IconBtn {
+                narrow_more := IconBtn {
                     flat: true;
-                    icon_name: "settings";
+                    icon_name: "more";
                     size: 20px;
                     icon_size: 10px;
-                    tip: @tr("Edit Host");
-                    clicked => { root.host_edit(h.id); }
+                    tip: @tr("More");
+                    clicked => {
+                        root.host_menu(
+                            h.id,
+                            h.active,
+                            h.kind == 0,
+                            narrow_more.absolute-position.x + narrow_more.width,
+                            narrow_more.absolute-position.y);
+                    }
                 }
             }
 
@@ -142,11 +150,18 @@ export component HostRail inherits Rectangle {
                 x: parent.width - self.width - Theme.s1;
                 y: (parent.height - self.height) / 2;
                 flat: true;
-                icon_name: "settings";
+                icon_name: "more";
                 size: 24px;
                 icon_size: 12px;
-                tip: @tr("Edit Host");
-                clicked => { root.host_edit(h.id); }
+                tip: @tr("More");
+                clicked => {
+                    root.host_menu(
+                        h.id,
+                        h.active,
+                        h.kind == 0,
+                        self.absolute-position.x + self.width,
+                        self.absolute-position.y);
+                }
             }
 
             // 窄屏 tooltip：图标栏没有名称文字，靠提示气泡给出「名称 · 状态」

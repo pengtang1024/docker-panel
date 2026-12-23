@@ -865,58 +865,434 @@ msgid "Checking for updates…"
 msgstr "Проверка обновлений…"
 
 msgid "Confirm"
-msgstr ""
+msgstr "Подтвердить"
 
 msgid "Exit select"
-msgstr ""
+msgstr "Выйти из выбора"
 
 msgid "Failed to remove tag {0}: {1}"
-msgstr ""
+msgstr "Не удалось удалить тег {0}: {1}"
 
 msgid "For each image name, keep only latest + highest semver tag, remove older"
-msgstr ""
+msgstr "Для каждого имени образа оставлять только latest и тег с наибольшей semver-версией, остальные удалять"
 
 msgid "Keep latest"
-msgstr ""
+msgstr "Оставить latest"
 
 msgid "Keep latest per name"
-msgstr ""
+msgstr "Оставить latest для каждого имени"
 
 msgid "Keep latest per name: kept {0}, removed {1} old tag(s), freed {2}"
-msgstr ""
+msgstr "Latest для каждого имени: оставлено {0}, удалено старых тегов: {1}, освобождено {2}"
 
 msgid "Keep latest per name: nothing to prune ({0} name(s) already clean)"
-msgstr ""
+msgstr "Latest для каждого имени: нечего удалять (имён уже чистых: {0})"
 
 msgid "Keeps {0}, removes {1} old tag(s)"
-msgstr ""
+msgstr "Оставит {0}, удалит старых тегов: {1}"
 
 msgid "Remove all images not used by containers (docker image prune -a)"
-msgstr ""
+msgstr "Удалить все образы, не используемые контейнерами (docker image prune -a)"
 
 msgid "Remove anonymous volumes not in use"
-msgstr ""
+msgstr "Удалить неиспользуемые анонимные тома"
 
 msgid "Remove orphaned image layers"
-msgstr ""
+msgstr "Удалить висячие слои образов"
 
 msgid "Removes {0} container(s): {1}"
-msgstr ""
+msgstr "Удалит контейнеры ({0}): {1}"
 
 msgid "Removes {0} tag(s) from {1}. The image layers and the latest/highest version tag will be kept."
-msgstr ""
+msgstr "Удалит теги ({0}) из {1}. Слои образа и тег latest/наибольшей версии будут сохранены."
 
 msgid "Select"
-msgstr ""
+msgstr "Выбрать"
 
 msgid "This action cannot be undone."
-msgstr ""
+msgstr "Это действие нельзя отменить."
 
 msgid "Unused Images"
-msgstr ""
+msgstr "Неиспользуемые образы"
 
 msgid "Unused images (-a): removed {0}, freed {1}"
-msgstr ""
+msgstr "Неиспользуемые образы (-a): удалено {0}, освобождено {1}"
 
 msgid "Volume"
-msgstr ""
+msgstr "Том"
+
+# ===== 补全：主机 / 弹窗 / 更新 =====
+msgid "Add Host"
+msgstr "Добавить хост"
+
+msgid "+ Add Host"
+msgstr "+ Добавить хост"
+
+msgid "Edit Host"
+msgstr "Изменить хост"
+
+msgid "Machines"
+msgstr "Машины"
+
+msgid "Local"
+msgstr "Локальный"
+
+msgid "Local machine (connection settings are fixed)"
+msgstr "Локальная машина (параметры подключения изменить нельзя)"
+
+msgid "Connect to a remote Docker over SSH"
+msgstr "Подключиться к удалённому Docker по SSH"
+
+msgid "Host name"
+msgstr "Имя хоста"
+
+msgid "e.g. Production A"
+msgstr "например, Production A"
+
+msgid "SSH target"
+msgstr "Адрес SSH"
+
+msgid "user@host or ~/.ssh/config alias"
+msgstr "user@host или алиас из ~/.ssh/config"
+
+msgid "Port"
+msgstr "Порт"
+
+msgid "Remote Docker socket"
+msgstr "Удалённый сокет Docker"
+
+msgid "Private key path (optional; leave empty to use ssh-agent / ssh config)"
+msgstr "Путь к закрытому ключу (необязательно; оставьте пустым для ssh-agent / ssh config)"
+
+msgid "Only key / ssh-agent / ssh config are supported; passwords are never stored. For unknown host keys, complete one ssh login in a terminal first."
+msgstr "Поддерживаются только ключ / ssh-agent / ssh config; пароли не сохраняются. Для неизвестных ключей хоста сначала выполните вход по ssh в терминале."
+
+msgid "Confirm Remove"
+msgstr "Подтверждение удаления"
+
+msgid "Test Connection"
+msgstr "Проверить подключение"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Saving…"
+msgstr "Сохранение…"
+
+msgid "Saved"
+msgstr "Сохранено"
+
+msgid "Connecting…"
+msgstr "Подключение…"
+
+msgid "Connection failed"
+msgstr "Не удалось подключиться"
+
+msgid "Connection failed: {0}"
+msgstr "Не удалось подключиться: {0}"
+
+msgid "{0}/{1} containers"
+msgstr "{0}/{1} контейнеров"
+
+msgid "Host connection failed: {0}"
+msgstr "Не удалось подключиться к хосту: {0}"
+
+msgid "Host not found"
+msgstr "Хост не найден"
+
+msgid "Local host not found"
+msgstr "Локальный хост не найден"
+
+msgid "State lock failed"
+msgstr "Не удалось заблокировать состояние"
+
+msgid "Host name cannot be empty"
+msgstr "Имя хоста не может быть пустым"
+
+msgid "Host name cannot be empty and must be at most 64 characters"
+msgstr "Имя хоста не может быть пустым и должно быть не длиннее 64 символов"
+
+msgid "SSH port must be a number"
+msgstr "Порт SSH должен быть числом"
+
+msgid "SSH port must be between 1 and 65535"
+msgstr "Порт SSH должен быть от 1 до 65535"
+
+msgid "SSH target cannot be empty"
+msgstr "Адрес SSH не может быть пустым"
+
+msgid "Invalid SSH target"
+msgstr "Некорректный адрес SSH"
+
+msgid "SSH target cannot contain spaces"
+msgstr "Адрес SSH не может содержать пробелы"
+
+msgid "Remote Docker socket must be an absolute path"
+msgstr "Удалённый сокет Docker должен быть абсолютным путём"
+
+msgid "Remote Docker socket cannot contain a colon or newline"
+msgstr "Удалённый сокет Docker не может содержать двоеточие или перевод строки"
+
+msgid "Invalid private key path"
+msgstr "Некорректный путь к закрытому ключу"
+
+msgid "Connection timeout must be between 1 and 60 seconds"
+msgstr "Тайм-аут подключения должен быть от 1 до 60 секунд"
+
+msgid "Host ID must be 1-32 characters"
+msgstr "Идентификатор хоста должен содержать от 1 до 32 символов"
+
+msgid "Host ID may only contain letters, digits, - and _"
+msgstr "Идентификатор хоста может содержать только буквы, цифры, - и _"
+
+msgid "Host ID already exists"
+msgstr "Идентификатор хоста уже существует"
+
+msgid "Local host ID must be 'local'"
+msgstr "Идентификатор локального хоста должен быть 'local'"
+
+msgid "Local host cannot have SSH settings"
+msgstr "Локальный хост не может иметь настройки SSH"
+
+msgid "SSH host is missing connection settings"
+msgstr "У SSH-хоста отсутствуют параметры подключения"
+
+msgid "Cannot add the local host twice"
+msgstr "Нельзя добавить локальный хост повторно"
+
+msgid "The local host cannot be removed"
+msgstr "Локальный хост нельзя удалить"
+
+msgid "Failed to connect to local Docker: {0}"
+msgstr "Не удалось подключиться к локальному Docker: {0}"
+
+msgid "Failed to negotiate Docker API version: {0}"
+msgstr "Не удалось согласовать версию Docker API: {0}"
+
+msgid "Failed to create SSH Docker client: {0}"
+msgstr "Не удалось создать SSH-клиент Docker: {0}"
+
+msgid "SSH connection failed (check key/known_hosts and the remote docker CLI): {0}"
+msgstr "Не удалось подключиться по SSH (проверьте ключ/known_hosts и docker CLI на удалённой машине): {0}"
+
+msgid "SSH connected, but failed to read Docker info: {0}"
+msgstr "SSH подключён, но не удалось прочитать сведения Docker: {0}"
+
+msgid "Timed out probing Docker"
+msgstr "Тайм-аут проверки Docker"
+
+msgid "Failed to probe Docker: {0}"
+msgstr "Не удалось проверить Docker: {0}"
+
+msgid "Connection successful · Docker v{0} · {1}/{2} containers"
+msgstr "Подключено · Docker v{0} · {1}/{2} контейнеров"
+
+msgid "Remove container"
+msgstr "Удалить контейнер"
+
+msgid "Remove image"
+msgstr "Удалить образ"
+
+msgid "Remove network"
+msgstr "Удалить сеть"
+
+msgid "Remove volume"
+msgstr "Удалить том"
+
+msgid "Remove containers"
+msgstr "Удалить контейнеры"
+
+msgid "Remove images"
+msgstr "Удалить образы"
+
+msgid "Remove networks"
+msgstr "Удалить сети"
+
+msgid "Remove volumes"
+msgstr "Удалить тома"
+
+msgid "Remove old tags"
+msgstr "Удалить старые теги"
+
+msgid "Remove tags"
+msgstr "Удалить теги"
+
+msgid "Remove {0} container(s)?"
+msgstr "Удалить контейнеры ({0})?"
+
+msgid "Remove {0} image(s)?"
+msgstr "Удалить образы ({0})?"
+
+msgid "Remove {0} network(s)?"
+msgstr "Удалить сети ({0})?"
+
+msgid "Remove {0} volume(s)?"
+msgstr "Удалить тома ({0})?"
+
+msgid "Remove container {0}"
+msgstr "Удалить контейнер {0}"
+
+msgid "Remove image {0}"
+msgstr "Удалить образ {0}"
+
+msgid "Remove network {0}"
+msgstr "Удалить сеть {0}"
+
+msgid "Remove volume {0}"
+msgstr "Удалить том {0}"
+
+msgid "Remove tag {0}:{1}"
+msgstr "Удалить тег {0}:{1}"
+
+msgid "Remove group {0}"
+msgstr "Удалить группу {0}"
+
+msgid "This will remove all tags and layers."
+msgstr "Это удалит все теги и слои."
+
+msgid "Tag {0} removed"
+msgstr "Тег {0} удалён"
+
+msgid "Cleanup unused images failed: {0}"
+msgstr "Не удалось очистить неиспользуемые образы: {0}"
+
+msgid "Copied {0} chars"
+msgstr "Скопировано символов: {0}"
+
+msgid "Failed to create update directory: {0}"
+msgstr "Не удалось создать каталог обновления: {0}"
+
+msgid "Failed to switch update link: {0}"
+msgstr "Не удалось переключить ссылку обновления: {0}"
+
+msgid "Failed to write update file: {0}"
+msgstr "Не удалось записать файл обновления: {0}"
+
+msgid "Release checksums.txt signature is invalid"
+msgstr "Подпись checksums.txt выпуска недействительна"
+
+msgid "Release checksums.txt signature is missing"
+msgstr "Отсутствует подпись checksums.txt выпуска"
+
+msgid "Pick a host from ~/.ssh/config or fill in the details"
+msgstr "Выберите хост из ~/.ssh/config или заполните поля"
+
+msgid "{0} hosts found in ~/.ssh/config"
+msgstr "Найдено хостов в ~/.ssh/config: {0}"
+
+msgid "Selected"
+msgstr "Выбрано"
+
+msgid "Use"
+msgstr "Выбрать"
+
+msgid "Manual setup"
+msgstr "Ручная настройка"
+
+msgid "Hide manual fields"
+msgstr "Скрыть ручные поля"
+
+msgid "Leave empty to use the SSH target"
+msgstr "Оставьте пустым, чтобы использовать SSH-цель"
+
+msgid "user@host, ~/.ssh/config alias, or a pasted ssh command"
+msgstr "user@host, псевдоним ~/.ssh/config или вставленная команда ssh"
+
+msgid "No host aliases found in ~/.ssh/config. Fill in the details below."
+msgstr "В ~/.ssh/config не найдено псевдонимов хостов. Заполните поля ниже."
+
+msgid "Edit connection settings"
+msgstr "Изменить параметры подключения"
+
+msgid "Failed to move update into place: {0}"
+msgstr "Не удалось переместить обновление на место: {0}"
+
+msgid "Package installation failed (exit code {0})"
+msgstr "Не удалось установить пакет (код выхода {0})"
+
+msgid "Unused images (safe): removed {0}, freed ~{1}"
+msgstr "Неиспользуемые образы (безопасно): удалено {0}, освобождено ~{1}"
+
+msgid "curl is required to check for updates, please install curl"
+msgstr "Для проверки обновлений нужен curl, установите его"
+
+msgid "A host with the same target already exists: {0}"
+msgstr "Хост с такой же целью уже существует: {0}"
+
+msgid "Failed"
+msgstr "Ошибка"
+
+msgid "Adding…"
+msgstr "Добавление…"
+
+msgid "Added"
+msgstr "Добавлено"
+
+msgid "Waiting"
+msgstr "Ожидание"
+
+msgid "Open"
+msgstr "Открыть"
+
+msgid "Add & Connect"
+msgstr "Добавить и подключиться"
+
+msgid "Retry"
+msgstr "Повторить"
+
+msgid "Check"
+msgstr "Проверить"
+
+msgid "Already added"
+msgstr "Уже добавлено"
+
+msgid "Docker v{0} · {1}/{2} containers"
+msgstr "Docker v{0} · контейнеров: {1}/{2}"
+
+msgid "Application connection failed"
+msgstr "Не удалось подключиться приложению"
+
+msgid "Host unreachable"
+msgstr "Хост недоступен"
+
+msgid "Authentication failed"
+msgstr "Ошибка аутентификации"
+
+msgid "Host key not trusted"
+msgstr "Ключ хоста не доверен"
+
+msgid "Remote docker CLI not found"
+msgstr "Удалённый docker CLI не найден"
+
+msgid "Docker socket unavailable"
+msgstr "Docker-сокет недоступен"
+
+msgid "Permission denied on the Docker socket"
+msgstr "Нет прав на Docker-сокет"
+
+msgid "Unexpected docker info output"
+msgstr "Неожиданный вывод docker info"
+
+msgid "Invalid Docker socket"
+msgstr "Недопустимый Docker-сокет"
+
+msgid "Checking…"
+msgstr "Проверка…"
+
+msgid "Switch to this host"
+msgstr "Переключиться на этот хост"
+
+msgid "Recheck connection"
+msgstr "Проверить подключение заново"
+
+msgid "Remove host…"
+msgstr "Удалить хост…"
+
+msgid "Remove host"
+msgstr "Удалить хост"
+
+msgid "Remove host {0}?"
+msgstr "Удалить хост {0}?"
+
+msgid "The containers on that host are not affected."
+msgstr "Контейнеры на этом хосте не затрагиваются."

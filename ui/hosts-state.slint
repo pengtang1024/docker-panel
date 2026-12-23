@@ -13,6 +13,17 @@ export struct HostRow {
     active: bool,
 }
 
+// 添加主机弹窗里的一条 ssh config 候选（扁平结构）。
+export struct HostCandidateRow {
+    alias: string,
+    target: string,
+    proxy: string,
+    /// 0 待检测 / 1 检测中 / 2 可用 / 3 失败 / 4 添加中 / 5 已添加
+    status: int,
+    summary: string,
+    detail: string,
+}
+
 export global HostsState {
     in-out property <[HostRow]> hosts: [];
     in-out property <string> active_id: "";
@@ -23,6 +34,10 @@ export global HostsState {
     in-out property <bool> dialog_open: false;
     in-out property <bool> editing: false;
     in-out property <bool> form_is_local: false;
+    /// 手动填写区是否展开（新增时默认收起，只露出 ssh config 候选）
+    in-out property <bool> form_advanced_open: false;
+    /// ~/.ssh/config 的候选与探测状态（打开新增弹窗时由 Rust 填充）
+    in-out property <[HostCandidateRow]> candidates: [];
     in-out property <string> form_id: "";
     in-out property <string> form_label: "";
     in-out property <string> form_destination: "";

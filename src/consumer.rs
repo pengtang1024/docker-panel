@@ -175,6 +175,9 @@ fn apply_ui(state: &SharedState, ui_weak: &Weak<MainWindow>, pending: &mut Drain
     let host_rows = res
         .is_set(UiFlag::HostsChanged)
         .then(|| crate::ui_rows::build_host_rows(&s));
+    let host_candidate_rows = res
+        .is_set(UiFlag::HostsChanged)
+        .then(|| crate::ui_rows::build_host_candidates(&s));
     let active_host_id = s.hosts.active_id().to_string();
     let active_host_label = s
         .hosts
@@ -199,6 +202,9 @@ fn apply_ui(state: &SharedState, ui_weak: &Weak<MainWindow>, pending: &mut Drain
         let hs = ui.global::<HostsState>();
         if let Some(rows) = host_rows {
             hs.set_hosts(crate::render::hosts(rows));
+        }
+        if let Some(rows) = host_candidate_rows {
+            hs.set_candidates(crate::render::host_candidates(rows));
         }
         hs.set_active_id(SharedString::from(active_host_id.as_str()));
         hs.set_active_label(SharedString::from(active_host_label.as_str()));

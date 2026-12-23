@@ -1,7 +1,9 @@
 //! 主机栏行构建（从 AppState 的主机注册表生成 Slint 行）。
 
+use crate::host_switch::CandidateStatus;
 use crate::hosts::HostStatus;
-use crate::slint_gen::HostRow;
+use crate::i18n::{t, trf};
+use crate::slint_gen::{HostCandidateRow, HostRow};
 use crate::ui_state::AppState;
 
 pub fn build_host_rows(s: &AppState) -> Vec<HostRow> {
@@ -11,7 +13,12 @@ pub fn build_host_rows(s: &AppState) -> Vec<HostRow> {
         .iter()
         .map(|rt| HostRow {
             id: rt.config.id.clone().into(),
-            label: rt.config.label.clone().into(),
+            label: if rt.config.kind == crate::hosts::HostKind::Local {
+                crate::i18n::t("Local")
+            } else {
+                rt.config.label.clone()
+            }
+            .into(),
             kind: if rt.config.kind == crate::hosts::HostKind::Local {
                 0
             } else {
@@ -42,4 +49,46 @@ pub fn build_host_rows(s: &AppState) -> Vec<HostRow> {
         }
     }
     rows
+}
+
+/// 添加主机弹窗的候选行（状态 → 文案在 UI 边缘完成，AppState 只存原始数据）。
+pub fn build_host_candidates(s: &AppState) -> Vec<HostCandidateRow> {
+    s.host_picker
+        .entries
+        .iter()
+        .map(|c| {
+            let (summary, detail) = match c.status {
+                CandidateStatus::Ready => (
+                    c.info.as_ref().map(info_text).unwrap_or_default(),
+                    String::new(),
+                ),
+                CandidateStatus::Failed => (
+                    c.failure.as_ref().map(|f| t(f.summary)).unwrap_or_default(),
+                    c.failure
+                        .as_ref()
+                        .map(|f| f.detail.clone())
+                        .unwrap_or_default(),
+                ),
+                CandidateStatus::Added => (t("Already added"), String::new()),
+                _ => (String::new(), String::new()),
+            };
+            HostCandidateRow {
+                alias: c.alias.clone().into(),
+                target: c.target.clone().into(),
+                proxy: c.proxy.clone().into(),
+                status: c.status.code(),
+                summary: summary.into(),
+                detail: detail.into(),
+            }
+        })
+        .collect()
+}
+
+fn info_text(info: &crate::hosts::RemoteInfo) -> String {
+    let running = info.running.to_string();
+    let total = info.total.to_string();
+    trf(
+        "Docker v{0} · {1}/{2} containers",
+        &[&info.version, &running, &total],
+    )
 }

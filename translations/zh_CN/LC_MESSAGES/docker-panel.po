@@ -863,19 +863,19 @@ msgid "Checking for updates…"
 msgstr "正在检查更新…"
 
 msgid "Confirm"
-msgstr ""
+msgstr "确认"
 
 msgid "Exit select"
-msgstr ""
+msgstr "退出选择"
 
 msgid "Failed to remove tag {0}: {1}"
-msgstr ""
+msgstr "删除标签 {0} 失败：{1}"
 
 msgid "For each image name, keep only latest + highest semver tag, remove older"
 msgstr "对每个镜像名，只保留 latest 标签和最高语义化版本，删除旧版本"
 
 msgid "Keep latest"
-msgstr ""
+msgstr "保留最新"
 
 msgid "Keep latest per name"
 msgstr "同名镜像只保留最新"
@@ -887,7 +887,7 @@ msgid "Keep latest per name: nothing to prune ({0} name(s) already clean)"
 msgstr "同名镜像瘦身：无需清理（{0} 个镜像已干净）"
 
 msgid "Keeps {0}, removes {1} old tag(s)"
-msgstr ""
+msgstr "保留 {0} 个，删除 {1} 个旧标签"
 
 msgid "Remove all images not used by containers (docker image prune -a)"
 msgstr "删除所有未被容器引用的镜像（docker image prune -a）"
@@ -899,16 +899,16 @@ msgid "Remove orphaned image layers"
 msgstr "清理悬空镜像层"
 
 msgid "Removes {0} container(s): {1}"
-msgstr ""
+msgstr "删除 {0} 个容器：{1}"
 
 msgid "Removes {0} tag(s) from {1}. The image layers and the latest/highest version tag will be kept."
-msgstr ""
+msgstr "从 {1} 删除 {0} 个标签。镜像层和最新/最高版本标签会保留。"
 
 msgid "Select"
-msgstr ""
+msgstr "选择"
 
 msgid "This action cannot be undone."
-msgstr ""
+msgstr "此操作无法撤销。"
 
 msgid "Unused Images"
 msgstr "未使用镜像"
@@ -917,4 +917,380 @@ msgid "Unused images (-a): removed {0}, freed {1}"
 msgstr "未使用镜像：删除 {0} 个，释放 {1}"
 
 msgid "Volume"
-msgstr ""
+msgstr "卷"
+
+# ===== 补全：主机 / 弹窗 / 更新 =====
+msgid "Add Host"
+msgstr "添加主机"
+
+msgid "+ Add Host"
+msgstr "+ 添加主机"
+
+msgid "Edit Host"
+msgstr "编辑主机"
+
+msgid "Machines"
+msgstr "主机"
+
+msgid "Local"
+msgstr "本机"
+
+msgid "Local machine (connection settings are fixed)"
+msgstr "本机（连接方式不可修改）"
+
+msgid "Connect to a remote Docker over SSH"
+msgstr "通过 SSH 连接远程 Docker"
+
+msgid "Host name"
+msgstr "主机名称"
+
+msgid "e.g. Production A"
+msgstr "例如：生产 A"
+
+msgid "SSH target"
+msgstr "SSH 目标"
+
+msgid "user@host or ~/.ssh/config alias"
+msgstr "user@host 或 ~/.ssh/config 别名"
+
+msgid "Port"
+msgstr "端口"
+
+msgid "Remote Docker socket"
+msgstr "远程 Docker socket"
+
+msgid "Private key path (optional; leave empty to use ssh-agent / ssh config)"
+msgstr "私钥路径（可选，留空使用 ssh-agent / ssh config）"
+
+msgid "Only key / ssh-agent / ssh config are supported; passwords are never stored. For unknown host keys, complete one ssh login in a terminal first."
+msgstr "仅支持密钥 / ssh-agent / ssh config；不保存密码。未知主机密钥需先在终端完成一次 ssh 登录。"
+
+msgid "Confirm Remove"
+msgstr "确认删除"
+
+msgid "Test Connection"
+msgstr "测试连接"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Saving…"
+msgstr "保存中…"
+
+msgid "Saved"
+msgstr "已保存"
+
+msgid "Connecting…"
+msgstr "连接中…"
+
+msgid "Connection failed"
+msgstr "连接失败"
+
+msgid "Connection failed: {0}"
+msgstr "连接失败：{0}"
+
+msgid "{0}/{1} containers"
+msgstr "{0}/{1} 容器"
+
+msgid "Host connection failed: {0}"
+msgstr "主机连接失败：{0}"
+
+msgid "Host not found"
+msgstr "主机不存在"
+
+msgid "Local host not found"
+msgstr "本地主机不存在"
+
+msgid "State lock failed"
+msgstr "状态锁失败"
+
+msgid "Host name cannot be empty"
+msgstr "主机名称不能为空"
+
+msgid "Host name cannot be empty and must be at most 64 characters"
+msgstr "主机名称不能为空且最多 64 个字符"
+
+msgid "SSH port must be a number"
+msgstr "SSH 端口必须是数字"
+
+msgid "SSH port must be between 1 and 65535"
+msgstr "SSH 端口必须在 1 到 65535 之间"
+
+msgid "SSH target cannot be empty"
+msgstr "SSH 目标不能为空"
+
+msgid "Invalid SSH target"
+msgstr "SSH 目标格式非法"
+
+msgid "SSH target cannot contain spaces"
+msgstr "SSH 目标不能包含空格"
+
+msgid "Remote Docker socket must be an absolute path"
+msgstr "远程 Docker socket 必须是绝对路径"
+
+msgid "Remote Docker socket cannot contain a colon or newline"
+msgstr "远程 Docker socket 不能包含冒号或换行"
+
+msgid "Invalid private key path"
+msgstr "私钥路径格式非法"
+
+msgid "Connection timeout must be between 1 and 60 seconds"
+msgstr "连接超时必须在 1 到 60 秒之间"
+
+msgid "Host ID must be 1-32 characters"
+msgstr "主机 ID 长度必须在 1 到 32 个字符之间"
+
+msgid "Host ID may only contain letters, digits, - and _"
+msgstr "主机 ID 只能包含字母、数字、- 和 _"
+
+msgid "Host ID already exists"
+msgstr "主机 ID 已存在"
+
+msgid "Local host ID must be 'local'"
+msgstr "本地主机 ID 必须是 local"
+
+msgid "Local host cannot have SSH settings"
+msgstr "本地主机不能带 SSH 配置"
+
+msgid "SSH host is missing connection settings"
+msgstr "SSH 主机缺少连接参数"
+
+msgid "Cannot add the local host twice"
+msgstr "不能重复添加本地主机"
+
+msgid "The local host cannot be removed"
+msgstr "本地主机不能删除"
+
+msgid "Failed to connect to local Docker: {0}"
+msgstr "连接本机 Docker 失败：{0}"
+
+msgid "Failed to negotiate Docker API version: {0}"
+msgstr "协商 Docker API 版本失败：{0}"
+
+msgid "Failed to create SSH Docker client: {0}"
+msgstr "创建 SSH Docker 客户端失败：{0}"
+
+msgid "SSH connection failed (check key/known_hosts and the remote docker CLI): {0}"
+msgstr "SSH 连接失败（请确认密钥/known_hosts 与远端 docker CLI）：{0}"
+
+msgid "SSH connected, but failed to read Docker info: {0}"
+msgstr "SSH 已连接，但读取 Docker 信息失败：{0}"
+
+msgid "Timed out probing Docker"
+msgstr "探测 Docker 超时"
+
+msgid "Failed to probe Docker: {0}"
+msgstr "探测 Docker 失败：{0}"
+
+msgid "Connection successful · Docker v{0} · {1}/{2} containers"
+msgstr "连接成功 · Docker v{0} · {1}/{2} 容器"
+
+msgid "Remove container"
+msgstr "删除容器"
+
+msgid "Remove image"
+msgstr "删除镜像"
+
+msgid "Remove network"
+msgstr "删除网络"
+
+msgid "Remove volume"
+msgstr "删除卷"
+
+msgid "Remove containers"
+msgstr "删除容器"
+
+msgid "Remove images"
+msgstr "删除镜像"
+
+msgid "Remove networks"
+msgstr "删除网络"
+
+msgid "Remove volumes"
+msgstr "删除卷"
+
+msgid "Remove old tags"
+msgstr "删除旧标签"
+
+msgid "Remove tags"
+msgstr "删除标签"
+
+msgid "Remove {0} container(s)?"
+msgstr "删除 {0} 个容器？"
+
+msgid "Remove {0} image(s)?"
+msgstr "删除 {0} 个镜像？"
+
+msgid "Remove {0} network(s)?"
+msgstr "删除 {0} 个网络？"
+
+msgid "Remove {0} volume(s)?"
+msgstr "删除 {0} 个卷？"
+
+msgid "Remove container {0}"
+msgstr "删除容器 {0}"
+
+msgid "Remove image {0}"
+msgstr "删除镜像 {0}"
+
+msgid "Remove network {0}"
+msgstr "删除网络 {0}"
+
+msgid "Remove volume {0}"
+msgstr "删除卷 {0}"
+
+msgid "Remove tag {0}:{1}"
+msgstr "删除标签 {0}:{1}"
+
+msgid "Remove group {0}"
+msgstr "删除分组 {0}"
+
+msgid "This will remove all tags and layers."
+msgstr "这会删除该镜像的全部标签和层。"
+
+msgid "Tag {0} removed"
+msgstr "标签 {0} 已删除"
+
+msgid "Cleanup unused images failed: {0}"
+msgstr "清理未使用镜像失败：{0}"
+
+msgid "Copied {0} chars"
+msgstr "已复制 {0} 个字符"
+
+msgid "Failed to create update directory: {0}"
+msgstr "创建更新目录失败：{0}"
+
+msgid "Failed to switch update link: {0}"
+msgstr "切换更新链接失败：{0}"
+
+msgid "Failed to write update file: {0}"
+msgstr "写入更新文件失败：{0}"
+
+msgid "Release checksums.txt signature is invalid"
+msgstr "发布清单 checksums.txt 的签名无效"
+
+msgid "Release checksums.txt signature is missing"
+msgstr "发布清单 checksums.txt 缺少签名"
+
+msgid "Pick a host from ~/.ssh/config or fill in the details"
+msgstr "从 ~/.ssh/config 选择一台主机，或手动填写"
+
+msgid "{0} hosts found in ~/.ssh/config"
+msgstr "在 ~/.ssh/config 中找到 {0} 台主机"
+
+msgid "Selected"
+msgstr "已选择"
+
+msgid "Use"
+msgstr "选择"
+
+msgid "Manual setup"
+msgstr "手动填写"
+
+msgid "Hide manual fields"
+msgstr "收起手动填写"
+
+msgid "Leave empty to use the SSH target"
+msgstr "留空则使用 SSH 目标作为名称"
+
+msgid "user@host, ~/.ssh/config alias, or a pasted ssh command"
+msgstr "user@host、~/.ssh/config 别名，或直接粘贴 ssh 命令"
+
+msgid "No host aliases found in ~/.ssh/config. Fill in the details below."
+msgstr "~/.ssh/config 里没有可用的主机别名，请在下方手动填写。"
+
+msgid "Edit connection settings"
+msgstr "编辑连接参数"
+
+msgid "Failed to move update into place: {0}"
+msgstr "把更新移动到目标位置失败：{0}"
+
+msgid "Package installation failed (exit code {0})"
+msgstr "安装软件包失败（退出码 {0}）"
+
+msgid "Unused images (safe): removed {0}, freed ~{1}"
+msgstr "未使用镜像（安全）：删除 {0} 个，释放约 {1}"
+
+msgid "curl is required to check for updates, please install curl"
+msgstr "检查更新需要 curl，请先安装 curl"
+
+msgid "A host with the same target already exists: {0}"
+msgstr "已存在相同目标的主机：{0}"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "Adding…"
+msgstr "添加中…"
+
+msgid "Added"
+msgstr "已添加"
+
+msgid "Waiting"
+msgstr "待检测"
+
+msgid "Open"
+msgstr "打开"
+
+msgid "Add & Connect"
+msgstr "添加并连接"
+
+msgid "Retry"
+msgstr "重试"
+
+msgid "Check"
+msgstr "检测"
+
+msgid "Already added"
+msgstr "已添加"
+
+msgid "Docker v{0} · {1}/{2} containers"
+msgstr "Docker v{0} · {1}/{2} 容器"
+
+msgid "Application connection failed"
+msgstr "应用连接失败"
+
+msgid "Host unreachable"
+msgstr "主机不可达"
+
+msgid "Authentication failed"
+msgstr "认证失败"
+
+msgid "Host key not trusted"
+msgstr "主机密钥未信任"
+
+msgid "Remote docker CLI not found"
+msgstr "远端缺少 docker CLI"
+
+msgid "Docker socket unavailable"
+msgstr "Docker socket 不可用"
+
+msgid "Permission denied on the Docker socket"
+msgstr "无权限访问 Docker socket"
+
+msgid "Unexpected docker info output"
+msgstr "docker info 输出无法解析"
+
+msgid "Invalid Docker socket"
+msgstr "Docker socket 格式非法"
+
+msgid "Checking…"
+msgstr "检测中…"
+
+msgid "Switch to this host"
+msgstr "切换到此主机"
+
+msgid "Recheck connection"
+msgstr "重新检测连接"
+
+msgid "Remove host…"
+msgstr "移除主机…"
+
+msgid "Remove host"
+msgstr "移除主机"
+
+msgid "Remove host {0}?"
+msgstr "移除主机 {0}？"
+
+msgid "The containers on that host are not affected."
+msgstr "该主机上的容器不受影响。"

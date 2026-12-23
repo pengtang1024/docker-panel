@@ -93,6 +93,11 @@ export component Overlays inherits Rectangle {
     callback host_test();
     callback host_save();
     callback host_delete();
+    callback host_candidate_action(string);
+    callback host_menu_switch(string);
+    callback host_menu_reprobe(string);
+    callback host_menu_edit(string);
+    callback host_menu_remove(string);
     // —— 确认弹窗动作（app.slint 注入 AppActions）——
     callback confirm_confirm();
     callback confirm_cancel();
@@ -102,12 +107,18 @@ export component Overlays inherits Rectangle {
 
     // —— 卡片 / 分组「···」菜单的几何契约（与 Dropdown.dw 一致）——
     // 分组菜单项更多（停止/重启/合并日志/删除），按是否有运行成员给两种高度
-    property <length> card_menu_w: 124px;
-    property <length> card_menu_h: CardMenu.kind == 4
-        ? (CardMenu.can_stop ? 140px : 112px)
-        : 110px;
+    property <length> card_menu_w: CardMenu.kind == 5 ? 180px : 124px;
+    // 主机菜单项数：重探测 / 编辑固定 2 项，切换（非活动）与移除（非本机）各 +1
+    property <int> host_menu_items: 2
+        + (CardMenu.host_active ? 0 : 1)
+        + (CardMenu.host_local ? 0 : 1);
+    property <length> card_menu_h: CardMenu.kind == 5
+        ? (31px * root.host_menu_items + 7px)
+        : CardMenu.kind == 4
+            ? (CardMenu.can_stop ? 140px : 112px)
+            : 110px;
     // 锚点行底部（ledger-row menu_my = 行顶 + 26px / 行高 30px；tree-band + 24px / 高 28px）
-    property <length> card_menu_anchor_bottom: CardMenu.my + 4px;
+    property <length> card_menu_anchor_bottom: CardMenu.kind == 5 ? CardMenu.my + 24px : CardMenu.my + 4px;
     /// 下方放不下就整体翻到锚点行上方（菜单底贴行底），再按窗口高度兜底 clamp
     property <length> card_menu_y: CardMenu.my + root.card_menu_h + Theme.s1 <= root.height
         ? CardMenu.my
@@ -138,6 +149,8 @@ export component Overlays inherits Rectangle {
         id: CardMenu.id;
         kind: CardMenu.kind;
         can_stop: CardMenu.can_stop;
+        host_active: CardMenu.host_active;
+        host_local: CardMenu.host_local;
         stop_card(id) => { root.card_stop(id); CardMenu.close(); }
         logs(id) => { root.card_logs(id); CardMenu.close(); }
         group_stop(id) => { root.group_stop(id); CardMenu.close(); }
@@ -146,6 +159,10 @@ export component Overlays inherits Rectangle {
         group_remove(id) => { root.group_remove(id); CardMenu.close(); }
         details(id) => { root.card_details(id); CardMenu.close(); }
         remove(id) => { root.card_remove(id); CardMenu.close(); }
+        host_switch(id) => { root.host_menu_switch(id); CardMenu.close(); }
+        host_reprobe(id) => { root.host_menu_reprobe(id); CardMenu.close(); }
+        host_edit(id) => { root.host_menu_edit(id); CardMenu.close(); }
+        host_remove(id) => { root.host_menu_remove(id); CardMenu.close(); }
     }
 
     PullDialog {
@@ -212,6 +229,7 @@ export component Overlays inherits Rectangle {
         test => { root.host_test(); }
         save => { root.host_save(); }
         delete => { root.host_delete(); }
+        candidate_action(alias) => { root.host_candidate_action(alias); }
     }
 
     ConfirmDialog {

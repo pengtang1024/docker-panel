@@ -17,7 +17,7 @@ use std::rc::Rc;
 use slint::{Model, ModelRc, VecModel};
 
 use crate::slint_gen::{
-    ContainerRow, DetailPair, HostRow, ImageRow, LogRow, NetworkRow, VolumeRow,
+    ContainerRow, DetailPair, HostCandidateRow, HostRow, ImageRow, LogRow, NetworkRow, VolumeRow,
 };
 
 thread_local! {
@@ -29,6 +29,7 @@ thread_local! {
     static ENV: Rc<VecModel<DetailPair>> = Rc::new(VecModel::default());
     static LOGS: Rc<VecModel<LogRow>> = Rc::new(VecModel::default());
     static HOSTS: Rc<VecModel<HostRow>> = Rc::new(VecModel::default());
+    static CANDIDATES: Rc<VecModel<HostCandidateRow>> = Rc::new(VecModel::default());
 }
 
 /// 就地同步一个缓存模型：对齐长度 → 逐行比对 → 仅变化行 set_row_data。
@@ -73,6 +74,11 @@ pub fn volumes(data: Vec<VolumeRow>) -> ModelRc<VolumeRow> {
 /// 主机栏模型（须在 UI 线程调用）
 pub fn hosts(data: Vec<HostRow>) -> ModelRc<HostRow> {
     HOSTS.with(|m| sync(Rc::clone(m), data))
+}
+
+/// 添加主机弹窗的 ssh 候选模型（须在 UI 线程调用）
+pub fn host_candidates(data: Vec<HostCandidateRow>) -> ModelRc<HostCandidateRow> {
+    CANDIDATES.with(|m| sync(Rc::clone(m), data))
 }
 
 /// 抽屉详情行模型（须在 UI 线程调用）

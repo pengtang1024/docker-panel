@@ -1,22 +1,128 @@
 // host-dialog.slint — 新增 / 编辑 SSH 主机
+//
+// 新增时默认只做一件事：从 ~/.ssh/config 里点一个别名。手动字段收进
+// 「手动填写」折叠区，只有 ssh config 覆盖不到时才展开；编辑模式直接展开。
 import { Theme } from "theme.slint";
 import { Layout } from "layout.slint";
-import { HostsState } from "hosts-state.slint";
+import { HostCandidateRow, HostsState } from "hosts-state.slint";
 import { VCenterText } from "components-align.slint";
 import { TextField } from "components-form.slint";
 import { TextButton } from "components-interact.slint";
 import { DialogShell } from "components-dialog.slint";
+import { ScrollView } from "@material";
+
+// 候选行：点行把别名填进表单，右侧按钮按状态做「检测 / 添加并连接 / 重试 / 打开」。
+// TouchArea 必须声明在内容布局之前，否则会盖住布局内的按钮热区（规范 #19）。
+component CandidateRow inherits Rectangle {
+    in property <HostCandidateRow> candidate;
+    in property <bool> selected;
+    callback action();
+
+    height: 48px;
+    border-radius: Theme.r_sm;
+    background: root.selected ? Theme.row_sel : touch.has-hover ? Theme.row_hover : transparent;
+
+    property <color> status_color: root.candidate.status == 2 || root.candidate.status == 5 ? Theme.ok
+        : root.candidate.status == 3 ? Theme.err
+        : root.candidate.status == 1 || root.candidate.status == 4 ? Theme.warn
+        : Theme.ink_4;
+    property <string> state_text: root.candidate.status == 1 ? @tr("Checking…")
+        : root.candidate.status == 2 ? @tr("Ready")
+        : root.candidate.status == 3 ? @tr("Failed")
+        : root.candidate.status == 4 ? @tr("Adding…")
+        : root.candidate.status == 5 ? @tr("Added")
+        : @tr("Waiting");
+    property <string> sub_text: root.candidate.status == 2 || root.candidate.status == 5 ? root.candidate.summary
+        : root.candidate.status == 3 ? (root.candidate.detail == "" ? root.candidate.summary : root.candidate.summary + " · " + root.candidate.detail)
+        : root.candidate.target == "" ? root.candidate.alias
+        : root.candidate.proxy == "" ? root.candidate.target
+        : root.candidate.target + " · " + root.candidate.proxy;
+    property <string> action_text: root.candidate.status == 5 ? @tr("Open")
+        : root.candidate.status == 4 ? @tr("Adding…")
+        : root.candidate.status == 2 ? @tr("Add & Connect")
+        : root.candidate.status == 3 ? @tr("Retry")
+        : root.candidate.status == 1 ? @tr("Checking…")
+        : @tr("Check");
+
+    touch := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        // 已添加的行不再回填表单：主操作是右侧的「打开」。
+        clicked => {
+            if (root.candidate.status != 5) {
+                HostsState.form_destination = root.candidate.alias;
+                HostsState.form_label = root.candidate.alias;
+                HostsState.form_status = "";
+            }
+        }
+    }
+
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 10px;
+        padding-right: 8px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            HorizontalLayout {
+                spacing: 6px;
+                VCenterText {
+                    text: root.candidate.alias;
+                    font-size: Theme.fs_md;
+                    font-weight: 600;
+                    color: Theme.ink;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                Rectangle {
+                    width: 6px;
+                    height: 6px;
+                    border-radius: 3px;
+                    background: root.status_color;
+                }
+                VCenterText {
+                    text: root.state_text;
+                    font-size: Theme.fs_xs;
+                    color: root.status_color;
+                }
+            }
+            VCenterText {
+                text: root.sub_text;
+                font-size: Theme.fs_xs;
+                color: root.candidate.status == 3 ? Theme.err : Theme.ink_3;
+                overflow: elide;
+            }
+        }
+
+        TextButton {
+            label: root.action_text;
+            filled: root.candidate.status == 2;
+            outline: root.candidate.status != 2;
+            enabled: root.candidate.status != 1 && root.candidate.status != 4;
+            clicked => { root.action(); }
+        }
+    }
+}
 
 export component HostDialog inherits DialogShell {
     open: HostsState.dialog_open;
     card_width: 460px;
-    card_height: 560px;
+    card_height: 600px;
     close => { root.cancel(); }
 
     callback cancel();
     callback test();
     callback save();
     callback delete();
+    callback candidate_action(string);
+
+    // 保存 / 测试的最低门槛：本机可保存，SSH 主机必须填了目标。
+    // 更深一层的格式校验仍在 Rust 侧（保存时回写状态文案）。
+    property <bool> can_submit: HostsState.form_is_local || HostsState.form_destination != "";
 
     VerticalLayout {
         width: 100%;
@@ -32,19 +138,22 @@ export component HostDialog inherits DialogShell {
                 cross-axis-alignment: center;
                 VerticalLayout {
                     VCenterText {
-                        text: HostsState.editing ? "编辑主机" : "添加主机";
+                        text: HostsState.editing ? @tr("Edit Host") : @tr("Add Host");
                         font-size: Theme.fs_lg;
                         font-weight: 700;
                         color: Theme.ink;
                     }
                     VCenterText {
-                        text: HostsState.form_is_local ? "本机（连接方式不可修改）" : "通过 SSH 连接远程 Docker";
+                        text: HostsState.form_is_local ? @tr("Local machine (connection settings are fixed)")
+                            : HostsState.editing ? @tr("Edit connection settings")
+                            : @tr("Pick a host from ~/.ssh/config or fill in the details");
                         font-size: Theme.fs;
                         color: Theme.ink_3;
+                        overflow: elide;
                     }
                 }
                 TextButton {
-                    label: "关闭";
+                    label: @tr("Close");
                     ghost: true;
                     clicked => { root.cancel(); }
                 }
@@ -57,28 +166,85 @@ export component HostDialog inherits DialogShell {
         VerticalLayout {
             vertical-stretch: 1;
             padding: 20px;
-            spacing: 12px;
+            spacing: 10px;
 
-            VCenterText { text: "主机名称"; font-size: Theme.fs; color: Theme.ink_2; }
-            TextField {
-                text <=> HostsState.form_label;
-                placeholder: "例如：生产 A";
+            // ---- 快速选择：~/.ssh/config 候选 + 探测状态（仅新增）----
+            if HostsState.editing == false && HostsState.form_advanced_open == false && HostsState.candidates.length > 0 : VCenterText {
+                text: @tr("{0} hosts found in ~/.ssh/config", HostsState.candidates.length);
+                font-size: Theme.fs;
+                font-weight: 600;
+                color: Theme.ink_2;
             }
 
-            if !HostsState.form_is_local : VerticalLayout {
-                spacing: 12px;
-                VCenterText { text: "SSH 目标"; font-size: Theme.fs; color: Theme.ink_2; }
+            if HostsState.editing == false && HostsState.form_advanced_open == false && HostsState.candidates.length > 0 : Rectangle {
+                height: 144px;
+                border-radius: Theme.r_md;
+                background: Theme.bg;
+                border-width: 1px;
+                border-color: Theme.line;
+                clip: true;
+
+                sv := ScrollView {
+                    width: 100%;
+                    height: 100%;
+                    vertical-scrollbar-policy: as-needed;
+                    horizontal-scrollbar-policy: always-off;
+                    // Material ScrollView 的 Flickable 不约束子元素宽度：
+                    // 必须显式回填 visible_width / content_height（见 update-dialog 的坑条）。
+                    content_width: self.visible_width;
+                    content_height: HostsState.candidates.length * 48px;
+                    mouse_drag_pan_enabled: false;
+
+                    VerticalLayout {
+                        width: sv.visible_width;
+                        for cand in HostsState.candidates : CandidateRow {
+                            width: parent.width;
+                            candidate: cand;
+                            selected: HostsState.form_destination == cand.alias;
+                            action => { root.candidate_action(cand.alias); }
+                        }
+                    }
+                }
+            }
+
+            if HostsState.editing == false && HostsState.form_advanced_open == false && HostsState.candidates.length == 0 : VCenterText {
+                text: @tr("No host aliases found in ~/.ssh/config. Fill in the details below.");
+                font-size: Theme.fs_sm;
+                color: Theme.ink_3;
+                wrap: word-wrap;
+            }
+
+            if HostsState.editing == false : TextButton {
+                label: HostsState.form_advanced_open ? @tr("Hide manual fields") : @tr("Manual setup");
+                ghost: true;
+                clicked => { HostsState.form_advanced_open = HostsState.form_advanced_open == false; }
+            }
+
+            // ---- 名称 ----
+            VCenterText { text: @tr("Host name"); font-size: Theme.fs; color: Theme.ink_2; }
+            TextField {
+                text <=> HostsState.form_label;
+                placeholder: @tr("Leave empty to use the SSH target");
+            }
+
+            // ---- SSH 目标 + 高级字段 ----
+            if HostsState.form_is_local == false : VerticalLayout {
+                spacing: 6px;
+                VCenterText { text: @tr("SSH target"); font-size: Theme.fs; color: Theme.ink_2; }
                 TextField {
                     text <=> HostsState.form_destination;
-                    placeholder: "user@host 或 ~/.ssh/config 别名";
+                    placeholder: @tr("user@host, ~/.ssh/config alias, or a pasted ssh command");
                 }
+            }
 
+            if HostsState.form_is_local == false && HostsState.form_advanced_open : VerticalLayout {
+                spacing: 10px;
                 HorizontalLayout {
-                    spacing: 12px;
+                    spacing: 10px;
                     VerticalLayout {
                         horizontal-stretch: 1;
                         spacing: 6px;
-                        VCenterText { text: "端口"; font-size: Theme.fs; color: Theme.ink_2; }
+                        VCenterText { text: @tr("Port"); font-size: Theme.fs; color: Theme.ink_2; }
                         TextField {
                             text <=> HostsState.form_port;
                             placeholder: "22";
@@ -87,7 +253,7 @@ export component HostDialog inherits DialogShell {
                     VerticalLayout {
                         horizontal-stretch: 2;
                         spacing: 6px;
-                        VCenterText { text: "远程 Docker socket"; font-size: Theme.fs; color: Theme.ink_2; }
+                        VCenterText { text: @tr("Remote Docker socket"); font-size: Theme.fs; color: Theme.ink_2; }
                         TextField {
                             text <=> HostsState.form_socket;
                             placeholder: "/var/run/docker.sock";
@@ -96,19 +262,22 @@ export component HostDialog inherits DialogShell {
                     }
                 }
 
-                VCenterText { text: "私钥路径（可选，留空使用 ssh-agent / ssh config）"; font-size: Theme.fs; color: Theme.ink_2; }
-                TextField {
-                    text <=> HostsState.form_identity;
-                    placeholder: "~/.ssh/id_ed25519";
-                    font_family: Theme.mono;
+                VerticalLayout {
+                    spacing: 6px;
+                    VCenterText { text: @tr("Private key path (optional; leave empty to use ssh-agent / ssh config)"); font-size: Theme.fs; color: Theme.ink_2; }
+                    TextField {
+                        text <=> HostsState.form_identity;
+                        placeholder: "~/.ssh/id_ed25519";
+                        font_family: Theme.mono;
+                    }
                 }
 
                 VCenterText {
-                    text: "仅支持密钥 / ssh-agent / ssh config；不保存密码。未知主机密钥需先在终端完成一次 ssh 登录。";
+                    text: @tr("Only key / ssh-agent / ssh config are supported; passwords are never stored. For unknown host keys, complete one ssh login in a terminal first.");
                     font-size: Theme.fs_xs;
                     color: Theme.ink_3;
                     wrap: word-wrap;
-                    height: 34px;
+                    height: 28px;
                 }
             }
 
@@ -119,7 +288,7 @@ export component HostDialog inherits DialogShell {
                 font-size: Theme.fs;
                 color: Theme.ink_2;
                 wrap: word-wrap;
-                height: 36px;
+                height: 28px;
             }
         }
 
@@ -135,10 +304,10 @@ export component HostDialog inherits DialogShell {
                 alignment: end;
                 cross-axis-alignment: center;
 
-                if HostsState.editing && !HostsState.form_is_local : TextButton {
-                    label: HostsState.form_confirm_delete ? "确认删除" : "删除";
+                if HostsState.editing && HostsState.form_is_local == false : TextButton {
+                    label: HostsState.form_confirm_delete ? @tr("Confirm Remove") : @tr("Remove");
                     danger: true;
-                    enabled: !HostsState.form_busy;
+                    enabled: HostsState.form_busy == false;
                     clicked => {
                         if (HostsState.form_confirm_delete) {
                             root.delete();
@@ -151,20 +320,20 @@ export component HostDialog inherits DialogShell {
                 Rectangle { horizontal-stretch: 1; }
 
                 TextButton {
-                    label: "测试连接";
+                    label: @tr("Test Connection");
                     outline: true;
-                    enabled: !HostsState.form_busy && !HostsState.form_is_local;
+                    enabled: HostsState.form_busy == false && root.can_submit && HostsState.form_is_local == false;
                     clicked => { root.test(); }
                 }
                 TextButton {
-                    label: "取消";
+                    label: @tr("Cancel");
                     ghost: true;
                     clicked => { root.cancel(); }
                 }
                 TextButton {
-                    label: HostsState.form_busy ? "处理中…" : "保存";
+                    label: HostsState.form_busy ? @tr("Saving…") : @tr("Save");
                     filled: true;
-                    enabled: !HostsState.form_busy;
+                    enabled: HostsState.form_busy == false && root.can_submit;
                     clicked => { root.save(); }
                 }
             }

@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::hosts::{self, HostStatus};
+use crate::i18n::t;
 use crate::models::Msg;
 use crate::ui_state::SharedState;
 
@@ -22,10 +23,10 @@ pub(super) async fn connect_and_update(state: &SharedState, id: &str) -> Result<
     let _guard = CONNECT_LOCK.lock().await;
     let (config, already) = {
         let Ok(s) = state.lock() else {
-            return Err("状态锁失败".into());
+            return Err(t("State lock failed"));
         };
         let Some(rt) = s.hosts.get(id) else {
-            return Err("主机不存在".into());
+            return Err(t("Host not found"));
         };
         if rt.client.is_some() || rt.status == HostStatus::Connecting {
             (None, true)
@@ -36,7 +37,7 @@ pub(super) async fn connect_and_update(state: &SharedState, id: &str) -> Result<
     if already {
         return Ok(());
     }
-    let config = config.ok_or("主机不存在")?;
+    let config = config.ok_or_else(|| t("Host not found"))?;
     {
         if let Ok(mut s) = state.lock() {
             s.hosts
@@ -50,6 +51,10 @@ pub(super) async fn connect_and_update(state: &SharedState, id: &str) -> Result<
         Ok(c) => c,
         Err(e) => {
             if let Ok(mut s) = state.lock() {
+                if let Some(rt) = s.hosts.get_mut(id) {
+                    rt.client = None;
+                    rt.endpoint = None;
+                }
                 s.hosts.set_status(id, HostStatus::Error, e.clone());
             }
             send_msg(state, Msg::HostsChanged);
@@ -59,12 +64,13 @@ pub(super) async fn connect_and_update(state: &SharedState, id: &str) -> Result<
     let client = connected.client.clone();
     {
         let Ok(mut s) = state.lock() else {
-            return Err("状态锁失败".into());
+            return Err(t("State lock failed"));
         };
         let Some(rt) = s.hosts.get_mut(id) else {
             return Ok(());
         };
         rt.client = Some(connected.client);
+        rt.endpoint = Some(connected.endpoint);
         rt.status = HostStatus::Connected;
         rt.last_error.clear();
     }
@@ -126,6 +132,54 @@ pub(super) fn spawn_probe_loop(state: &SharedState) {
                 });
                 tokio::time::sleep(Duration::from_millis(120)).await;
             }
+        }
+    });
+}
+
+/// 主机菜单的「重新探测」：有现成 client 就直接 `info`，否则建连再探测。
+pub fn reprobe_host(state: SharedState, id: String) {
+    let (client, active) = match state.lock() {
+        Ok(s) => (
+            s.hosts.get(&id).and_then(|h| h.client.clone()),
+            s.hosts.active_id() == id,
+        ),
+        Err(_) => {
+            crate::lock::poison("host_switch::reprobe_host");
+            return;
+        }
+    };
+    let rt = match state.lock() {
+        Ok(s) => s.rt.handle().clone(),
+        Err(_) => return,
+    };
+    let Some(client) = client else {
+        rt.spawn(async move {
+            let _ = connect_and_update(&state, &id).await;
+        });
+        return;
+    };
+    // 立即给主机栏一个「检测中」反馈：probe 可能受远端超时影响。
+    if let Ok(mut s) = state.lock() {
+        s.hosts
+            .set_status(&id, HostStatus::Connecting, String::new());
+        let _ = s.tx.send(Msg::HostsChanged);
+    }
+    rt.spawn(async move {
+        let result = hosts::probe(&client).await;
+        if let Ok(mut s) = state.lock() {
+            match result {
+                Ok(probe) => {
+                    s.hosts.set_probe(&id, &probe);
+                    if active {
+                        s.hosts
+                            .set_status(&id, HostStatus::Connected, String::new());
+                    }
+                }
+                Err(e) => {
+                    s.hosts.set_status(&id, HostStatus::Error, e);
+                }
+            }
+            let _ = s.tx.send(Msg::HostsChanged);
         }
     });
 }

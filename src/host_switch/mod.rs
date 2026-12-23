@@ -10,15 +10,22 @@
 //! `probe` 处理非活动主机的后台探测与按需建连。
 
 mod form;
+mod picker;
 mod probe;
+mod target;
 
 use std::sync::atomic::Ordering;
 
 use crate::hosts::{self, HostKind, HostStatus};
+use crate::i18n::t;
 use crate::models::Msg;
 use crate::ui_state::SharedState;
 
 pub use form::{save_host, test_form};
+pub use picker::{
+    cancel as cancel_picker, candidate_action, open as open_picker, CandidateStatus, HostPicker,
+};
+pub use probe::reprobe_host;
 use probe::spawn_probe_loop;
 
 /// SSH 握手串行化：避免切换与后台探测同时对同一台主机建两条隧道。
@@ -87,7 +94,7 @@ pub fn switch_to(state: SharedState, id: String, force: bool) {
             .ok()
             .and_then(|s| s.hosts.get(&id).map(|h| h.config.clone()));
         let Some(config) = config else {
-            finish_switch_failed(&state_t, &id, generation, "主机不存在".into());
+            finish_switch_failed(&state_t, &id, generation, t("Host not found"));
             return;
         };
         let _guard = CONNECT_LOCK.lock().await;
@@ -105,6 +112,7 @@ pub fn switch_to(state: SharedState, id: String, force: bool) {
                 let endpoint = connected.endpoint.clone();
                 if let Some(rt) = s.hosts.get_mut(&id) {
                     rt.client = Some(connected.client.clone());
+                    rt.endpoint = Some(endpoint.clone());
                     rt.status = HostStatus::Connected;
                     rt.last_error.clear();
                 }
@@ -123,6 +131,7 @@ pub fn switch_to(state: SharedState, id: String, force: bool) {
             Err(e) => {
                 if let Some(rt) = s.hosts.get_mut(&id) {
                     rt.client = None;
+                    rt.endpoint = None;
                 }
                 s.hosts.set_status(&id, HostStatus::Error, e.clone());
                 s.hosts.set_active(&id);
@@ -172,6 +181,7 @@ fn finish_switch_failed(state: &SharedState, id: &str, generation: u64, err: Str
         s.switching = false;
         if let Some(rt) = s.hosts.get_mut(id) {
             rt.client = None;
+            rt.endpoint = None;
         }
         s.hosts.set_status(id, HostStatus::Error, err.clone());
         s.hosts.set_active(id);

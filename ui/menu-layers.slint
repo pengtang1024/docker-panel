@@ -103,15 +103,49 @@ export component CardMenuLayer inherits Dropdown {
     in property <int> kind: 0;
     /// 容器菜单的「停止」只在运行中显示：对已停止容器调 toggle 会把它启动，语义相反
     in property <bool> can_stop: false;
+    /// kind=5（主机菜单）：活动主机隐藏「切换」，本机隐藏「移除」
+    in property <bool> host_active: false;
+    in property <bool> host_local: false;
     callback stop_card(string);
     callback logs(string);
     callback details(string);
     callback remove(string);
+    // —— 主机（kind=5）操作 ——
+    callback host_switch(string);
+    callback host_reprobe(string);
+    callback host_edit(string);
+    callback host_remove(string);
     // —— 分组（kind=4）操作：统一作用于组内全部容器 ——
     callback group_stop(string);
     callback group_restart(string);
     callback group_logs(string);
     callback group_remove(string);
+
+    // 主机菜单比资源菜单宽：中文「编辑连接参数」+ 图标需要约 180px。
+    dw: root.kind == 5 ? 180px : 124px;
+
+    // 主机：切换 / 重探测 / 编辑 / 移除（本机不可移除）
+    if root.kind == 5 && root.host_active == false : MenuItem {
+        icon_name: "play";
+        label: @tr("Switch to this host");
+        clicked => { root.host_switch(root.id); }
+    }
+    if root.kind == 5 : MenuItem {
+        icon_name: "restart";
+        label: @tr("Recheck connection");
+        clicked => { root.host_reprobe(root.id); }
+    }
+    if root.kind == 5 : MenuItem {
+        icon_name: "settings";
+        label: @tr("Edit Host");
+        clicked => { root.host_edit(root.id); }
+    }
+    if root.kind == 5 && root.host_local == false : MenuItem {
+        icon_name: "trash";
+        label: @tr("Remove host…");
+        danger: true;
+        clicked => { root.host_remove(root.id); }
+    }
 
     // 分组：停止全部 / 重启全部 / 合并日志 / 删除全部
     if root.kind == 4 && root.can_stop : MenuItem {
@@ -147,13 +181,13 @@ export component CardMenuLayer inherits Dropdown {
         label: @tr("Logs");
         clicked => { root.logs(root.id); }
     }
-    // 镜像 / 网络 / 卷：详情 + 删除（分组 kind=4 有自己的菜单项，不复用）
-    if root.kind != 0 && root.kind != 4 : MenuItem {
+    // 镜像 / 网络 / 卷：详情 + 删除（分组 kind=4 与主机 kind=5 有自己的菜单项，不复用）
+    if root.kind > 0 && root.kind < 4 : MenuItem {
         icon_name: "info";
         label: @tr("Details");
         clicked => { root.details(root.id); }
     }
-    if root.kind != 4 : MenuItem {
+    if root.kind < 4 : MenuItem {
         icon_name: "trash";
         label: @tr("Remove");
         danger: true;

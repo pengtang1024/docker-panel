@@ -1,0 +1,212 @@
+//! 候选发现与自动探测队列。
+//!
+//! 打开弹窗时一次性枚举 `~/.ssh/config` 的具体别名，然后按并发上限逐个
+//! 「解析生效值 → SSH 预检 + 远端 docker info」。所有结果都先比对代际，
+//! 弹窗已关闭或已重开时直接丢弃。
+
+use std::sync::Arc;
+
+use crate::hosts::{self, ProbeFailure, ProbeStage};
+use crate::ui_state::SharedState;
+
+use super::{
+    send_changed, with_entry, CandidateStatus, AUTO_PROBE_MAX, DEFAULT_SOCKET, PROBE_CONCURRENCY,
+};
+
+/// 打开弹窗：读取 ssh config、标记已添加的主机、启动并发探测。
+pub fn open(state: &SharedState) {
+    let aliases = match hosts::discover_aliases() {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("[hosts] cannot read ssh config: {e}");
+            Vec::new()
+        }
+    };
+    let generation = {
+        let Ok(mut s) = state.lock() else {
+            crate::lock::poison("host_switch::picker::open");
+            return;
+        };
+        let existing: Vec<(String, String)> = s
+            .hosts
+            .iter()
+            .filter_map(|h| {
+                h.config
+                    .ssh
+                    .as_ref()
+                    .map(|ssh| (ssh.destination.to_ascii_lowercase(), h.config.id.clone()))
+            })
+            .collect();
+        s.host_picker.generation += 1;
+        let generation = s.host_picker.generation;
+        s.host_picker.entries = aliases
+            .into_iter()
+            .map(|alias| {
+                let host_id = existing
+                    .iter()
+                    .find(|(dest, _)| dest == &alias.to_ascii_lowercase())
+                    .map(|(_, id)| id.clone());
+                super::Candidate::new(alias, host_id)
+            })
+            .collect();
+        generation
+    };
+    send_changed(state);
+    spawn_probes(state.clone(), generation);
+}
+
+/// 关闭弹窗：递增代际，在途探测结果全部作废。
+pub fn cancel(state: &SharedState) {
+    if let Ok(mut s) = state.lock() {
+        s.host_picker.generation += 1;
+    }
+}
+
+/// 重新探测一条失败 / 待检测的候选。
+pub(super) fn reprobe(state: SharedState, alias: &str) {
+    let generation = {
+        let Ok(mut s) = state.lock() else {
+            return;
+        };
+        let generation = s.host_picker.generation;
+        if let Some(c) = s.host_picker.entries.iter_mut().find(|c| c.alias == alias) {
+            if matches!(c.status, CandidateStatus::Idle | CandidateStatus::Failed) {
+                c.status = CandidateStatus::Idle;
+            }
+        }
+        generation
+    };
+    spawn_probes(state, generation);
+}
+
+/// 为所有待探测候选起任务；并发上限由信号量保证。
+fn spawn_probes(state: SharedState, generation: u64) {
+    let rt = match state.lock() {
+        Ok(s) => s.rt.handle().clone(),
+        Err(_) => {
+            crate::lock::poison("host_switch::picker::spawn_probes");
+            return;
+        }
+    };
+    rt.spawn(async move {
+        let aliases: Vec<String> = {
+            let Ok(s) = state.lock() else { return };
+            if s.host_picker.generation != generation {
+                return;
+            }
+            s.host_picker
+                .entries
+                .iter()
+                .filter(|c| c.status == CandidateStatus::Idle)
+                .take(AUTO_PROBE_MAX)
+                .map(|c| c.alias.clone())
+                .collect()
+        };
+        let sem = Arc::new(tokio::sync::Semaphore::new(PROBE_CONCURRENCY));
+        for alias in aliases {
+            let Ok(permit) = sem.clone().acquire_owned().await else {
+                break;
+            };
+            let state_t = state.clone();
+            tokio::spawn(async move {
+                let _permit = permit;
+                probe_one(&state_t, generation, &alias).await;
+            });
+        }
+    });
+}
+
+/// 单条候选：解析 → 预检。任一步失败都只写这一行。
+async fn probe_one(state: &SharedState, generation: u64, alias: &str) {
+    if !with_entry(state, generation, alias, |c| {
+        c.status = CandidateStatus::Probing;
+    }) {
+        return;
+    }
+    send_changed(state);
+
+    let alias_owned = alias.to_string();
+    let resolved = tokio::task::spawn_blocking(move || hosts::resolve_ssh(&alias_owned)).await;
+    let resolved = match resolved {
+        Ok(Ok(r)) => r,
+        Ok(Err(e)) => {
+            finish_failure(
+                state,
+                generation,
+                alias,
+                ProbeFailure {
+                    stage: ProbeStage::Ssh,
+                    summary: "Host unreachable",
+                    detail: e,
+                },
+            );
+            return;
+        }
+        Err(_) => {
+            finish_failure(
+                state,
+                generation,
+                alias,
+                ProbeFailure {
+                    stage: ProbeStage::Ssh,
+                    summary: "Host unreachable",
+                    detail: "SSH resolution task failed".into(),
+                },
+            );
+            return;
+        }
+    };
+
+    let target = resolved.target();
+    let proxy = resolved.proxy();
+    if !with_entry(state, generation, alias, |c| {
+        c.target = target;
+        c.proxy = proxy;
+    }) {
+        return;
+    }
+    send_changed(state);
+
+    let alias_owned = alias.to_string();
+    let probed =
+        tokio::task::spawn_blocking(move || hosts::probe_ssh(&alias_owned, DEFAULT_SOCKET)).await;
+    match probed {
+        Ok(Ok(info)) => finish_ready(state, generation, alias, info),
+        Ok(Err(failure)) => finish_failure(state, generation, alias, failure),
+        Err(_) => finish_failure(
+            state,
+            generation,
+            alias,
+            ProbeFailure {
+                stage: ProbeStage::App,
+                summary: "Application connection failed",
+                detail: "SSH probe task failed".into(),
+            },
+        ),
+    }
+}
+
+fn finish_ready(state: &SharedState, generation: u64, alias: &str, info: hosts::RemoteInfo) {
+    let changed = with_entry(state, generation, alias, |c| {
+        if c.status != CandidateStatus::Added {
+            c.status = CandidateStatus::Ready;
+            c.info = Some(info);
+            c.failure = None;
+        }
+    });
+    if changed {
+        send_changed(state);
+    }
+}
+
+fn finish_failure(state: &SharedState, generation: u64, alias: &str, failure: ProbeFailure) {
+    let changed = with_entry(state, generation, alias, |c| {
+        if c.status != CandidateStatus::Added {
+            c.status = CandidateStatus::Failed;
+            c.failure = Some(failure);
+        }
+    });
+    if changed {
+        send_changed(state);
+    }
+}

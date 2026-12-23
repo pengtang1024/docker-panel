@@ -41,6 +41,8 @@ pub struct HostRuntime {
     pub running: i32,
     pub total: i32,
     pub client: Option<Docker>,
+    /// 当前客户端对应的连接目标（激活主机时交给 `docker::set_active`）。
+    pub endpoint: Option<crate::docker::ActiveTarget>,
 }
 
 impl HostRuntime {
@@ -58,6 +60,7 @@ impl HostRuntime {
             running: 0,
             total: 0,
             client: None,
+            endpoint: None,
         }
     }
 
@@ -67,6 +70,7 @@ impl HostRuntime {
         self.config = config;
         if conn_changed {
             self.client = None;
+            self.endpoint = None;
             self.status = if self.config.kind == HostKind::Local {
                 HostStatus::Local
             } else {
@@ -120,10 +124,10 @@ impl HostRegistry {
     pub fn add(&mut self, config: HostConfig) -> Result<(), String> {
         config.validate()?;
         if config.kind == HostKind::Local {
-            return Err("不能重复添加本地主机".into());
+            return Err(crate::i18n::t("Cannot add the local host twice"));
         }
         if self.hosts.contains_key(&config.id) {
-            return Err("主机 ID 已存在".into());
+            return Err(crate::i18n::t("Host ID already exists"));
         }
         self.hosts
             .insert(config.id.clone(), HostRuntime::new(config));
@@ -136,18 +140,18 @@ impl HostRegistry {
         let runtime = self
             .hosts
             .get_mut(&config.id)
-            .ok_or_else(|| "主机不存在".to_string())?;
+            .ok_or_else(|| crate::i18n::t("Host not found"))?;
         Ok(runtime.replace_config(config))
     }
 
     pub fn remove(&mut self, id: &str) -> Result<(), String> {
         if id == "local" {
-            return Err("本地主机不能删除".into());
+            return Err(crate::i18n::t("The local host cannot be removed"));
         }
         self.hosts
             .remove(id)
             .map(|_| ())
-            .ok_or_else(|| "主机不存在".to_string())
+            .ok_or_else(|| crate::i18n::t("Host not found"))
     }
 
     pub fn set_status(&mut self, id: &str, status: HostStatus, error: String) -> bool {

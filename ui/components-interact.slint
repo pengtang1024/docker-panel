@@ -273,6 +273,8 @@ export component MenuItem inherits Rectangle {
 
     property <string> icon_commands: root.icon_name == "trash" ? IconPaths.trash
         : root.icon_name == "restart" ? IconPaths.restart
+        : root.icon_name == "play" ? IconPaths.play
+        : root.icon_name == "settings" ? IconPaths.settings
         : root.icon_name == "file-text" ? IconPaths.file_text
         : root.icon_name == "info" ? IconPaths.info
         : root.icon_name == "copy" ? IconPaths.copy

@@ -159,7 +159,7 @@ docker-panel/
     ├── volume-list.slint      卷表格列表（inherits TableShell）：名称 · 大小 · 挂载点
     ├── components-list.slint  列表共用基件：ListCols 列宽契约 + ListHeadCell 表头单元格 + TableShell 表格外壳
     ├── skel.slint             骨架屏占位
-    ├── foot-bar.slint         底部 9 项资源概览（含镜像大小）
+    ├── foot-bar.slint         底栏：连接状态 + Docker 版本
     ├── batch-bar.slint        批量操作浮动栏
     ├── drawer-layer.slint     抽屉覆盖层：点击外部关闭捕获层 + 左缘投影渐变 + Drawer（绝对定位，不占布局宽度）
     ├── drawer.slint           右侧抽屉：详情/日志/环境 三 Tab（四种资源共用，滚动容器用 @material ScrollView+ListView）

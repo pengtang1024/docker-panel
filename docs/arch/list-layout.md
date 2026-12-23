@@ -141,11 +141,11 @@
 
 要点：
 
-- **行与底栏是两种口径**：行 = 这个容器占了多少（共享镜像重复计），底栏合计必须去重 = 镜像按 id + 可写层求和 + 卷按卷名。否则底栏会把共享镜像算成 N 份。
+- **行口径**：行 = 这个容器占了多少（共享镜像 / 共享卷按挂载各计一遍，与 `docker ps -s` 的 `virtual` 同口径）；需要全局合计时按镜像 id + 卷名去重，不能逐行相加。
 - **两路采样互相独立**：卷与容器各自 30s 一轮，任一到达都要重算（`Msg::VolumeSizes` / `Msg::ContainerSizes` / `Msg::Containers` 三处都调 `apply_container_sizes`）；新容器要到下一轮采样才有数字，期间显示 0。
-- **共享卷会被每个挂载它的容器各算一遍**，底栏按卷名去重所以合计正确；若将来出现大量共享卷、需要行级公平分摊，再改成按挂载数均摊。
+- **共享卷会被每个挂载它的容器各算一遍**；需要全局合计时按卷名去重，若将来出现大量共享卷、需要行级公平分摊，再改成按挂载数均摊。
 - **排序键必须同源**：排序用 `disk_used`（不是 `size_rw`），否则「点磁盘表头毫无反应」或顺序与显示值不符。
-- 实现：`src/ui_state.rs`（`apply_container_sizes`）、`src/ui_rows/containers.rs`（行与排序）、`src/ui_rows/group_totals.rs`（分组带累加）、`src/consumer.rs`（底栏去重合计）、`src/detail_fmt/container.rs`（抽屉详情）；表头 tooltip 与 `.po` 同步说明该口径。
+- 实现：`src/ui_state.rs`（`apply_container_sizes`）、`src/ui_rows/containers.rs`（行与排序）、`src/ui_rows/group_totals.rs`（分组带累加）、`src/detail_fmt/container.rs`（抽屉详情）；表头 tooltip 与 `.po` 同步说明该口径。
 
 ### 分组操作与合并日志
 

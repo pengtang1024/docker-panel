@@ -1,61 +1,8 @@
-// foot-bar.slint — 底栏（响应式：按 Layout 断点裁剪汇总项，插件态只留容器运行数 + 连接点）
+// foot-bar.slint — 底栏（极简状态栏：连接状态 + Docker 版本）
 import { Theme } from "theme.slint";
 import { VCenterText } from "components-align.slint";
 import { UiState } from "ui-state.slint";
-import { IconPaths } from "icon-paths.slint";
 import { Layout } from "layout.slint";
-
-component OvItem inherits Rectangle {
-    in property <string> label: "";
-    in property <string> val: "";
-    in property <string> ic: "";
-    in property <bool> show_border: true;
-
-    property <string> ic_path: root.ic == "docker" ? IconPaths.container
-        : root.ic == "container" ? IconPaths.container
-        : root.ic == "image" ? IconPaths.image
-        : root.ic == "network" ? IconPaths.network
-        : root.ic == "volume" ? IconPaths.volume
-        : root.ic == "cpu" ? IconPaths.cpu
-        : root.ic == "memory" ? IconPaths.memory
-        : root.ic == "disk" ? IconPaths.disk
-        : "";
-
-    if root.show_border : Rectangle {
-        x: parent.width - 1px;
-        width: 1px;
-        height: 16px;
-        background: Theme.line_2;
-    }
-    // ⚠️ cross-axis-alignment:center 让 Rectangle/OvItem/Text 垂直居中；Path 必须 Rectangle 包裹
-    HorizontalLayout {
-        width: 100%; height: 100%;
-        alignment: center;
-        cross-axis-alignment: center;
-        spacing: Theme.s2;
-        padding-left: Theme.s3;
-        padding-right: Theme.s3;
-        Rectangle {
-            width: 14px; height: 100%;
-            Path {
-                width: 14px; height: 14px;
-                commands: ic_path;
-                viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
-                stroke: Theme.ink_3;
-                stroke-width: 1.5px;
-                stroke-line-cap: round;
-                stroke-line-join: round;
-                fill: transparent;
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-            }
-            visible: ic_path != "";
-        }
-        // .ov-val{font-size:13px;font-weight:700;font-family:var(--m)} / .ov-lbl{font-size:11px}
-        VCenterText { text: root.val; color: Theme.ink; font-size: Theme.fs_md; font-weight: 700; font-family: Theme.mono; }
-        VCenterText { text: root.label; color: Theme.ink_3; font-size: Theme.fs_sm; }
-    }
-}
 
 export component FootBar inherits Rectangle {
     // short（高度<480）把底栏从 Theme.foot_h(40px) 压到 32px
@@ -64,15 +11,9 @@ export component FootBar inherits Rectangle {
     // prototype: .foot{border-top:1px solid var(--line)}
     Rectangle { y: 0px; width: 100%; height: 1px; background: Theme.line; }
 
-    // 连接 / 版本 / 状态 / 资源汇总全部读 UiState（Rust 单写入方，规范 #27）
-    //
-    // 分档口径（统一读 Layout 语义档位，避免否定运算符前缀写法）：
-    //   roomy(full/wide)：完整 9 项 + 右汇总文本（现状）
-    //   standard：容器数 / CPU / 内存 / 磁盘 + 连接状态
-    //   compact/tight（at-least-tight 起）：容器数 + 连接状态 + CPU / 内存
-    //   micro/mini（at-least-tight 以下）：仅容器运行数 + 连接状态点
-
-    // ⚠️ cross-axis-alignment:center 让所有子元素（状态点/分隔线/OvItem/Text）垂直居中
+    // 只报稳定状态：连接状态（点 + 文案，由 docker_ok 推导）与守护进程版本。
+    // 容器 / 镜像 / 网络 / 卷计数在筛选栏与视图 Tab，CPU / 内存 / 磁盘在概览带与
+    // 各视图列表里都有，底栏不再重复（规范 #16）。
     HorizontalLayout {
         width: 100%; height: 100%;
         spacing: 0px;
@@ -81,34 +22,23 @@ export component FootBar inherits Rectangle {
         cross-axis-alignment: center;
 
         Rectangle { width: 6px; height: 6px; border-radius: 3px; background: UiState.docker_ok ? Theme.ok : Theme.stop;}
-        if Layout.at-least-tight : Rectangle { width: Theme.s2; }
+        Rectangle { width: Theme.s2; }
         // 状态位只报**稳定状态**：连接正常 = 就绪，否则 = 已断开。
-        // 操作结果（清理逐项结果 / 拉取进度 / 失败原因）不得写进底栏——多行文本会把
-        // 后面的 OvItem 挤出去；它们要么待在所属弹窗里，要么走右下角浮层 toast。
-        if Layout.at-least-tight : VCenterText {
+        // 操作结果（清理逐项结果 / 拉取进度 / 失败原因）不得写进底栏；它们要么
+        // 待在所属弹窗里，要么走右下角浮层 toast。
+        VCenterText {
             text: UiState.docker_ok ? @tr("Ready") : @tr("Disconnected");
             font-size: Theme.fs_xs;
             color: Theme.ink_3;
         }
 
-        if Layout.at-least-tight : Rectangle { width: 1px; height: 16px; background: Theme.line_2;}
-
-        if Layout.roomy : OvItem { label: @tr("Docker"); val: UiState.docker_version == "" ? "—" : UiState.docker_version; ic: "docker";}
-        // 容器数是唯一贯穿全部档位的汇总项；末项（窄档）去掉右分隔线
-        OvItem { label: @tr("Containers"); val: UiState.running_containers + "/" + UiState.total_containers; ic: "container"; show_border: Layout.at-least-tight;}
-        if Layout.roomy : OvItem { label: @tr("Images"); val: UiState.total_images; ic: "image";}
-        if Layout.roomy : OvItem { label: @tr("Networks"); val: UiState.total_networks; ic: "network";}
-        if Layout.roomy : OvItem { label: @tr("Volumes"); val: UiState.total_volumes; ic: "volume";}
-        if Layout.at-least-tight : OvItem { label: @tr("CPU"); val: UiState.cpu_total; ic: "cpu";}
-        if Layout.at-least-tight : OvItem { label: @tr("Memory"); val: UiState.mem_total; ic: "memory"; show_border: Layout.narrow == false;}
-        if Layout.roomy : OvItem { label: @tr("Images size"); val: UiState.image_total; ic: "image";}
-        if Layout.narrow == false : OvItem { label: @tr("Disk"); val: UiState.disk_total; ic: "disk"; show_border: false;}
-
         Rectangle { horizontal-stretch: 1; }
 
-        if Layout.roomy : VCenterText {
-            text: @tr("{0} containers · {1} images · {2} nets · {3} vols", UiState.total_containers, UiState.total_images, UiState.total_networks, UiState.total_volumes);
+        // 守护进程版本：空串（尚未取到）也显示占位符，不伪造版本号
+        VCenterText {
+            text: @tr("Docker") + " " + (UiState.docker_version == "" ? "—" : UiState.docker_version);
             font-size: Theme.fs_xs;
+            font-family: Theme.mono;
             color: Theme.ink_3;
         }
     }

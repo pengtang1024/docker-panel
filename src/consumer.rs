@@ -155,37 +155,10 @@ fn apply_ui(state: &SharedState, ui_weak: &Weak<MainWindow>, pending: &mut Drain
     } else {
         s.batch.selected_ids.len()
     };
-    let running_count = s.containers.iter().filter(|c| c.is_running()).count();
     let containers_len = s.containers.len();
     let images_len = s.images.len();
     let networks_len = s.networks.len();
     let volumes_len = s.volumes.len();
-    // 底部状态栏的资源汇总（全局口径 = 全部容器，与「N/N 容器」同源，
-    // 不是筛选后的可见集合）：
-    //   CPU / 内存只累加**运行中**容器（停止的容器没有实时占用，
-    //   且其 cpu_percent 是停止前残留的陈旧值）；磁盘是可写层累计值，
-    //   停止后依然成立 → 累加全部（口径与分组带汇总一致）。
-    let mut cpu_total = 0.0f64;
-    let mut mem_total = 0u64;
-    for c in s.containers.iter().filter(|c| c.is_running()) {
-        cpu_total += c.cpu_percent;
-        mem_total += c.mem_usage;
-    }
-    // 底栏「磁盘」= 镜像去重 + 容器可写层 + 挂载卷去重，与 `docker system df`
-    // 的 Images + Containers + Local Volumes 同口径（行里的 disk_used 含共享镜像，
-    // 逐行相加会把共享镜像重复计入，故合计不能简单求和）。
-    let mut disk_total: u64 = s.images.iter().map(|i| i.size.max(0) as u64).sum::<u64>()
-        + s.containers.iter().map(|c| c.size_rw).sum::<u64>();
-    let mut counted_vols: std::collections::HashSet<&str> = std::collections::HashSet::new();
-    for c in &s.containers {
-        for v in &c.volumes {
-            if counted_vols.insert(v.as_str()) {
-                disk_total += s.volume_sizes.get(v).copied().unwrap_or(0);
-            }
-        }
-    }
-    // 镜像总占用（底栏「镜像大小」）：全部镜像 size 之和，与容器可写层互补
-    let image_total: i64 = s.images.iter().map(|i| i.size).sum();
     // 行模型代际（per-list）：排序/筛选/搜索变更时回调会重建行并递增对应列表
     // 的代际。这批行是锁内按当时条件建的，锁外才写 UI —— 期间条件若被改过，
     // 落地就会让列表顺序与排序箭头打架，故应用前逐列表比对，不一致就丢弃。
@@ -284,24 +257,10 @@ fn apply_ui(state: &SharedState, ui_weak: &Weak<MainWindow>, pending: &mut Drain
         ui.global::<UiState>().set_batch_count(batch_count as i32);
         ui.global::<UiState>()
             .set_total_containers(containers_len as i32);
-        ui.global::<UiState>()
-            .set_running_containers(running_count as i32);
         ui.global::<UiState>().set_total_images(images_len as i32);
         ui.global::<UiState>()
             .set_total_networks(networks_len as i32);
         ui.global::<UiState>().set_total_volumes(volumes_len as i32);
-        // 底部状态栏资源汇总（此前这三个属性从未被写入 → 恒显示 0% / 0MB）
-        ui.global::<UiState>()
-            .set_cpu_total(SharedString::from(format!("{cpu_total:.1}%")));
-        ui.global::<UiState>().set_mem_total(SharedString::from(
-            crate::detail_fmt::format_bytes_compact(mem_total),
-        ));
-        ui.global::<UiState>().set_disk_total(SharedString::from(
-            crate::detail_fmt::format_bytes_compact(disk_total),
-        ));
-        ui.global::<UiState>().set_image_total(SharedString::from(
-            crate::detail_fmt::format_bytes_compact(image_total.unsigned_abs()),
-        ));
         if let Some(v) = res.docker_ok {
             ui.global::<UiState>().set_docker_ok(v);
         }

@@ -182,7 +182,7 @@ invoke_from_event_loop(move || {
          │    └ ui.set_container_rows / set_image_rows / ...  │
          │  epoch 匹配才 ui.set_log_rows(render::logs_sync(..)) │
          │  ui_apply::apply_drawer(&ui, drawer)               │
-         │  ui.set_total_* / set_running_containers / ...     │
+         │  ui.set_total_* / set_docker_ok / ...              │
          └──────────────────────────────────────────────────┘
 ```
 
@@ -442,4 +442,3 @@ apply 这一段单独量（临时基准，`container_row` ×200 轮取均值 + `
 实测（同一二进制交替 A/B，各 60s，`/proc/<pid>/task/<pid>/schedstat` 第 1 字段，UI 主线程）：**旧 0.206% / 0.197% → 新 0.086% / 0.076%**（≈ −58%），两对方向一致。⚠️ 首版实现只按配额算内存死区，把「13MB 用量 / 8G 配额」的容器钉在 `0B`——**总量降到 0 的那种「收益」是 bug，不是优化**；修完重新测才有上面这组数。代价是数字比真实值「钝」半个显示单位，肉眼不可辨。
 
 **改阈值前先想清**：调大更省 CPU 但数字更钝；调成 0（等于关闭死区）会回到每轮全屏重绘。这是唯一在该路径上验证有效的旋钮，不要再用「量化微条」或「拆片投递」去凑。改完必须**截图核对数值列不是全 0**（死区过大时最容易出的就是这个）。
-

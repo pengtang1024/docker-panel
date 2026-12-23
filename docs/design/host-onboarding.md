@@ -2,7 +2,7 @@
 
 > **一句话**：把「添加主机」从一张 SSH 表单改成「从 `~/.ssh/config` 选一台、自动探测、点一下就连上」，手填字段只作为折叠的高级出口。
 >
-> **状态**：设计提案，未写实现代码｜**适用版本**：0.11.0 之后｜**范围**：主机添加、主机管理入口、连接反馈；不改资源列表、抽屉与整体布局。
+> **状态**：P1 已落地（ssh config 候选枚举、并发 2 自动探测与失败归因、一键「添加并连接」且成功才切换、手动字段折叠、SSH 目标粘贴归一、重复目标拦截）；P2 部分落地（主机行「···」菜单：切换 / 重探测 / 编辑 / 移除确认；测试连接改为 ①-⑤ 五步诊断链；管理复用编辑弹窗，尚未拆独立管理弹窗）；P3 已落地（vendor bollard 补丁让自定义 / rootless 远端 socket 对主连接生效）；P4 部分落地（探测结果 60s 缓存 + ssh config mtime 失效 + 标题行手动刷新）｜**适用版本**：0.11.0 之后｜**范围**：主机添加、主机管理入口、连接反馈；不改资源列表、抽屉与整体布局。
 
 **对应源码**：[host-dialog.slint](../../ui/host-dialog.slint)、[host-rail.slint](../../ui/host-rail.slint)、[hosts-state.slint](../../ui/hosts-state.slint)、[callbacks_hosts.rs](../../src/callbacks_hosts.rs)、[host_switch/](../../src/host_switch/)、[hosts/](../../src/hosts/)
 

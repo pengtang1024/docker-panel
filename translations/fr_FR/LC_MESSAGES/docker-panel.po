@@ -864,58 +864,438 @@ msgid "Checking for updates…"
 msgstr "Recherche de mises à jour…"
 
 msgid "Confirm"
-msgstr ""
+msgstr "Confirmer"
 
 msgid "Exit select"
-msgstr ""
+msgstr "Quitter la sélection"
 
 msgid "Failed to remove tag {0}: {1}"
-msgstr ""
+msgstr "Échec de la suppression du tag {0} : {1}"
 
 msgid "For each image name, keep only latest + highest semver tag, remove older"
-msgstr ""
+msgstr "Pour chaque nom d'image, ne garder que le tag latest et le tag semver le plus élevé, supprimer les anciens"
 
 msgid "Keep latest"
-msgstr ""
+msgstr "Garder latest"
 
 msgid "Keep latest per name"
-msgstr ""
+msgstr "Garder le plus récent par nom"
 
 msgid "Keep latest per name: kept {0}, removed {1} old tag(s), freed {2}"
-msgstr ""
+msgstr "Garder le plus récent par nom : {0} conservé(s), {1} ancien(s) tag(s) supprimé(s), {2} libérés"
 
 msgid "Keep latest per name: nothing to prune ({0} name(s) already clean)"
-msgstr ""
+msgstr "Garder le plus récent par nom : rien à nettoyer ({0} nom(s) déjà propre(s))"
 
 msgid "Keeps {0}, removes {1} old tag(s)"
-msgstr ""
+msgstr "Conserve {0}, supprime {1} ancien(s) tag(s)"
 
 msgid "Remove all images not used by containers (docker image prune -a)"
-msgstr ""
+msgstr "Supprimer toutes les images non utilisées par des conteneurs (docker image prune -a)"
 
 msgid "Remove anonymous volumes not in use"
-msgstr ""
+msgstr "Supprimer les volumes anonymes inutilisés"
 
 msgid "Remove orphaned image layers"
-msgstr ""
+msgstr "Supprimer les couches d'image orphelines"
 
 msgid "Removes {0} container(s): {1}"
-msgstr ""
+msgstr "Supprime {0} conteneur(s) : {1}"
 
 msgid "Removes {0} tag(s) from {1}. The image layers and the latest/highest version tag will be kept."
-msgstr ""
+msgstr "Supprime {0} tag(s) de {1}. Les couches d'image et le tag latest/le plus élevé seront conservés."
 
 msgid "Select"
-msgstr ""
+msgstr "Sélectionner"
 
 msgid "This action cannot be undone."
-msgstr ""
+msgstr "Cette action est irréversible."
 
 msgid "Unused Images"
-msgstr ""
+msgstr "Images inutilisées"
 
 msgid "Unused images (-a): removed {0}, freed {1}"
-msgstr ""
+msgstr "Images inutilisées (-a) : {0} supprimées, {1} libérés"
 
 msgid "Volume"
-msgstr ""
+msgstr "Volume"
+
+# ===== 补全：主机 / 弹窗 / 更新 =====
+
+msgid "Add Host"
+msgstr "Ajouter un hôte"
+
+msgid "+ Add Host"
+msgstr "+ Ajouter un hôte"
+
+msgid "Edit Host"
+msgstr "Modifier l'hôte"
+
+msgid "Machines"
+msgstr "Hôtes"
+
+msgid "Local"
+msgstr "Local"
+
+msgid "Local machine (connection settings are fixed)"
+msgstr "Machine locale (paramètres de connexion fixes)"
+
+msgid "Connect to a remote Docker over SSH"
+msgstr "Se connecter à un Docker distant via SSH"
+
+msgid "Host name"
+msgstr "Nom de l'hôte"
+
+msgid "e.g. Production A"
+msgstr "p. ex. Production A"
+
+msgid "SSH target"
+msgstr "Cible SSH"
+
+msgid "user@host or ~/.ssh/config alias"
+msgstr "user@host ou alias ~/.ssh/config"
+
+msgid "Port"
+msgstr "Port"
+
+msgid "Remote Docker socket"
+msgstr "Socket Docker distante"
+
+msgid "Private key path (optional; leave empty to use ssh-agent / ssh config)"
+msgstr "Chemin de la clé privée (facultatif ; laissez vide pour utiliser ssh-agent / ssh config)"
+
+msgid "Only key / ssh-agent / ssh config are supported; passwords are never stored. For unknown host keys, complete one ssh login in a terminal first."
+msgstr "Seuls la clé / ssh-agent / ssh config sont pris en charge ; les mots de passe ne sont jamais stockés. Pour une clé d'hôte inconnue, effectuez d'abord une connexion ssh dans un terminal."
+
+msgid "Confirm Remove"
+msgstr "Confirmer la suppression"
+
+msgid "Test Connection"
+msgstr "Tester la connexion"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Saving…"
+msgstr "Enregistrement…"
+
+msgid "Saved"
+msgstr "Enregistré"
+
+msgid "Connecting…"
+msgstr "Connexion…"
+
+msgid "Connection failed"
+msgstr "Échec de la connexion"
+
+msgid "Connection failed: {0}"
+msgstr "Échec de la connexion : {0}"
+
+msgid "{0}/{1} containers"
+msgstr "{0}/{1} conteneurs"
+
+msgid "Host connection failed: {0}"
+msgstr "Échec de la connexion à l'hôte : {0}"
+
+msgid "Host not found"
+msgstr "Hôte introuvable"
+
+msgid "Local host not found"
+msgstr "Hôte local introuvable"
+
+msgid "State lock failed"
+msgstr "Échec du verrouillage de l'état"
+
+msgid "Host name cannot be empty"
+msgstr "Le nom de l'hôte ne peut pas être vide"
+
+msgid "Host name cannot be empty and must be at most 64 characters"
+msgstr "Le nom de l'hôte ne peut pas être vide et doit comporter au plus 64 caractères"
+
+msgid "SSH port must be a number"
+msgstr "Le port SSH doit être un nombre"
+
+msgid "SSH port must be between 1 and 65535"
+msgstr "Le port SSH doit être compris entre 1 et 65535"
+
+msgid "SSH target cannot be empty"
+msgstr "La cible SSH ne peut pas être vide"
+
+msgid "Invalid SSH target"
+msgstr "Cible SSH invalide"
+
+msgid "SSH target cannot contain spaces"
+msgstr "La cible SSH ne peut pas contenir d'espaces"
+
+msgid "Remote Docker socket must be an absolute path"
+msgstr "Le socket Docker distant doit être un chemin absolu"
+
+msgid "Remote Docker socket cannot contain a colon or newline"
+msgstr "Le socket Docker distant ne peut pas contenir de deux-points ni de saut de ligne"
+
+msgid "Invalid private key path"
+msgstr "Chemin de clé privée invalide"
+
+msgid "Connection timeout must be between 1 and 60 seconds"
+msgstr "Le délai de connexion doit être compris entre 1 et 60 secondes"
+
+msgid "Host ID must be 1-32 characters"
+msgstr "L'ID de l'hôte doit comporter de 1 à 32 caractères"
+
+msgid "Host ID may only contain letters, digits, - and _"
+msgstr "L'ID de l'hôte ne peut contenir que des lettres, des chiffres, - et _"
+
+msgid "Host ID already exists"
+msgstr "L'ID de l'hôte existe déjà"
+
+msgid "Local host ID must be 'local'"
+msgstr "L'ID de l'hôte local doit être « local »"
+
+msgid "Local host cannot have SSH settings"
+msgstr "L'hôte local ne peut pas avoir de paramètres SSH"
+
+msgid "SSH host is missing connection settings"
+msgstr "L'hôte SSH n'a pas de paramètres de connexion"
+
+msgid "Cannot add the local host twice"
+msgstr "Impossible d'ajouter deux fois l'hôte local"
+
+msgid "The local host cannot be removed"
+msgstr "L'hôte local ne peut pas être supprimé"
+
+msgid "Failed to connect to local Docker: {0}"
+msgstr "Échec de la connexion au Docker local : {0}"
+
+msgid "Failed to negotiate Docker API version: {0}"
+msgstr "Échec de la négociation de la version de l'API Docker : {0}"
+
+msgid "Failed to create SSH Docker client: {0}"
+msgstr "Échec de la création du client Docker SSH : {0}"
+
+msgid "SSH connection failed (check key/known_hosts and the remote docker CLI): {0}"
+msgstr "Échec de la connexion SSH (vérifiez la clé/known_hosts et la CLI docker distante) : {0}"
+
+msgid "SSH connected, but failed to read Docker info: {0}"
+msgstr "SSH connecté, mais échec de la lecture des informations Docker : {0}"
+
+msgid "Timed out probing Docker"
+msgstr "Délai dépassé lors de la détection de Docker"
+
+msgid "Failed to probe Docker: {0}"
+msgstr "Échec de la détection de Docker : {0}"
+
+msgid "Connection successful · Docker v{0} · {1}/{2} containers"
+msgstr "Connexion réussie · Docker v{0} · {1}/{2} conteneurs"
+
+msgid "Remove container"
+msgstr "Supprimer le conteneur"
+
+msgid "Remove image"
+msgstr "Supprimer l'image"
+
+msgid "Remove network"
+msgstr "Supprimer le réseau"
+
+msgid "Remove volume"
+msgstr "Supprimer le volume"
+
+msgid "Remove containers"
+msgstr "Supprimer les conteneurs"
+
+msgid "Remove images"
+msgstr "Supprimer les images"
+
+msgid "Remove networks"
+msgstr "Supprimer les réseaux"
+
+msgid "Remove volumes"
+msgstr "Supprimer les volumes"
+
+msgid "Remove old tags"
+msgstr "Supprimer les anciens tags"
+
+msgid "Remove tags"
+msgstr "Supprimer les tags"
+
+msgid "Remove {0} container(s)?"
+msgstr "Supprimer {0} conteneur(s) ?"
+
+msgid "Remove {0} image(s)?"
+msgstr "Supprimer {0} image(s) ?"
+
+msgid "Remove {0} network(s)?"
+msgstr "Supprimer {0} réseau(x) ?"
+
+msgid "Remove {0} volume(s)?"
+msgstr "Supprimer {0} volume(s) ?"
+
+msgid "Remove container {0}"
+msgstr "Supprimer le conteneur {0}"
+
+msgid "Remove image {0}"
+msgstr "Supprimer l'image {0}"
+
+msgid "Remove network {0}"
+msgstr "Supprimer le réseau {0}"
+
+msgid "Remove volume {0}"
+msgstr "Supprimer le volume {0}"
+
+msgid "Remove tag {0}:{1}"
+msgstr "Supprimer le tag {0}:{1}"
+
+msgid "Remove group {0}"
+msgstr "Supprimer le groupe {0}"
+
+msgid "This will remove all tags and layers."
+msgstr "Cela supprimera tous les tags et toutes les couches."
+
+msgid "Tag {0} removed"
+msgstr "Tag {0} supprimé"
+
+msgid "Cleanup unused images failed: {0}"
+msgstr "Échec du nettoyage des images inutilisées : {0}"
+
+msgid "Copied {0} chars"
+msgstr "{0} caractères copiés"
+
+msgid "Failed to create update directory: {0}"
+msgstr "Échec de la création du répertoire de mise à jour : {0}"
+
+msgid "Failed to switch update link: {0}"
+msgstr "Échec du basculement du lien de mise à jour : {0}"
+
+msgid "Failed to write update file: {0}"
+msgstr "Échec de l'écriture du fichier de mise à jour : {0}"
+
+msgid "Release checksums.txt signature is invalid"
+msgstr "La signature de checksums.txt de la version est invalide"
+
+msgid "Release checksums.txt signature is missing"
+msgstr "La signature de checksums.txt de la version est manquante"
+
+msgid "Pick a host from ~/.ssh/config or fill in the details"
+msgstr "Choisissez un hôte dans ~/.ssh/config ou remplissez les champs"
+
+msgid "{0} hosts found in ~/.ssh/config"
+msgstr "{0} hôtes trouvés dans ~/.ssh/config"
+
+msgid "Selected"
+msgstr "Sélectionné"
+
+msgid "Use"
+msgstr "Utiliser"
+
+msgid "Manual setup"
+msgstr "Configuration manuelle"
+
+msgid "Hide manual fields"
+msgstr "Masquer les champs manuels"
+
+msgid "Leave empty to use the SSH target"
+msgstr "Laissez vide pour utiliser la cible SSH"
+
+msgid "user@host, ~/.ssh/config alias, or a pasted ssh command"
+msgstr "user@host, alias ~/.ssh/config ou commande ssh collée"
+
+msgid "No host aliases found in ~/.ssh/config. Fill in the details below."
+msgstr "Aucun alias d'hôte trouvé dans ~/.ssh/config. Remplissez les champs ci-dessous."
+
+msgid "Edit connection settings"
+msgstr "Modifier les paramètres de connexion"
+
+msgid "Failed to move update into place: {0}"
+msgstr "Impossible de déplacer la mise à jour à sa place : {0}"
+
+msgid "Package installation failed (exit code {0})"
+msgstr "Échec de l'installation du paquet (code de sortie {0})"
+
+msgid "Unused images (safe): removed {0}, freed ~{1}"
+msgstr "Images inutilisées (sûr) : {0} supprimées, ~{1} libérés"
+
+msgid "curl is required to check for updates, please install curl"
+msgstr "curl est nécessaire pour rechercher les mises à jour, veuillez l'installer"
+
+msgid "A host with the same target already exists: {0}"
+msgstr "Un hôte avec la même cible existe déjà : {0}"
+
+msgid "Failed"
+msgstr "Échec"
+
+msgid "Adding…"
+msgstr "Ajout…"
+
+msgid "Added"
+msgstr "Ajouté"
+
+msgid "Waiting"
+msgstr "En attente"
+
+msgid "Open"
+msgstr "Ouvrir"
+
+msgid "Add & Connect"
+msgstr "Ajouter et connecter"
+
+msgid "Retry"
+msgstr "Réessayer"
+
+msgid "Check"
+msgstr "Vérifier"
+
+msgid "Already added"
+msgstr "Déjà ajouté"
+
+msgid "Docker v{0} · {1}/{2} containers"
+msgstr "Docker v{0} · {1}/{2} conteneurs"
+
+msgid "Application connection failed"
+msgstr "Échec de la connexion de l'application"
+
+msgid "Host unreachable"
+msgstr "Hôte inaccessible"
+
+msgid "Authentication failed"
+msgstr "Échec de l'authentification"
+
+msgid "Host key not trusted"
+msgstr "Clé d'hôte non approuvée"
+
+msgid "Remote docker CLI not found"
+msgstr "CLI docker distante introuvable"
+
+msgid "Docker socket unavailable"
+msgstr "Socket Docker indisponible"
+
+msgid "Permission denied on the Docker socket"
+msgstr "Permission refusée sur le socket Docker"
+
+msgid "Unexpected docker info output"
+msgstr "Sortie inattendue de docker info"
+
+msgid "Invalid Docker socket"
+msgstr "Socket Docker invalide"
+
+msgid "Checking…"
+msgstr "Vérification…"
+
+msgid "Switch to this host"
+msgstr "Basculer vers cet hôte"
+
+msgid "Recheck connection"
+msgstr "Revérifier la connexion"
+
+msgid "Remove host…"
+msgstr "Supprimer l'hôte…"
+
+msgid "Remove host"
+msgstr "Supprimer l'hôte"
+
+msgid "Remove host {0}?"
+msgstr "Supprimer l'hôte {0} ?"
+
+msgid "The containers on that host are not affected."
+msgstr "Les conteneurs de cet hôte ne sont pas affectés."
+
+msgid "Remote Docker socket (disk sampling only)"
+msgstr "Socket Docker distant (échantillonnage disque uniquement)"

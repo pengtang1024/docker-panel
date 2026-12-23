@@ -10,13 +10,14 @@ component RailAddBtn inherits IconBtn {
     icon_name: "plus";
     size: 24px;
     icon_size: 13px;
-    tip: "添加主机";
+    tip: @tr("Add Host");
 }
 
 export component HostRail inherits Rectangle {
     callback host_select(string);
     callback host_add();
-    callback host_edit(string);
+    /// 打开主机管理菜单：id / 是否活动 / 是否本机 / 菜单锚点（窗口坐标）
+    callback host_menu(string, bool, bool, length, length);
 
     width: Layout.rail-w;
     height: 100%;
@@ -41,7 +42,7 @@ export component HostRail inherits Rectangle {
                 alignment: space-between;
                 cross-axis-alignment: center;
                 VCenterText {
-                    text: "MACHINES";
+                    text: @tr("Machines");
                     font-size: Theme.fs_xs;
                     font-weight: 700;
                     color: Theme.ink_3;
@@ -61,10 +62,12 @@ export component HostRail inherits Rectangle {
                 : h.status == 3 ? Theme.err
                 : Theme.stop;
             property <string> tip_text: h.err != "" ? h.label + " · " + h.err
-                : h.status == 2 ? h.label + " · 连接中…"
-                : h.status == 3 ? h.label + " · 连接失败"
-                : h.total > 0 ? h.label + " · " + h.running + "/" + h.total + " 容器"
-                : h.label + " · " + h.version;
+                : h.status == 2 ? h.label + " · " + @tr("Connecting…")
+                : h.status == 3 ? h.label + " · " + @tr("Connection failed")
+                : h.total > 0 ? h.label + " · " + @tr("{0}/{1} containers", h.running, h.total)
+                : h.version != "" ? h.label + " · " + h.version
+                : h.target != "" ? h.label + " · " + h.target
+                : h.label;
 
             height: Layout.narrow ? 42px : 48px;
             border-radius: Theme.r_md;
@@ -91,13 +94,20 @@ export component HostRail inherits Rectangle {
                     border-radius: 5px;
                     background: dot_color;
                 }
-                IconBtn {
+                narrow_more := IconBtn {
                     flat: true;
-                    icon_name: "settings";
+                    icon_name: "more";
                     size: 20px;
                     icon_size: 10px;
-                    tip: "编辑主机";
-                    clicked => { root.host_edit(h.id); }
+                    tip: @tr("More");
+                    clicked => {
+                        root.host_menu(
+                            h.id,
+                            h.active,
+                            h.kind == 0,
+                            narrow_more.absolute-position.x + narrow_more.width,
+                            narrow_more.absolute-position.y);
+                    }
                 }
             }
 
@@ -126,10 +136,11 @@ export component HostRail inherits Rectangle {
                     }
                     VCenterText {
                         text: h.err != "" ? h.err
-                            : h.status == 2 ? "连接中…"
-                            : h.status == 3 ? "连接失败"
-                            : h.total > 0 ? h.running + "/" + h.total + " 容器"
-                            : h.version;
+                            : h.status == 2 ? @tr("Connecting…")
+                            : h.status == 3 ? @tr("Connection failed")
+                            : h.total > 0 ? @tr("{0}/{1} containers", h.running, h.total)
+                            : h.version != "" ? h.version
+                            : h.target;
                         font-size: Theme.fs_xs;
                         color: h.err != "" || h.status == 3 ? Theme.err : Theme.ink_3;
                         overflow: elide;
@@ -141,12 +152,21 @@ export component HostRail inherits Rectangle {
             if !Layout.narrow : IconBtn {
                 x: parent.width - self.width - Theme.s1;
                 y: (parent.height - self.height) / 2;
+                // 行操作按需出现：悬停或当前活动主机时常显，避免每行都挂一个「···」。
+                hidden: row_touch.has-hover == false && h.active == false;
                 flat: true;
-                icon_name: "settings";
+                icon_name: "more";
                 size: 24px;
                 icon_size: 12px;
-                tip: "编辑主机";
-                clicked => { root.host_edit(h.id); }
+                tip: @tr("More");
+                clicked => {
+                    root.host_menu(
+                        h.id,
+                        h.active,
+                        h.kind == 0,
+                        self.absolute-position.x + self.width,
+                        self.absolute-position.y);
+                }
             }
 
             // 窄屏 tooltip：图标栏没有名称文字，靠提示气泡给出「名称 · 状态」
@@ -176,7 +196,7 @@ export component HostRail inherits Rectangle {
             }
         }
         if !Layout.narrow : TextButton {
-            label: "+ 添加主机";
+            label: @tr("+ Add Host");
             outline: true;
             clicked => { root.host_add(); }
         }

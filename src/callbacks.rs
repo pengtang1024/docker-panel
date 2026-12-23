@@ -507,6 +507,10 @@ fn bind_confirm_dialog(ui: &MainWindow, actions: &AppActions, state: &SharedStat
                         );
                     }
                 }
+                // scope=4 移除主机：data = 主机 id
+                4 => {
+                    crate::host_switch::delete_host(s.clone(), data.clone());
+                }
                 _ => {}
             }
         });

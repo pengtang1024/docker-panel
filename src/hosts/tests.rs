@@ -1,7 +1,7 @@
 //! 主机配置 / 注册表的最小行为测试（不碰真实 Docker、不读写磁盘）。
 
 use super::config::{new_host_id, HostConfig, HostKind, SshConfig};
-use super::connect::{expand_tilde, ssh_url};
+use super::connect::{expand_tilde, shell_quote, ssh_url};
 use super::registry::{HostRegistry, HostRuntime};
 
 #[test]
@@ -66,6 +66,16 @@ fn expands_home_prefix_for_identity_file() {
         format!("{home}/.ssh/id_ed25519")
     );
     assert_eq!(expand_tilde("/abs/key"), "/abs/key");
+}
+
+#[test]
+fn quotes_remote_socket_for_shell() {
+    assert_eq!(
+        shell_quote("unix:///run/user/1000/docker.sock"),
+        "unix:///run/user/1000/docker.sock"
+    );
+    assert_eq!(shell_quote("unix:///a b"), "'unix:///a b'");
+    assert_eq!(shell_quote("a'b"), "'a'\\''b'");
 }
 
 #[test]

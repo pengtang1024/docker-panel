@@ -68,8 +68,8 @@ docker-panel/
 │   ├── consumer.rs            consumer 线程：动态 recv_timeout(≤100ms) + 分批 drain（≤2048）+ 120ms UI 节流（列表刷新由 event_watch 事件驱动）
 │   ├── event_watch.rs         Docker `/events` 订阅：噪声黑名单过滤 + 400ms 双沿合并 + 断流退避重连（列表即时性来源，空闲零请求）
 │   ├── bootstrap.rs           6s stats 采样 interval（整轮一次投递） + 30s 磁盘占用采样（容器可写层 + 卷占用，`/system/df`） + 首屏四列表加载 + inspect 首容器 + 守护进程版本查询（独立任务）+ 主题监听（均在活动主机切换后启动）
-│   ├── host_switch/           主机切换编排：mod（switch_to / 启动 / 删除 / host_generation）、form（弹窗保存与测试连接）、probe（非活动主机 30s 低频探测，并发上限 2）
-│   ├── hosts/                 主机注册表：mod（对外 API）+ config（HostKind / SshConfig / HostConfig 与校验）+ registry（HostStatus / HostRuntime / HostRegistry）+ connect（本地 unix 与 SSH dial-stdio + probe）+ store（`hosts.json` 原子读写）
+│   ├── host_switch/           主机切换编排：mod（switch_to / 启动 / 删除 / host_generation）、form（弹窗保存与测试连接）、picker（添加主机候选：ssh config 发现 / 并发 2 探测 / 添加并连接且成功才激活）、target（SSH 目标串归一：粘贴 ssh 命令 / ssh:// / :port）、probe（非活动主机 30s 低频探测，并发上限 2；菜单重探测 reprobe_host：活动主机直接 info，其余建连）
+│   ├── hosts/                 主机注册表：mod（对外 API）+ config（HostKind / SshConfig / HostConfig 与校验）+ registry（HostStatus / HostRuntime / HostRegistry）+ connect（本地 unix 与 SSH dial-stdio + probe）+ ssh_config（`~/.ssh/config` 只读解析：Include 展开 + 具体 Host 别名枚举）+ ssh_probe（`ssh -G` 生效值解析 + SSH 预检 / 远端 docker info + 失败归因）+ store（`hosts.json` 原子读写）
 │   ├── stale.rs               采样过期判定：连续多轮无样本 → 边沿触发状态位（stats 3 轮 ≈18s / df 2 轮 ≈60s）
 │   │
 │   ├── models.rs              纯数据结构：Msg / ContainerInfo / ImageInfo / ContainerDetail / NetworkInfo / VolumeInfo / ImageDetail / ResourceSort
@@ -159,7 +159,7 @@ docker-panel/
     ├── volume-list.slint      卷表格列表（inherits TableShell）：名称 · 大小 · 挂载点
     ├── components-list.slint  列表共用基件：ListCols 列宽契约 + ListHeadCell 表头单元格 + TableShell 表格外壳
     ├── skel.slint             骨架屏占位
-    ├── foot-bar.slint         底部 9 项资源概览（含镜像大小）
+    ├── foot-bar.slint         底栏：连接状态 + Docker 版本
     ├── batch-bar.slint        批量操作浮动栏
     ├── drawer-layer.slint     抽屉覆盖层：点击外部关闭捕获层 + 左缘投影渐变 + Drawer（绝对定位，不占布局宽度）
     ├── drawer.slint           右侧抽屉：详情/日志/环境 三 Tab（四种资源共用，滚动容器用 @material ScrollView+ListView）

@@ -110,8 +110,10 @@ def check(path: str) -> list[str]:
     if raw_img:
         errs.append("图片走 raw.githubusercontent.com（国内常不可达，应改 jsDelivr）")
 
-    # R0 允许 AGENTS.md 与规则配置层出现旧名（规则声明文本），其余文件零容忍
-    if "dvkit" in nocode and path not in ("AGENTS.md", "docs/agents-rules.md"):
+    # R0 允许 AGENTS.md 与规则配置层出现旧名（规则声明文本），其余文件零容忍。
+    # 旧名拆开拼接：检查脚本自身也不能成为残留命中项。
+    legacy_name = "dv" + "kit"
+    if legacy_name in nocode and path not in ("AGENTS.md", "docs/agents-rules.md"):
         errs.append("出现废弃旧名（R0 禁止）")
 
     # 占位符只查正文；style-guide 里出现的是「被禁写法」的示例，不算

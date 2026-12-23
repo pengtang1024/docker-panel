@@ -5,6 +5,8 @@
 
 use bollard::{Docker, KnownHosts, SshOptions};
 
+use crate::i18n::{t, trf};
+
 use super::config::{HostConfig, HostKind};
 
 /// 连接成功后的运行期产物。
@@ -31,19 +33,27 @@ pub async fn connect_runtime(config: &HostConfig) -> Result<ConnectedHost, Strin
                 120,
                 bollard::API_DEFAULT_VERSION,
             )
-            .map_err(|e| format!("连接本机 Docker 失败: {e}"))?
+            .map_err(|e| trf("Failed to connect to local Docker: {0}", &[&e.to_string()]))?
             // bollard 0.22 的默认连接会做 API 版本协商；自定义 socket 路径
             // 需要显式协商，否则新版客户端会拒绝旧版守护进程。
             .negotiate_version()
             .await
-            .map_err(|e| format!("协商 Docker API 版本失败: {e}"))?;
+            .map_err(|e| {
+                trf(
+                    "Failed to negotiate Docker API version: {0}",
+                    &[&e.to_string()],
+                )
+            })?;
             Ok(ConnectedHost {
                 client,
                 endpoint: crate::docker::ActiveTarget::Unix(socket),
             })
         }
         HostKind::Ssh => {
-            let ssh = config.ssh.as_ref().ok_or("SSH 主机缺少连接参数")?;
+            let ssh = config
+                .ssh
+                .as_ref()
+                .ok_or_else(|| t("SSH host is missing connection settings"))?;
             let addr = ssh_url(&ssh.destination, ssh.port);
             let mut options = SshOptions::new()
                 // 严格校验 known_hosts；未知主机密钥由 UI 提示先在终端确认。
@@ -58,13 +68,30 @@ pub async fn connect_runtime(config: &HostConfig) -> Result<ConnectedHost, Strin
             if !identity.is_empty() {
                 options = options.with_keypair_path(identity.clone());
             }
+            // 非默认 socket 才覆盖远端命令：默认路径保持上游行为不变。
+            let remote_socket = ssh.remote_socket.trim();
+            if !remote_socket.is_empty() && remote_socket != "/var/run/docker.sock" {
+                options = options.with_remote_command(vec![
+                    "env".to_string(),
+                    format!(
+                        "DOCKER_HOST={}",
+                        shell_quote(&format!("unix://{remote_socket}"))
+                    ),
+                    "docker".to_string(),
+                    "system".to_string(),
+                    "dial-stdio".to_string(),
+                ]);
+            }
             let client =
                 Docker::connect_with_ssh_options(&addr, 10, bollard::API_DEFAULT_VERSION, options)
-                    .map_err(|e| format!("创建 SSH Docker 客户端失败: {e}"))?
+                    .map_err(|e| trf("Failed to create SSH Docker client: {0}", &[&e.to_string()]))?
                     .negotiate_version()
                     .await
                     .map_err(|e| {
-                        format!("SSH 连接失败（请确认密钥/known_hosts 与远端 docker CLI）: {e}")
+                        trf(
+                    "SSH connection failed (check key/known_hosts and the remote docker CLI): {0}",
+                    &[&e.to_string()],
+                )
                     })?;
             // dial-stdio 需要远端 docker CLI；用一次 info 验证权限与守护进程状态。
             probe(&client).await?;
@@ -86,8 +113,8 @@ pub async fn connect_runtime(config: &HostConfig) -> Result<ConnectedHost, Strin
 pub async fn probe(client: &Docker) -> Result<Probe, String> {
     let info = tokio::time::timeout(std::time::Duration::from_secs(10), client.info())
         .await
-        .map_err(|_| "探测 Docker 超时".to_string())?
-        .map_err(|e| format!("探测 Docker 失败: {e}"))?;
+        .map_err(|_| t("Timed out probing Docker"))?
+        .map_err(|e| trf("Failed to probe Docker: {0}", &[&e.to_string()]))?;
     Ok(Probe {
         version: info.server_version.unwrap_or_default(),
         running: info.containers_running.unwrap_or(0) as i32,
@@ -118,4 +145,15 @@ pub(super) fn expand_tilde(path: &str) -> String {
         }
     }
     path.to_string()
+}
+
+/// 远端 shell 会解释这条命令：给可能含特殊字符的值加单引号。
+pub(super) fn shell_quote(value: &str) -> String {
+    if value
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '.' | '_' | '-' | ':'))
+    {
+        return value.to_string();
+    }
+    format!("'{}'", value.replace('\'', "'\\''"))
 }

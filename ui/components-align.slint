@@ -18,6 +18,10 @@ export global CardMenu {
     in-out property <string> id: "";
     in-out property <int> kind: 0;
     in-out property <bool> can_stop: false;
+    /// kind=5（主机菜单）：当前主机是否就是活动主机（活动时隐藏「切换」项）
+    in-out property <bool> host_active: false;
+    /// kind=5：本机不可移除
+    in-out property <bool> host_local: false;
     in-out property <length> mx: 0;
     in-out property <length> my: 0;
     public function close() { id = ""; }

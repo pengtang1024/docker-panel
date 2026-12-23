@@ -71,6 +71,10 @@ export global AppActions {
     callback host_test();
     callback host_save();
     callback host_delete();
+    callback host_candidate_action(string);
+    callback host_reprobe(string);
+    callback host_remove(string);
+    callback host_candidates_refresh();
     // —— 自动更新 ——
     callback update_check();
     callback update_close();

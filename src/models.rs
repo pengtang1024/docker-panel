@@ -290,6 +290,8 @@ pub enum Msg {
     HostFormBusy(bool),
     /// 主机弹窗状态文案（测试连接 / 保存结果）
     HostFormStatus(String),
+    /// 主机弹窗的五步诊断链（①SSH可达 ②认证 ③远端 docker CLI ④socket ⑤应用连接）
+    HostFormSteps(String),
     /// 关闭主机弹窗
     HostDialogClose,
 }

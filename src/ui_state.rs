@@ -84,6 +84,8 @@ pub struct AppState {
     pub host_generation: Arc<AtomicU64>,
     /// 正在切换主机（UI 显示连接中，禁止重复切换）。
     pub switching: bool,
+    /// 添加主机弹窗的候选状态（会话态，不落盘）。
+    pub host_picker: crate::host_switch::HostPicker,
 
     pub containers: Vec<ContainerInfo>,
     pub images: Vec<ImageInfo>,
@@ -211,6 +213,7 @@ impl AppState {
             hosts: crate::hosts::HostRegistry::load(),
             host_generation: Arc::new(AtomicU64::new(0)),
             switching: false,
+            host_picker: crate::host_switch::HostPicker::default(),
             containers: Vec::new(),
             images: Vec::new(),
             networks: Vec::new(),

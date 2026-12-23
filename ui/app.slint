@@ -213,9 +213,21 @@ export component MainWindow inherits Window {
 
         // 左侧主机导航：本地 + 多台 SSH 主机的一等入口
         HostRail {
-            host_select(id) => { AppActions.host_select(id); }
+            host_select(id) => { CardMenu.close(); AppActions.host_select(id); }
             host_add => { AppActions.host_add_open(); }
-            host_edit(id) => { AppActions.host_edit_open(id); }
+            host_menu(id, active, local, mx, my) => {
+                if (CardMenu.id == id) {
+                    CardMenu.close();
+                } else {
+                    CardMenu.kind = 5;
+                    CardMenu.host_active = active;
+                    CardMenu.host_local = local;
+                    CardMenu.mx = mx;
+                    CardMenu.my = my;
+                    // id 必须最后写：先写 id 会让菜单带着旧锚点渲染一帧
+                    CardMenu.id = id;
+                }
+            }
         }
 
         content-column := VerticalLayout {
@@ -387,6 +399,12 @@ export component MainWindow inherits Window {
         host_test => { AppActions.host_test(); }
         host_save => { AppActions.host_save(); }
         host_delete => { AppActions.host_delete(); }
+        host_candidate_action(alias) => { AppActions.host_candidate_action(alias); }
+        host_menu_switch(id) => { AppActions.host_select(id); }
+        host_menu_reprobe(id) => { AppActions.host_reprobe(id); }
+        host_menu_edit(id) => { AppActions.host_edit_open(id); }
+        host_menu_remove(id) => { AppActions.host_remove(id); }
+        host_candidates_refresh => { AppActions.host_candidates_refresh(); }
         confirm_confirm => { AppActions.confirm_confirm(); }
         confirm_cancel => { AppActions.confirm_cancel(); }
     }

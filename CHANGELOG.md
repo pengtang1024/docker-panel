@@ -7,6 +7,28 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.13.0] - 2026-12-23
+
+### 新增
+
+- **添加主机弹窗支持从 `~/.ssh/config` 一键选择**：打开「添加主机」时列出配置里的具体 Host 别名（展开 `Include`，跳过通配 / 否定模式），点一行即回填名称与 SSH 目标；手动填写区默认折叠，ssh config 覆盖不到时才展开。
+- **SSH 目标支持直接粘贴**：`ssh user@host -p 2222`、`user@host:2222`、`ssh://user@host:2222` 都会归一成目标 + 端口 + 私钥；名称为空时自动从目标生成。
+- **候选主机自动探测**：打开弹窗后按并发 2 自动执行 `ssh -G` 解析与 SSH 预检，每行显示目标、Docker 版本与容器数，或失败阶段（不可达 / 认证 / 主机密钥 / 缺 docker CLI / socket / 权限）。
+- **一键「添加并连接」**：添加后先建连，成功才切换到该主机并加载工作区；失败时保留当前主机、弹窗不关，可直接重试。已添加的别名显示为「打开」。
+- **主机行「···」管理菜单**：切换到此主机 / 重新检测连接 / 编辑 / 移除（本机不可移除，移除前走确认弹窗）；主机行的编辑入口从孤立齿轮收敛到这个菜单。
+- **候选探测缓存与刷新**：60s 内重复打开添加主机弹窗直接复用上次探测结果（`~/.ssh/config` 修改后按 mtime 自动失效），标题行新增刷新按钮可强制重读配置并重新探测。
+- **主机连接分步诊断**：测试连接先做系统 ssh 预检，弹窗按 ①SSH可达 ②认证 ③远端 docker CLI ④socket ⑤应用连接 显示卡在哪一步，失败时给出对应归因。
+
+### 变更
+
+- **底栏精简为纯状态栏**：只保留连接状态与 Docker 版本，去掉容器 / 镜像 / 网络 / 卷计数、CPU / 内存 / 磁盘 / 镜像大小合计与右侧重复汇总文本（这些信息在筛选栏、视图 Tab、概览带与各列表里已有）；`UiState` 同步删除只服务底栏的 5 个字段与 consumer 的无条件写入。
+- **主机栏细节**：SSH 主机版本未知时副标题回退显示 SSH 目标；行操作「···」只在悬停或活动主机时出现。
+- **自定义远端 socket 对主连接生效**：仓库内置 bollard 0.22 的小补丁（`SshOptions::with_remote_command`），rootless / 非默认 socket 会以 `env DOCKER_HOST=unix://… docker system dial-stdio` 建立主连接，不再只影响磁盘采样。
+
+### 修复
+
+- 添加主机时拦截重复目标，避免同一台机器在主机栏出现两行。
+
 ## [0.12.3] - 2026-12-21
 
 ### 变更
@@ -680,6 +702,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.12.3...develop
+[0.13.0]: https://github.com/pengtang1024/docker-panel/compare/0.12.3...0.13.0
 [0.12.3]: https://github.com/pengtang1024/docker-panel/compare/0.12.2...0.12.3
 [0.12.2]: https://github.com/pengtang1024/docker-panel/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/pengtang1024/docker-panel/compare/0.12.0...v0.12.1

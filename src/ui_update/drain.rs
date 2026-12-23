@@ -247,6 +247,8 @@ drain_result! {
         host_form_busy: bool;
         /// 主机弹窗状态文案
         host_form_status: String;
+        /// 主机弹窗五步诊断链
+        host_form_steps: String;
         /// 主机弹窗开关（Some(false) 关闭）
         host_dialog_open: bool;
     }

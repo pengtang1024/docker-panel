@@ -86,7 +86,7 @@ models.slint struct               Rust consumer 构造
 | `volume-list.slint` | 96 | 卷表格列表（`inherits TableShell`）：名称 · 大小 · 挂载点 | theme / components-list / models / @material |
 | `components-list.slint` | 187 | 列表共用基件：ListCols 列宽契约 + ListHeadCell 表头单元格 + TableShell 表格外壳（3 列可排序表头 + `name_w` 统一下发 + 行列表插槽） | theme / components-align |
 | `skel.slint` | 69 | 骨架屏占位 | theme |
-| `foot-bar.slint` | 102 | 底部 9 项资源概览（Docker 版本 / 容器 / 镜像 / 网络 / 卷 / CPU / 内存 / 镜像大小 / 磁盘） | theme / components-align / ui-state |
+| `foot-bar.slint` | 45 | 底栏：连接状态 + Docker 版本 | theme / components-align / ui-state / layout |
 | `batch-bar.slint` | 39 | 批量操作浮动栏 | theme / components-* / ui-state |
 | `drawer.slint` | 204 | 右侧抽屉三 Tab（详情/日志/环境；`log_only` = 分组合并日志只展示日志面板） | theme / drawer-detail-row / drawer-log-row / components-* / @material（ScrollView+ListView） |
 | `drawer-detail-row.slint` | 152 | 详情/环境行（kv / 代码盒 / 挂载 chip） | theme |
@@ -197,7 +197,7 @@ VCenterText { text: root.data.name; width: root.name_w; horizontal-stretch: 0; o
 各区分档形态：
 
 - **顶栏**：插件态只留 logo + 状态点 + 32px 搜索图标；short 档高度 48 → 40px。
-- **底栏**：插件态只留状态点 + N/N；short 档高度 40 → 32px。
+- **底栏**：任何宽度都只显示连接状态与 Docker 版本；short 档高度 40 → 32px。
 - **台账列显隐**：由父级统一算后下发（`show_disk` ≥ 880、`show_ports` ≥ 1100、`show_bars` ≥ 760、`show_image` / `show_actions` ≥ 640），表头 / 行 / 分组带共用同一组判定（规范 #20；⚠️ 改 `ledger-row.slint` 必同步 `ledger-tree-row.slint`）。
 - **抽屉**：micro/mini 全宽、tight/compact 340px、standard 及以上 400px。
 - **弹窗**：宽高收敛到 `win - 2·pad`，160px 下限。

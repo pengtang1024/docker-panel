@@ -4,7 +4,7 @@ resolver = "2"
 
 [package]
 name = "docker-panel"
-version = "0.12.3"
+version = "0.13.0"
 edition = "2021"
 rust-version = "1.99"
 description = "极简 Docker Engine 桌面管理面板（Rust + Slint，纯软件渲染，单二进制）"
@@ -51,3 +51,9 @@ lto = true            # 链接时优化
 codegen-units = 1     # 单编译单元 = 更好的优化
 strip = "symbols"     # 去除符号表
 panic = "abort"       # panic 直接 abort，省掉 unwind 信息
+
+# 本地 bollard 补丁：SshOptions 增加 remote_command 入口，让主连接也能遵守
+# 自定义远端 socket（rootless Docker）。上游合并后删除 vendor/bollard 与本段。
+# 补丁点记录在 docs/arch/docker-bollard.md。
+[patch.crates-io]
+bollard = { path = "vendor/bollard" }

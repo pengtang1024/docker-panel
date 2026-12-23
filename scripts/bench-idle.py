@@ -4,7 +4,8 @@
 并在测量前确保没有其它实例占着单实例锁；`XDG_CONFIG_HOME` 指到临时目录以免污染真实配置。
 """
 import os, subprocess, time, sys, signal
-BIN="/home/pt/Work/RustProjects/dvkit/target/release/docker-panel"
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BIN=os.path.join(ROOT, "target/release/docker-panel")
 env=dict(os.environ); env["XDG_CONFIG_HOME"]="/tmp/ptrace-cfg3"; env["XDG_RUNTIME_DIR"]="/run/user/1000"
 env["WAYLAND_DISPLAY"]="wayland-0"
 env["DP_PERF"]="1"

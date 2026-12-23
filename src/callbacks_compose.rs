@@ -107,7 +107,7 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
                 &[&count.to_string(), &detail],
             )));
             ui.set_confirm_detail(SharedString::from(&detail));
-            ui.set_confirm_primary(SharedString::from("Remove"));
+            ui.set_confirm_primary(SharedString::from(t("Remove")));
             ui.set_confirm_open(true);
         });
     }

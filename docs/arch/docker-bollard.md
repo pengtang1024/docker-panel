@@ -8,7 +8,7 @@
 
 ## 1. Docker 接入约定
 
-- 连接：**活动主机优先**。`hosts::connect_runtime` 按主机类型建连并写入 `docker::set_active(client, target)`——本机走 `connect_with_unix(路径, 120, API_DEFAULT_VERSION).negotiate_version()`；SSH 走 `connect_with_ssh_options("ssh://目标", 10, API_DEFAULT_VERSION, SshOptions)`（`ssh` feature，内部在远端执行 `docker system dial-stdio`，要求远端有 `docker` CLI，不依赖 sshd 的 `StreamLocalForwarding`）。`docker::connect()` 只返回活动主机客户端的 clone；没有活动主机时才回退旧的 `DOCKER_HOST` 解析（CLI / 测试兼容）。tcp / http 明文远控明确拒绝，不静默回退本机
+- 连接：**活动主机优先**。`hosts::connect_runtime` 按主机类型建连并写入 `docker::set_active(client, target)`——本机走 `connect_with_unix(路径, 120, API_DEFAULT_VERSION).negotiate_version()`；SSH 走 `connect_with_ssh_options("ssh://目标", 10, API_DEFAULT_VERSION, SshOptions)`（`ssh` feature，内部在远端执行 `docker system dial-stdio`，要求远端有 `docker` CLI，不依赖 sshd 的 `StreamLocalForwarding`；远端 socket 非默认时经本地 bollard 补丁改写成 `env DOCKER_HOST=unix://… docker system dial-stdio`，见 §3）。`docker::connect()` 只返回活动主机客户端的 clone；没有活动主机时才回退旧的 `DOCKER_HOST` 解析（CLI / 测试兼容）。tcp / http 明文远控明确拒绝，不静默回退本机
 - SSH 选项：`KnownHosts::Strict`（未知主机密钥直接失败，UI 提示先在终端确认）、`connect_timeout` 与 `channel_acquire_timeout` 取配置值（1–60s，默认 8）；私钥路径可选，`~` 由 `expand_tilde` 展开；端口为 22 时**不拼** `:22`，让 `~/.ssh/config` 的 `Port` 生效
 - **API 版本协商**：自定义路径的 `connect_with_unix` / `connect_with_ssh_options` 不会自动协商，必须显式 `.negotiate_version().await`，否则 bollard 的默认 API 版本高于旧守护进程（如 1.45）时所有调用被拒
 - 错误统一转中文 `String` 上抛，UI 层展示
@@ -48,6 +48,14 @@
 | 依赖 | `futures-util = "0.3"` | 提供 `StreamExt` 调 `.next().await` / `join_all` |
 
 > 升级 bollard 版本时重新核对本表；新增坑条只写在本文件（触发 agents-rules.md §6.1 文档同步）。
+
+## 3. 本地 bollard 补丁（`vendor/bollard/`）
+
+bollard 0.22 的 SSH 传输把远端命令硬编码成 `docker system dial-stdio`，`SshOptions` 没有 socket / 命令入口 → rootless Docker 或自定义 socket 只能影响磁盘采样，主连接照样连默认路径。仓库因此保留一份 0.22.0 源码（`Cargo.toml` 的 `[patch.crates-io]` 指向它），只加一处能力：
+
+- `SshOptions::with_remote_command(Vec<String>)`：覆盖默认远端命令；`src/hosts/connect.rs` 在 `remote_socket != /var/run/docker.sock` 时传 `env DOCKER_HOST=unix://… docker system dial-stdio`（socket 值经 `shell_quote` 单引号转义，远端 shell 不会二次解释）。
+- 补丁点只有两处：`vendor/bollard/src/docker.rs`（字段 + builder）与 `vendor/bollard/src/ssh.rs`（命令构造）。升级 bollard 时重新复制新版源码并重打这两处；上游支持后删除 `vendor/bollard` 与 `[patch.crates-io]`。
+- `vendor/` 是第三方源码，不适用本仓库的 300 行 / 命名规范；不参与 clippy 门禁。
 
 ---
 

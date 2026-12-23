@@ -22,7 +22,8 @@
 ### 变更
 
 - **底栏精简为纯状态栏**：只保留连接状态与 Docker 版本，去掉容器 / 镜像 / 网络 / 卷计数、CPU / 内存 / 磁盘 / 镜像大小合计与右侧重复汇总文本（这些信息在筛选栏、视图 Tab、概览带与各列表里已有）；`UiState` 同步删除只服务底栏的 5 个字段与 consumer 的无条件写入。
-- **主机栏细节**：SSH 主机版本未知时副标题回退显示 SSH 目标；行操作「···」只在悬停或活动主机时出现；远程 socket 字段标注「仅磁盘采样」（主连接固定走 `docker system dial-stdio`）。
+- **主机栏细节**：SSH 主机版本未知时副标题回退显示 SSH 目标；行操作「···」只在悬停或活动主机时出现。
+- **自定义远端 socket 对主连接生效**：仓库内置 bollard 0.22 的小补丁（`SshOptions::with_remote_command`），rootless / 非默认 socket 会以 `env DOCKER_HOST=unix://… docker system dial-stdio` 建立主连接，不再只影响磁盘采样。
 
 ### 修复
 

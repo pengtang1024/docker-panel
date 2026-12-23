@@ -406,8 +406,6 @@ dependencies = [
 [[package]]
 name = "bollard"
 version = "0.22.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "15e55379e4474f36e3dae9b8521923f1ccdb14c54c473d373d8232bff36b4e55"
 dependencies = [
  "base64",
  "bollard-stubs",

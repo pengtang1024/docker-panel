@@ -425,6 +425,7 @@ docker-panel/
 │   ├── docker-panel.desktop
 │   └── docker-panel.svg
 ├── material-1.1.0/         # Slint Material Components（第三方，MIT / SixtyFPS GmbH）
+├── vendor/bollard/         # bollard 0.22.0 本地补丁（第三方，Apache-2.0；只加 SshOptions::with_remote_command）
 ├── licenses/               # 第三方许可全文（Apache-2.0 / BSD / ISC / Zlib / Unicode / Slint RF）
 ├── LICENSE                 # 自有代码 MIT
 ├── LICENSING.md            # 许可选择记录（Slint Royalty-free 2.0）

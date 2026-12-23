@@ -270,7 +270,7 @@ export component HostDialog inherits DialogShell {
                     VerticalLayout {
                         horizontal-stretch: 2;
                         spacing: 6px;
-                        VCenterText { text: @tr("Remote Docker socket (disk sampling only)"); font-size: Theme.fs; color: Theme.ink_2; }
+                        VCenterText { text: @tr("Remote Docker socket"); font-size: Theme.fs; color: Theme.ink_2; }
                         TextField {
                             text <=> HostsState.form_socket;
                             placeholder: "/var/run/docker.sock";

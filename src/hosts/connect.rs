@@ -68,6 +68,20 @@ pub async fn connect_runtime(config: &HostConfig) -> Result<ConnectedHost, Strin
             if !identity.is_empty() {
                 options = options.with_keypair_path(identity.clone());
             }
+            // 非默认 socket 才覆盖远端命令：默认路径保持上游行为不变。
+            let remote_socket = ssh.remote_socket.trim();
+            if !remote_socket.is_empty() && remote_socket != "/var/run/docker.sock" {
+                options = options.with_remote_command(vec![
+                    "env".to_string(),
+                    format!(
+                        "DOCKER_HOST={}",
+                        shell_quote(&format!("unix://{remote_socket}"))
+                    ),
+                    "docker".to_string(),
+                    "system".to_string(),
+                    "dial-stdio".to_string(),
+                ]);
+            }
             let client =
                 Docker::connect_with_ssh_options(&addr, 10, bollard::API_DEFAULT_VERSION, options)
                     .map_err(|e| trf("Failed to create SSH Docker client: {0}", &[&e.to_string()]))?
@@ -131,4 +145,15 @@ pub(super) fn expand_tilde(path: &str) -> String {
         }
     }
     path.to_string()
+}
+
+/// 远端 shell 会解释这条命令：给可能含特殊字符的值加单引号。
+pub(super) fn shell_quote(value: &str) -> String {
+    if value
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '.' | '_' | '-' | ':'))
+    {
+        return value.to_string();
+    }
+    format!("'{}'", value.replace('\'', "'\\''"))
 }

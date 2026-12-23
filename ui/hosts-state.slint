@@ -45,6 +45,8 @@ export global HostsState {
     in-out property <string> form_identity: "";
     in-out property <string> form_socket: "/var/run/docker.sock";
     in-out property <string> form_status: "";
+    /// 五步诊断链（①✓ ②✕ …；等宽字体展示）
+    in-out property <string> form_steps: "";
     in-out property <bool> form_busy: false;
     in-out property <bool> form_confirm_delete: false;
 }

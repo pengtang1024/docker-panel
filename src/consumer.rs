@@ -219,6 +219,9 @@ fn apply_ui(state: &SharedState, ui_weak: &Weak<MainWindow>, pending: &mut Drain
         if let Some(ref text) = res.host_form_status {
             hs.set_form_status(SharedString::from(text.as_str()));
         }
+        if let Some(ref text) = res.host_form_steps {
+            hs.set_form_steps(SharedString::from(text.as_str()));
+        }
         if let Some(v) = res.host_dialog_open {
             hs.set_dialog_open(v);
         }

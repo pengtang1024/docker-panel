@@ -300,6 +300,15 @@ export component HostDialog inherits DialogShell {
 
             Rectangle { vertical-stretch: 1; }
 
+            if HostsState.form_steps != "" : VCenterText {
+                text: HostsState.form_steps;
+                font-size: Theme.fs_xs;
+                font-family: Theme.mono;
+                color: Theme.ink_3;
+                height: 16px;
+                overflow: elide;
+            }
+
             VCenterText {
                 text: HostsState.form_status;
                 font-size: Theme.fs;

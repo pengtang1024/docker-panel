@@ -4,7 +4,7 @@
 //! SSH 目标先经 [`parse_ssh_target`] 归一（粘贴整条 ssh 命令也能用），
 //! 校验失败只回写弹窗状态，不落盘、不影响已有主机。
 
-use crate::hosts::{self, HostConfig, HostKind, SshConfig};
+use crate::hosts::{self, HostConfig, HostKind, ProbeFailure, ProbeStage, SshConfig};
 use crate::i18n::{t, trf};
 use crate::models::Msg;
 use crate::ui_state::SharedState;
@@ -239,27 +239,65 @@ pub fn test_form(state: SharedState, form: HostForm) {
             finish_form(&state, e);
             return;
         }
+        // ①-④ 先用系统 ssh 预检（能拿到 stderr 做归因），⑤ 再由 bollard 真正建连。
+        let (dest, socket) = cfg
+            .ssh
+            .as_ref()
+            .map(|ssh| (ssh.destination.clone(), ssh.remote_socket.clone()))
+            .unwrap_or_default();
+        let preflight = tokio::task::spawn_blocking(move || hosts::probe_ssh(&dest, &socket)).await;
+        match preflight {
+            Ok(Ok(_)) => {}
+            Ok(Err(failure)) => {
+                finish_steps(&state, steps_failed(failure_step(&failure)));
+                let text = if failure.detail.is_empty() {
+                    t(failure.summary)
+                } else {
+                    format!("{} · {}", t(failure.summary), failure.detail)
+                };
+                finish_form(&state, text);
+                return;
+            }
+            Err(_) => {
+                finish_steps(&state, steps_failed(1));
+                finish_form(&state, t("Application connection failed"));
+                return;
+            }
+        }
+        finish_steps(&state, steps_pending());
         let _guard = CONNECT_LOCK.lock().await;
         match hosts::connect_runtime(&cfg).await {
             Ok(connected) => {
                 let probe = hosts::probe(&connected.client).await;
-                let text = match probe {
+                match probe {
                     Ok(p) => {
+                        finish_steps(&state, steps_ok());
                         let version = if p.version.is_empty() {
                             "—".to_string()
                         } else {
                             p.version
                         };
-                        trf(
-                            "Connection successful · Docker v{0} · {1}/{2} containers",
-                            &[&version, &p.running.to_string(), &p.total.to_string()],
-                        )
+                        finish_form(
+                            &state,
+                            trf(
+                                "Connection successful · Docker v{0} · {1}/{2} containers",
+                                &[&version, &p.running.to_string(), &p.total.to_string()],
+                            ),
+                        );
                     }
-                    Err(e) => trf("SSH connected, but failed to read Docker info: {0}", &[&e]),
-                };
-                finish_form(&state, text);
+                    Err(e) => {
+                        finish_steps(&state, steps_failed(5));
+                        finish_form(
+                            &state,
+                            trf("SSH connected, but failed to read Docker info: {0}", &[&e]),
+                        );
+                    }
+                }
             }
-            Err(e) => finish_form(&state, trf("Connection failed: {0}", &[&e])),
+            Err(e) => {
+                finish_steps(&state, steps_failed(5));
+                finish_form(&state, trf("Connection failed: {0}", &[&e]));
+            }
         }
     });
 }
@@ -267,6 +305,57 @@ pub fn test_form(state: SharedState, form: HostForm) {
 fn finish_form(state: &SharedState, text: String) {
     send_msg(state, Msg::HostFormBusy(false));
     send_msg(state, Msg::HostFormStatus(text));
+}
+
+fn finish_steps(state: &SharedState, steps: String) {
+    send_msg(state, Msg::HostFormSteps(steps));
+}
+
+/// 五步：①SSH 可达 ②SSH 认证 ③远端 docker CLI ④Docker socket ⑤应用连接。
+fn steps_line(marks: [&str; 5]) -> String {
+    let names = ["①", "②", "③", "④", "⑤"];
+    names
+        .iter()
+        .zip(marks)
+        .map(|(name, mark)| format!("{name}{mark}"))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn steps_pending() -> String {
+    steps_line(["✓", "✓", "✓", "✓", "…"])
+}
+
+fn steps_ok() -> String {
+    steps_line(["✓", "✓", "✓", "✓", "✓"])
+}
+
+fn steps_failed(step: usize) -> String {
+    let mut marks = ["–"; 5];
+    for (i, mark) in marks.iter_mut().enumerate() {
+        *mark = if i + 1 < step {
+            "✓"
+        } else if i + 1 == step {
+            "✕"
+        } else {
+            "–"
+        };
+    }
+    steps_line(marks)
+}
+
+fn failure_step(failure: &ProbeFailure) -> usize {
+    // 参数层错误（socket 白名单不通过）落在第④步，而不是「SSH 不可达」。
+    if failure.summary == "Invalid Docker socket" {
+        return 4;
+    }
+    match failure.stage {
+        ProbeStage::Ssh => 1,
+        ProbeStage::Auth | ProbeStage::HostKey => 2,
+        ProbeStage::DockerCli => 3,
+        ProbeStage::Socket | ProbeStage::Permission => 4,
+        ProbeStage::App => 5,
+    }
 }
 
 #[cfg(test)]

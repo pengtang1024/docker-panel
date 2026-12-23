@@ -30,6 +30,7 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
             hs.set_form_identity(SharedString::from(""));
             hs.set_form_socket(SharedString::from("/var/run/docker.sock"));
             hs.set_form_status(SharedString::from(""));
+            hs.set_form_steps(SharedString::from(""));
             hs.set_form_busy(false);
             hs.set_form_confirm_delete(false);
             host_switch::open_picker(&s);
@@ -71,6 +72,7 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
                 hs.set_form_socket(SharedString::from("/var/run/docker.sock"));
             }
             hs.set_form_status(SharedString::from(""));
+            hs.set_form_steps(SharedString::from(""));
             hs.set_form_busy(false);
             hs.set_form_confirm_delete(false);
         });

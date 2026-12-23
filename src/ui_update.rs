@@ -334,6 +334,7 @@ impl AppState {
             }
             Msg::HostFormBusy(busy) => res.host_form_busy = Some(busy),
             Msg::HostFormStatus(text) => res.host_form_status = Some(text),
+            Msg::HostFormSteps(text) => res.host_form_steps = Some(text),
             Msg::HostDialogClose => res.host_dialog_open = Some(false),
             // 已在函数开头提前分派到 apply_update_msg
             Msg::UpdateCheckDone(..) | Msg::UpdateProgress(..) | Msg::UpdateDone(..) => {

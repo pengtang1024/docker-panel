@@ -35,12 +35,12 @@ ignore = [
     # pin-utils 被 zbus / winit 链路带的 unmaintained
     { id = "RUSTSEC-2026-0441", reason = "上游传递依赖 pin-utils，unmaintained；主版本升时重审" },
     # wikilinks / md parser 的 2 个 RCE 漏洞，被 markdown 渲染链带进来
-    { id = "RUSTSEC-2026-0414", reason = "上游 markdown parser 传递依赖，ENABLE_WIKILINKS 漏洞；dvkit 不走 wikilink 路径" },
-    { id = "RUSTSEC-2026-0433", reason = "同上，wikilinks 嵌套图片二次解析漏洞；dvkit 不走 wikilink 路径" },
+    { id = "RUSTSEC-2026-0414", reason = "上游 markdown parser 传递依赖，ENABLE_WIKILINKS 漏洞；本应用不走 wikilink 路径" },
+    { id = "RUSTSEC-2026-0433", reason = "同上，wikilinks 嵌套图片二次解析漏洞；本应用不走 wikilink 路径" },
     # ttf-parser 被 slint 字体渲染链路带的 unmaintained
     { id = "RUSTSEC-2026-0192", reason = "上游 slint 字体渲染传递依赖 ttf-parser；升 slint 2.0 时重审" },
     # Url::origin() 栈溢出，URL 解析库传递依赖
-    { id = "RUSTSEC-2026-0592", reason = "上游 url crate 传递依赖；dvkit 不处理嵌套 blob: URL" },
+    { id = "RUSTSEC-2026-0592", reason = "上游 url crate 传递依赖；本应用不处理嵌套 blob: URL" },
     # zbus_names / zvariant / zvariant_derive 被 zbus 5.19.0 带的 unmaintained
     { id = "RUSTSEC-2026-0371", reason = "zbus 5.19.0 生态内 crate，官方声明不再单独维护，随 zbus 主包迭代" },
     { id = "RUSTSEC-2026-0370", reason = "同上，zvariant 作为 zbus 生态一部分统一维护" },

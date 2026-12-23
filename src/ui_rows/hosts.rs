@@ -25,11 +25,14 @@ pub fn build_host_rows(s: &AppState) -> Vec<HostRow> {
                 1
             },
             status: rt.status.code(),
-            version: if rt.version.is_empty() {
-                crate::detail_fmt::dash().into()
-            } else {
-                rt.version.clone().into()
-            },
+            version: rt.version.clone().into(),
+            target: rt
+                .config
+                .ssh
+                .as_ref()
+                .map(|ssh| ssh.destination.clone())
+                .unwrap_or_default()
+                .into(),
             running: rt.running,
             total: rt.total,
             err: rt.last_error.clone().into(),

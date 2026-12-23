@@ -1295,3 +1295,6 @@ msgstr "¿Eliminar el host {0}?"
 
 msgid "The containers on that host are not affected."
 msgstr "Los contenedores de ese host no se ven afectados."
+
+msgid "Remote Docker socket (disk sampling only)"
+msgstr "Socket de Docker remoto (solo muestreo de disco)"

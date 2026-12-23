@@ -7,6 +7,8 @@ export struct HostRow {
     kind: int,       // 0 = 本地，1 = SSH
     status: int,     // 0 本地 / 1 已连接 / 2 连接中 / 3 错误 / 4 禁用
     version: string,
+    /// SSH 目标（本机为空），版本未知时作为副标题回退
+    target: string,
     running: int,
     total: int,
     err: string,

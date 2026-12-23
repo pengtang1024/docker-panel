@@ -1296,3 +1296,6 @@ msgstr "Удалить хост {0}?"
 
 msgid "The containers on that host are not affected."
 msgstr "Контейнеры на этом хосте не затрагиваются."
+
+msgid "Remote Docker socket (disk sampling only)"
+msgstr "Удалённый Docker-сокет (только опрос диска)"

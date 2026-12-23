@@ -65,7 +65,9 @@ export component HostRail inherits Rectangle {
                 : h.status == 2 ? h.label + " · " + @tr("Connecting…")
                 : h.status == 3 ? h.label + " · " + @tr("Connection failed")
                 : h.total > 0 ? h.label + " · " + @tr("{0}/{1} containers", h.running, h.total)
-                : h.label + " · " + h.version;
+                : h.version != "" ? h.label + " · " + h.version
+                : h.target != "" ? h.label + " · " + h.target
+                : h.label;
 
             height: Layout.narrow ? 42px : 48px;
             border-radius: Theme.r_md;
@@ -137,7 +139,8 @@ export component HostRail inherits Rectangle {
                             : h.status == 2 ? @tr("Connecting…")
                             : h.status == 3 ? @tr("Connection failed")
                             : h.total > 0 ? @tr("{0}/{1} containers", h.running, h.total)
-                            : h.version;
+                            : h.version != "" ? h.version
+                            : h.target;
                         font-size: Theme.fs_xs;
                         color: h.err != "" || h.status == 3 ? Theme.err : Theme.ink_3;
                         overflow: elide;
@@ -149,6 +152,8 @@ export component HostRail inherits Rectangle {
             if !Layout.narrow : IconBtn {
                 x: parent.width - self.width - Theme.s1;
                 y: (parent.height - self.height) / 2;
+                // 行操作按需出现：悬停或当前活动主机时常显，避免每行都挂一个「···」。
+                hidden: row_touch.has-hover == false && h.active == false;
                 flat: true;
                 icon_name: "more";
                 size: 24px;

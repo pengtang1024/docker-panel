@@ -1294,3 +1294,6 @@ msgstr "移除主机 {0}？"
 
 msgid "The containers on that host are not affected."
 msgstr "该主机上的容器不受影响。"
+
+msgid "Remote Docker socket (disk sampling only)"
+msgstr "远程 Docker socket（仅磁盘采样）"

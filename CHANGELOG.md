@@ -7,7 +7,7 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
-## [Unreleased]
+## [0.13.0] - 2026-12-23
 
 ### 新增
 
@@ -702,6 +702,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.12.3...develop
+[0.13.0]: https://github.com/pengtang1024/docker-panel/compare/0.12.3...0.13.0
 [0.12.3]: https://github.com/pengtang1024/docker-panel/compare/0.12.2...0.12.3
 [0.12.2]: https://github.com/pengtang1024/docker-panel/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/pengtang1024/docker-panel/compare/0.12.0...v0.12.1

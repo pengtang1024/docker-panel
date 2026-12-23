@@ -10,7 +10,8 @@ use crate::hosts::{self, ProbeFailure, ProbeStage};
 use crate::ui_state::SharedState;
 
 use super::{
-    send_changed, with_entry, CandidateStatus, AUTO_PROBE_MAX, DEFAULT_SOCKET, PROBE_CONCURRENCY,
+    send_changed, with_entry, with_picker, CandidateStatus, AUTO_PROBE_MAX, DEFAULT_SOCKET,
+    PROBE_CONCURRENCY,
 };
 
 /// 打开弹窗：读取 ssh config、标记已添加的主机、启动并发探测。
@@ -27,6 +28,7 @@ pub fn open(state: &SharedState) {
             crate::lock::poison("host_switch::picker::open");
             return;
         };
+        let mtime = super::config_mtime();
         let existing: Vec<(String, String)> = s
             .hosts
             .iter()
@@ -39,20 +41,39 @@ pub fn open(state: &SharedState) {
             .collect();
         s.host_picker.generation += 1;
         let generation = s.host_picker.generation;
-        s.host_picker.entries = aliases
+        s.host_picker.config_mtime = mtime;
+        // 60s 内且 ssh 配置未变化的候选直接复用上次结果，不再拉起 SSH。
+        let entries: Vec<super::Candidate> = aliases
             .into_iter()
             .map(|alias| {
                 let host_id = existing
                     .iter()
                     .find(|(dest, _)| dest == &alias.to_ascii_lowercase())
                     .map(|(_, id)| id.clone());
-                super::Candidate::new(alias, host_id)
+                match s
+                    .host_picker
+                    .cache
+                    .get(&alias)
+                    .filter(|cached| cached.fresh(mtime))
+                {
+                    Some(cached) => super::Candidate::from_cache(alias, host_id, cached),
+                    None => super::Candidate::new(alias, host_id),
+                }
             })
             .collect();
+        s.host_picker.entries = entries;
         generation
     };
     send_changed(state);
     spawn_probes(state.clone(), generation);
+}
+
+/// 手动刷新：清空缓存后重新发现 / 探测（弹窗保持打开）。
+pub fn refresh(state: &SharedState) {
+    if let Ok(mut s) = state.lock() {
+        s.host_picker.cache.clear();
+    }
+    open(state);
 }
 
 /// 关闭弹窗：递增代际，在途探测结果全部作废。
@@ -187,11 +208,29 @@ async fn probe_one(state: &SharedState, generation: u64, alias: &str) {
 }
 
 fn finish_ready(state: &SharedState, generation: u64, alias: &str, info: hosts::RemoteInfo) {
-    let changed = with_entry(state, generation, alias, |c| {
-        if c.status != CandidateStatus::Added {
-            c.status = CandidateStatus::Ready;
-            c.info = Some(info);
-            c.failure = None;
+    let changed = with_picker(state, generation, |p| {
+        let mtime = p.config_mtime;
+        let mut snapshot = None;
+        if let Some(c) = p.entries.iter_mut().find(|c| c.alias == alias) {
+            if c.status != CandidateStatus::Added {
+                c.status = CandidateStatus::Ready;
+                c.info = Some(info.clone());
+                c.failure = None;
+            }
+            snapshot = Some((c.target.clone(), c.proxy.clone()));
+        }
+        if let Some((target, proxy)) = snapshot {
+            p.cache.insert(
+                alias.to_string(),
+                super::CachedProbe {
+                    config_mtime: mtime,
+                    at: std::time::Instant::now(),
+                    target,
+                    proxy,
+                    info: Some(info),
+                    failure: None,
+                },
+            );
         }
     });
     if changed {
@@ -200,10 +239,28 @@ fn finish_ready(state: &SharedState, generation: u64, alias: &str, info: hosts::
 }
 
 fn finish_failure(state: &SharedState, generation: u64, alias: &str, failure: ProbeFailure) {
-    let changed = with_entry(state, generation, alias, |c| {
-        if c.status != CandidateStatus::Added {
-            c.status = CandidateStatus::Failed;
-            c.failure = Some(failure);
+    let changed = with_picker(state, generation, |p| {
+        let mtime = p.config_mtime;
+        let mut snapshot = None;
+        if let Some(c) = p.entries.iter_mut().find(|c| c.alias == alias) {
+            if c.status != CandidateStatus::Added {
+                c.status = CandidateStatus::Failed;
+                c.failure = Some(failure.clone());
+            }
+            snapshot = Some((c.target.clone(), c.proxy.clone()));
+        }
+        if let Some((target, proxy)) = snapshot {
+            p.cache.insert(
+                alias.to_string(),
+                super::CachedProbe {
+                    config_mtime: mtime,
+                    at: std::time::Instant::now(),
+                    target,
+                    proxy,
+                    info: None,
+                    failure: Some(failure),
+                },
+            );
         }
     });
     if changed {

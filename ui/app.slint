@@ -404,6 +404,7 @@ export component MainWindow inherits Window {
         host_menu_reprobe(id) => { AppActions.host_reprobe(id); }
         host_menu_edit(id) => { AppActions.host_edit_open(id); }
         host_menu_remove(id) => { AppActions.host_remove(id); }
+        host_candidates_refresh => { AppActions.host_candidates_refresh(); }
         confirm_confirm => { AppActions.confirm_confirm(); }
         confirm_cancel => { AppActions.confirm_cancel(); }
     }

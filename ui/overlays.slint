@@ -98,6 +98,7 @@ export component Overlays inherits Rectangle {
     callback host_menu_reprobe(string);
     callback host_menu_edit(string);
     callback host_menu_remove(string);
+    callback host_candidates_refresh();
     // —— 确认弹窗动作（app.slint 注入 AppActions）——
     callback confirm_confirm();
     callback confirm_cancel();
@@ -230,6 +231,7 @@ export component Overlays inherits Rectangle {
         save => { root.host_save(); }
         delete => { root.host_delete(); }
         candidate_action(alias) => { root.host_candidate_action(alias); }
+        candidates_refresh => { root.host_candidates_refresh(); }
     }
 
     ConfirmDialog {

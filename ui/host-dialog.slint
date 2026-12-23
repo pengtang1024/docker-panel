@@ -7,7 +7,7 @@ import { Layout } from "layout.slint";
 import { HostCandidateRow, HostsState } from "hosts-state.slint";
 import { VCenterText } from "components-align.slint";
 import { TextField } from "components-form.slint";
-import { TextButton } from "components-interact.slint";
+import { IconBtn, TextButton } from "components-interact.slint";
 import { DialogShell } from "components-dialog.slint";
 import { ScrollView } from "@material";
 
@@ -119,6 +119,7 @@ export component HostDialog inherits DialogShell {
     callback save();
     callback delete();
     callback candidate_action(string);
+    callback candidates_refresh();
 
     // 保存 / 测试的最低门槛：本机可保存，SSH 主机必须填了目标。
     // 更深一层的格式校验仍在 Rust 侧（保存时回写状态文案）。
@@ -169,11 +170,27 @@ export component HostDialog inherits DialogShell {
             spacing: 10px;
 
             // ---- 快速选择：~/.ssh/config 候选 + 探测状态（仅新增）----
-            if HostsState.editing == false && HostsState.form_advanced_open == false && HostsState.candidates.length > 0 : VCenterText {
-                text: @tr("{0} hosts found in ~/.ssh/config", HostsState.candidates.length);
-                font-size: Theme.fs;
-                font-weight: 600;
-                color: Theme.ink_2;
+            if HostsState.editing == false && HostsState.form_advanced_open == false && HostsState.candidates.length > 0 : Rectangle {
+                height: 24px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    cross-axis-alignment: center;
+                    VCenterText {
+                        text: @tr("{0} hosts found in ~/.ssh/config", HostsState.candidates.length);
+                        font-size: Theme.fs;
+                        font-weight: 600;
+                        color: Theme.ink_2;
+                        horizontal-stretch: 1;
+                    }
+                    IconBtn {
+                        icon_name: "refresh";
+                        flat: true;
+                        size: 22px;
+                        icon_size: 12px;
+                        tip: @tr("Refresh");
+                        clicked => { root.candidates_refresh(); }
+                    }
+                }
             }
 
             if HostsState.editing == false && HostsState.form_advanced_open == false && HostsState.candidates.length > 0 : Rectangle {

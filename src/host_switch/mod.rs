@@ -23,7 +23,8 @@ use crate::ui_state::SharedState;
 
 pub use form::{save_host, test_form};
 pub use picker::{
-    cancel as cancel_picker, candidate_action, open as open_picker, CandidateStatus, HostPicker,
+    cancel as cancel_picker, candidate_action, open as open_picker, refresh as refresh_picker,
+    CandidateStatus, HostPicker,
 };
 pub use probe::reprobe_host;
 use probe::spawn_probe_loop;

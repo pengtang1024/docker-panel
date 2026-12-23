@@ -120,6 +120,12 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
     }
     {
         let s = state.clone();
+        actions.on_host_candidates_refresh(move || {
+            host_switch::refresh_picker(&s);
+        });
+    }
+    {
+        let s = state.clone();
         actions.on_host_reprobe(move |id| {
             host_switch::reprobe_host(s.clone(), id.to_string());
         });

@@ -10,7 +10,10 @@ mod add;
 mod probe;
 
 pub use add::candidate_action;
-pub use probe::{cancel, open};
+pub use probe::{cancel, open, refresh};
+
+use std::collections::HashMap;
+use std::time::{Duration, Instant, SystemTime};
 
 use crate::hosts::{ProbeFailure, RemoteInfo};
 use crate::ui_state::SharedState;
@@ -21,6 +24,8 @@ pub(crate) const PROBE_CONCURRENCY: usize = 2;
 pub(crate) const AUTO_PROBE_MAX: usize = 20;
 /// 远端 Docker socket 默认值（SSH 主机通常就是它）。
 pub(crate) const DEFAULT_SOCKET: &str = "/var/run/docker.sock";
+/// 候选探测结果缓存有效期：60s 内重复打开弹窗直接复用。
+pub(crate) const CACHE_TTL: Duration = Duration::from_secs(60);
 
 /// 候选行状态码（与 Slint 侧 `HostCandidateRow.status` 约定一致）。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -84,6 +89,41 @@ impl Candidate {
             host_id,
         }
     }
+
+    /// 用缓存结果还原一行：已添加的主机只回填目标摘要，不覆盖 Added。
+    pub(crate) fn from_cache(alias: String, host_id: Option<String>, cached: &CachedProbe) -> Self {
+        let already_added = host_id.is_some();
+        let mut c = Self::new(alias, host_id);
+        c.target = cached.target.clone();
+        c.proxy = cached.proxy.clone();
+        if !already_added {
+            if let Some(info) = cached.info.clone() {
+                c.status = CandidateStatus::Ready;
+                c.info = Some(info);
+            } else if let Some(failure) = cached.failure.clone() {
+                c.status = CandidateStatus::Failed;
+                c.failure = Some(failure);
+            }
+        }
+        c
+    }
+}
+
+/// 一次探测的缓存快照。ssh 配置 mtime 变化或超过 [`CACHE_TTL`] 即失效。
+#[derive(Clone, Debug)]
+pub struct CachedProbe {
+    pub config_mtime: Option<SystemTime>,
+    pub at: Instant,
+    pub target: String,
+    pub proxy: String,
+    pub info: Option<RemoteInfo>,
+    pub failure: Option<ProbeFailure>,
+}
+
+impl CachedProbe {
+    pub(crate) fn fresh(&self, mtime: Option<SystemTime>) -> bool {
+        self.config_mtime == mtime && self.at.elapsed() < CACHE_TTL
+    }
 }
 
 /// 弹窗候选状态。挂在 `AppState` 上，属于会话态。
@@ -91,6 +131,18 @@ impl Candidate {
 pub struct HostPicker {
     pub generation: u64,
     pub entries: Vec<Candidate>,
+    pub cache: HashMap<String, CachedProbe>,
+    /// 本次打开时 ssh config 的修改时间（缓存失效判定）。
+    pub config_mtime: Option<SystemTime>,
+}
+
+/// 当前 ssh config 的修改时间；文件不存在或不可读时为 None。
+pub(crate) fn config_mtime() -> Option<SystemTime> {
+    crate::hosts::ssh_config_path()?
+        .metadata()
+        .ok()?
+        .modified()
+        .ok()
 }
 
 /// 在代际仍有效时修改一条候选，返回是否命中。
@@ -114,9 +166,57 @@ pub(crate) fn with_entry(
     true
 }
 
+/// 在代际仍有效时修改整个候选状态（含缓存）。
+pub(crate) fn with_picker(
+    state: &SharedState,
+    generation: u64,
+    f: impl FnOnce(&mut HostPicker),
+) -> bool {
+    let Ok(mut s) = state.lock() else {
+        crate::lock::poison("host_switch::picker::with_picker");
+        return false;
+    };
+    if s.host_picker.generation != generation {
+        return false;
+    }
+    f(&mut s.host_picker);
+    true
+}
+
 /// 通知 consumer 重建主机栏 / 候选模型。
 pub(crate) fn send_changed(state: &SharedState) {
     if let Ok(s) = state.lock() {
         let _ = s.tx.send(crate::models::Msg::HostsChanged);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn probe_at(at: Instant, mtime: Option<SystemTime>) -> CachedProbe {
+        CachedProbe {
+            config_mtime: mtime,
+            at,
+            target: "u@h:22".into(),
+            proxy: String::new(),
+            info: None,
+            failure: None,
+        }
+    }
+
+    #[test]
+    fn cache_is_fresh_within_ttl_and_same_mtime() {
+        let now = SystemTime::now();
+        assert!(probe_at(Instant::now(), Some(now)).fresh(Some(now)));
+    }
+
+    #[test]
+    fn cache_expires_on_ttl_or_mtime_change() {
+        let now = SystemTime::now();
+        let old = Instant::now() - CACHE_TTL - Duration::from_secs(1);
+        assert!(!probe_at(old, Some(now)).fresh(Some(now)));
+        assert!(!probe_at(Instant::now(), Some(now)).fresh(Some(now + Duration::from_secs(1))));
+        assert!(!probe_at(Instant::now(), None).fresh(Some(now)));
     }
 }

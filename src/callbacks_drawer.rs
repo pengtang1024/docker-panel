@@ -113,13 +113,13 @@ pub fn bind_drawer(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
             let tags_count = remove.split(',').filter(|t| !t.is_empty()).count();
             ui.set_confirm_scope(3);
             ui.set_confirm_data(SharedString::from(&remove));
-            ui.set_confirm_title(SharedString::from("Remove old tags"));
+            ui.set_confirm_title(SharedString::from(crate::i18n::t("Remove old tags")));
             ui.set_confirm_body(SharedString::from(&crate::i18n::trf(
                 "Removes {0} tag(s) from {1}. The image layers and the latest/highest version tag will be kept.",
                 &[&tags_count.to_string(), &name],
             )));
             ui.set_confirm_detail(SharedString::from(&remove));
-            ui.set_confirm_primary(SharedString::from("Remove tags"));
+            ui.set_confirm_primary(SharedString::from(crate::i18n::t("Remove tags")));
             ui.set_confirm_open(true);
         });
     }

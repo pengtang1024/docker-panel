@@ -2,7 +2,7 @@
 
 use slint::{ComponentHandle, SharedString};
 
-use crate::i18n::trf;
+use crate::i18n::{t, trf};
 use crate::slint_gen::{AppActions, MainWindow, UiState};
 use crate::ui_state::{SelKind, SharedState};
 
@@ -44,10 +44,12 @@ pub fn bind_image_actions(ui: &MainWindow, state: &SharedState) {
             let name = row_id.to_string();
             ui.set_confirm_scope(0);
             ui.set_confirm_data(SharedString::from(&name));
-            ui.set_confirm_title(SharedString::from("Remove image"));
-            ui.set_confirm_body(SharedString::from("This will remove all tags and layers."));
+            ui.set_confirm_title(SharedString::from(t("Remove image")));
+            ui.set_confirm_body(SharedString::from(t(
+                "This will remove all tags and layers.",
+            )));
             ui.set_confirm_detail(SharedString::from(&name));
-            ui.set_confirm_primary(SharedString::from("Remove"));
+            ui.set_confirm_primary(SharedString::from(t("Remove")));
             ui.set_confirm_open(true);
         });
     }

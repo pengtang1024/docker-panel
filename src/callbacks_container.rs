@@ -3,7 +3,7 @@
 use slint::{ComponentHandle, SharedString};
 
 use crate::docker;
-use crate::i18n::trf;
+use crate::i18n::{t, trf};
 use crate::models::Msg;
 use crate::slint_gen::*;
 use crate::ui_state::{SelKind, SharedState};
@@ -104,10 +104,10 @@ pub fn bind_container_actions(ui: &MainWindow, state: &SharedState) {
             let id = row_id.to_string();
             ui.set_confirm_scope(0);
             ui.set_confirm_data(SharedString::from(&id));
-            ui.set_confirm_title(SharedString::from("Remove container"));
-            ui.set_confirm_body(SharedString::from("This action cannot be undone."));
+            ui.set_confirm_title(SharedString::from(t("Remove container")));
+            ui.set_confirm_body(SharedString::from(t("This action cannot be undone.")));
             ui.set_confirm_detail(SharedString::from(&id));
-            ui.set_confirm_primary(SharedString::from("Remove"));
+            ui.set_confirm_primary(SharedString::from(t("Remove")));
             ui.set_confirm_open(true);
         });
     }
@@ -259,22 +259,22 @@ pub fn bind_container_actions(ui: &MainWindow, state: &SharedState) {
                 1 => (
                     "image",
                     trf("Remove {0} image(s)?", &[&count.to_string()]),
-                    "Remove images".to_string(),
+                    t("Remove images"),
                 ),
                 2 => (
                     "network",
                     trf("Remove {0} network(s)?", &[&count.to_string()]),
-                    "Remove networks".to_string(),
+                    t("Remove networks"),
                 ),
                 3 => (
                     "volume",
                     trf("Remove {0} volume(s)?", &[&count.to_string()]),
-                    "Remove volumes".to_string(),
+                    t("Remove volumes"),
                 ),
                 _ => (
                     "container",
                     trf("Remove {0} container(s)?", &[&count.to_string()]),
-                    "Remove containers".to_string(),
+                    t("Remove containers"),
                 ),
             };
             let _ = kind;
@@ -282,7 +282,7 @@ pub fn bind_container_actions(ui: &MainWindow, state: &SharedState) {
             ui.set_confirm_data(SharedString::from(joined));
             ui.set_confirm_title(SharedString::from(title));
             ui.set_confirm_body(SharedString::from(body));
-            ui.set_confirm_primary(SharedString::from("Remove"));
+            ui.set_confirm_primary(SharedString::from(t("Remove")));
             ui.set_confirm_open(true);
         });
     }

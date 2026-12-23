@@ -14,6 +14,7 @@ use std::sync::mpsc;
 
 use crate::docker::compute_cpu_delta;
 use crate::hosts::HostStatus;
+use crate::i18n::trf;
 use crate::models::Msg;
 use crate::ui_rows::{hyst_cpu, hyst_mem};
 use crate::ui_state::AppState;
@@ -327,7 +328,7 @@ impl AppState {
             }
             Msg::HostSwitchFailed(e) => {
                 res.loading = Some(false);
-                res.toast_text = Some(format!("主机连接失败: {e}"));
+                res.toast_text = Some(trf("Host connection failed: {0}", &[&e]));
                 res.mark(UiFlag::Toast);
                 res.mark(UiFlag::HostsChanged);
             }

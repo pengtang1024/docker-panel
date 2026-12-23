@@ -5,6 +5,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::t;
+
 /// 主机类型：本地 / SSH。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -44,31 +46,31 @@ impl SshConfig {
     fn validate(&self) -> Result<(), String> {
         let dest = self.destination.trim();
         if dest.is_empty() {
-            return Err("SSH 目标不能为空".into());
+            return Err(t("SSH target cannot be empty"));
         }
         if dest.starts_with('-') || dest.chars().any(|c| c.is_control()) {
-            return Err("SSH 目标格式非法".into());
+            return Err(t("Invalid SSH target"));
         }
         if dest.chars().any(char::is_whitespace) {
-            return Err("SSH 目标不能包含空格".into());
+            return Err(t("SSH target cannot contain spaces"));
         }
         if self.port == 0 {
-            return Err("SSH 端口必须在 1..=65535 之间".into());
+            return Err(t("SSH port must be between 1 and 65535"));
         }
         if self.remote_socket.trim().is_empty() || !self.remote_socket.starts_with('/') {
-            return Err("远程 Docker socket 必须是绝对路径".into());
+            return Err(t("Remote Docker socket must be an absolute path"));
         }
         if self.remote_socket.contains(':') || self.remote_socket.contains('\n') {
-            return Err("远程 Docker socket 不能包含冒号或换行".into());
+            return Err(t("Remote Docker socket cannot contain a colon or newline"));
         }
         if !self.identity_file.trim().is_empty() {
             let key = self.identity_file.trim();
             if key.starts_with('-') || key.chars().any(|c| c.is_control()) {
-                return Err("私钥路径格式非法".into());
+                return Err(t("Invalid private key path"));
             }
         }
         if !(1..=60).contains(&self.connect_timeout_secs) {
-            return Err("连接超时必须在 1..=60 秒之间".into());
+            return Err(t("Connection timeout must be between 1 and 60 seconds"));
         }
         Ok(())
     }
@@ -100,28 +102,33 @@ impl HostConfig {
     pub fn validate(&self) -> Result<(), String> {
         let id = self.id.trim();
         if id.is_empty() || id.len() > 32 {
-            return Err("主机 ID 长度必须在 1..=32 之间".into());
+            return Err(t("Host ID must be 1-32 characters"));
         }
         if !id
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
         {
-            return Err("主机 ID 只能包含字母、数字、-、_".into());
+            return Err(t("Host ID may only contain letters, digits, - and _"));
         }
         if self.label.trim().is_empty() || self.label.chars().count() > 64 {
-            return Err("主机名称不能为空且最多 64 个字符".into());
+            return Err(t(
+                "Host name cannot be empty and must be at most 64 characters",
+            ));
         }
         match self.kind {
             HostKind::Local => {
                 if id != "local" {
-                    return Err("本地主机 ID 必须是 local".into());
+                    return Err(t("Local host ID must be 'local'"));
                 }
                 if self.ssh.is_some() {
-                    return Err("本地主机不能带 SSH 配置".into());
+                    return Err(t("Local host cannot have SSH settings"));
                 }
             }
             HostKind::Ssh => {
-                let ssh = self.ssh.as_ref().ok_or("SSH 主机缺少连接参数")?;
+                let ssh = self
+                    .ssh
+                    .as_ref()
+                    .ok_or_else(|| t("SSH host is missing connection settings"))?;
                 ssh.validate()?;
             }
         }

@@ -5,6 +5,7 @@
 
 use slint::{ComponentHandle, SharedString};
 
+use crate::i18n::t;
 use crate::slint_gen::{AppActions, MainWindow, UiState};
 use crate::ui_state::{SelKind, SharedState};
 
@@ -41,10 +42,10 @@ pub fn bind_netvol_actions(ui: &MainWindow, state: &SharedState) {
             let id = row_id.to_string();
             ui.set_confirm_scope(0);
             ui.set_confirm_data(SharedString::from(&id));
-            ui.set_confirm_title(SharedString::from("Remove network"));
-            ui.set_confirm_body(SharedString::from("This action cannot be undone."));
+            ui.set_confirm_title(SharedString::from(t("Remove network")));
+            ui.set_confirm_body(SharedString::from(t("This action cannot be undone.")));
             ui.set_confirm_detail(SharedString::from(&id));
-            ui.set_confirm_primary(SharedString::from("Remove"));
+            ui.set_confirm_primary(SharedString::from(t("Remove")));
             ui.set_confirm_open(true);
         });
     }
@@ -57,10 +58,10 @@ pub fn bind_netvol_actions(ui: &MainWindow, state: &SharedState) {
             let name = row_name.to_string();
             ui.set_confirm_scope(0);
             ui.set_confirm_data(SharedString::from(&name));
-            ui.set_confirm_title(SharedString::from("Remove volume"));
-            ui.set_confirm_body(SharedString::from("This action cannot be undone."));
+            ui.set_confirm_title(SharedString::from(t("Remove volume")));
+            ui.set_confirm_body(SharedString::from(t("This action cannot be undone.")));
             ui.set_confirm_detail(SharedString::from(&name));
-            ui.set_confirm_primary(SharedString::from("Remove"));
+            ui.set_confirm_primary(SharedString::from(t("Remove")));
             ui.set_confirm_open(true);
         });
     }

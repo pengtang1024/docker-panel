@@ -26,7 +26,7 @@
 
 | # | 语言 | locale 目录 / 代码 | 翻译文件 | 复数规则（`Plural-Forms`） |
 |:--:|------|--------------------|----------|----------------------------|
-| 1 | 简体中文 | `zh_CN` | `translations/zh_CN/LC_MESSAGES/docker-panel.po`（274 msgid） | `nplurals=1; plural=0` |
+| 1 | 简体中文 | `zh_CN` | `translations/zh_CN/LC_MESSAGES/docker-panel.po` | `nplurals=1; plural=0` |
 | 2 | 英语 | 无（msgid 源串） | 无 `.po` 文件，源串即译文 | `nplurals=2; plural=(n != 1)`（Slint 默认） |
 | 3 | 西班牙语 | `es_ES` | `translations/es_ES/LC_MESSAGES/docker-panel.po` | `nplurals=2; plural=(n != 1)` |
 | 4 | 法语 | `fr_FR` | `translations/fr_FR/LC_MESSAGES/docker-panel.po` | `nplurals=2; plural=(n > 1)` |
@@ -131,7 +131,7 @@ cp translations/zh_CN/LC_MESSAGES/docker-panel.po \
 | `src/i18n.rs` | **七语言范围内无需改动**。`SUPPORTED_LOCALES` 已列出六个非英语 locale，`plural_index()` 已覆盖六种复数规则；新增**超出七语言**的语种才需要同步扩展这两处 |
 | 验证 | `LANG=de_DE.UTF-8 cargo run`，检查界面文案是否切换；未翻译条目应显示英文而不是空白 |
 
-**翻译 PR 请说明**：目标 locale、覆盖的 msgid 条数（对照 274 条的完成度）、占位符是否全部保留、是否已实测启动验证。
+**翻译 PR 请说明**：目标 locale、覆盖的 msgid 条数（对照 `docker-panel.po` 现有条目数的完成度）、占位符是否全部保留、是否已实测启动验证。
 
 ## 7. 日志状态提示文案
 

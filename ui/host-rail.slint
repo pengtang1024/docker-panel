@@ -10,7 +10,7 @@ component RailAddBtn inherits IconBtn {
     icon_name: "plus";
     size: 24px;
     icon_size: 13px;
-    tip: "添加主机";
+    tip: @tr("Add Host");
 }
 
 export component HostRail inherits Rectangle {
@@ -41,7 +41,7 @@ export component HostRail inherits Rectangle {
                 alignment: space-between;
                 cross-axis-alignment: center;
                 VCenterText {
-                    text: "MACHINES";
+                    text: @tr("Machines");
                     font-size: Theme.fs_xs;
                     font-weight: 700;
                     color: Theme.ink_3;
@@ -61,9 +61,9 @@ export component HostRail inherits Rectangle {
                 : h.status == 3 ? Theme.err
                 : Theme.stop;
             property <string> tip_text: h.err != "" ? h.label + " · " + h.err
-                : h.status == 2 ? h.label + " · 连接中…"
-                : h.status == 3 ? h.label + " · 连接失败"
-                : h.total > 0 ? h.label + " · " + h.running + "/" + h.total + " 容器"
+                : h.status == 2 ? h.label + " · " + @tr("Connecting…")
+                : h.status == 3 ? h.label + " · " + @tr("Connection failed")
+                : h.total > 0 ? h.label + " · " + @tr("{0}/{1} containers", h.running, h.total)
                 : h.label + " · " + h.version;
 
             height: Layout.narrow ? 42px : 48px;
@@ -96,7 +96,7 @@ export component HostRail inherits Rectangle {
                     icon_name: "settings";
                     size: 20px;
                     icon_size: 10px;
-                    tip: "编辑主机";
+                    tip: @tr("Edit Host");
                     clicked => { root.host_edit(h.id); }
                 }
             }
@@ -126,9 +126,9 @@ export component HostRail inherits Rectangle {
                     }
                     VCenterText {
                         text: h.err != "" ? h.err
-                            : h.status == 2 ? "连接中…"
-                            : h.status == 3 ? "连接失败"
-                            : h.total > 0 ? h.running + "/" + h.total + " 容器"
+                            : h.status == 2 ? @tr("Connecting…")
+                            : h.status == 3 ? @tr("Connection failed")
+                            : h.total > 0 ? @tr("{0}/{1} containers", h.running, h.total)
                             : h.version;
                         font-size: Theme.fs_xs;
                         color: h.err != "" || h.status == 3 ? Theme.err : Theme.ink_3;
@@ -145,7 +145,7 @@ export component HostRail inherits Rectangle {
                 icon_name: "settings";
                 size: 24px;
                 icon_size: 12px;
-                tip: "编辑主机";
+                tip: @tr("Edit Host");
                 clicked => { root.host_edit(h.id); }
             }
 
@@ -176,7 +176,7 @@ export component HostRail inherits Rectangle {
             }
         }
         if !Layout.narrow : TextButton {
-            label: "+ 添加主机";
+            label: @tr("+ Add Host");
             outline: true;
             clicked => { root.host_add(); }
         }

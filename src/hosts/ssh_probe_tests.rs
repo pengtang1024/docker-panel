@@ -82,8 +82,16 @@ fn probe_args_builds_non_interactive_ssh_command() {
             "docker",
             "info",
             "--format",
-            "{{.ServerVersion}}|{{.ContainersRunning}}|{{.Containers}}",
+            // 必须带引号：ssh 会把远端命令拼成一行交给远端 shell，未加引号的 | 会变成管道。
+            "'{{.ServerVersion}}|{{.ContainersRunning}}|{{.Containers}}'",
         ]
+    );
+    // 回归：最后一个参数必须整体被单引号包住，远端 shell 才不会把 | 当管道。
+    let format_arg = args.last().expect("format 参数");
+    assert!(format_arg.starts_with('\'') && format_arg.ends_with('\''));
+    assert_eq!(
+        format_arg.trim_matches('\''),
+        "{{.ServerVersion}}|{{.ContainersRunning}}|{{.Containers}}"
     );
 }
 

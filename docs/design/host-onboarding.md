@@ -201,6 +201,8 @@ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5 \
     env DOCKER_HOST=unix://<socket> docker info --format '<version> <running> <total>'
 ```
 
+⚠️ `--format` 的模板含 `|`，必须整体带 shell 引号（`'…'`）传入：`ssh` 把远端命令参数用空格拼成一行交给远端 shell，未加引号的 `|` 会被当成管道，远端实际执行后面的模板片段（`bash: {{.ContainersRunning}}: command not found`，退出码 127），导致所有候选都被判失败。`probe_args` 已固定给该参数加单引号，回归测试在 `src/hosts/ssh_probe_tests.rs`。
+
 | 步骤 | 判定 | 归因 |
 |------|------|------|
 | ① SSH 可达 | DNS / TCP / 跳板 | `主机不可达`：解析失败、连接被拒、超时、跳板失败（指明跳板名） |

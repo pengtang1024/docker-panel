@@ -7,6 +7,12 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.13.2] - 2026-12-26
+
+### 修复
+
+- **添加主机候选行显示解析后的目标**：候选行探测完成后，次行摘要以解析后的 `user@IP:端口` 开头，再接 Docker 版本/容器数或失败原因（就绪 / 失败 / 已添加都保留）；别名仍是标题，多个别名指向同一台机器时也能一眼分辨。
+
 ## [0.13.1] - 2026-12-26
 
 ### 修复
@@ -707,7 +713,8 @@
 [0.8.0]: https://github.com/pengtang1024/docker-panel/compare/0.7.19...0.8.0
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
-[Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.1...develop
+[Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.2...develop
+[0.13.2]: https://github.com/pengtang1024/docker-panel/compare/0.13.1...0.13.2
 [0.13.1]: https://github.com/pengtang1024/docker-panel/compare/0.13.0...0.13.1
 [0.13.0]: https://github.com/pengtang1024/docker-panel/compare/0.12.3...0.13.0
 [0.12.3]: https://github.com/pengtang1024/docker-panel/compare/0.12.2...0.12.3

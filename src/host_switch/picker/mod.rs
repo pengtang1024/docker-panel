@@ -219,4 +219,47 @@ mod tests {
         assert!(!probe_at(Instant::now(), Some(now)).fresh(Some(now + Duration::from_secs(1))));
         assert!(!probe_at(Instant::now(), None).fresh(Some(now)));
     }
+
+    #[test]
+    fn candidate_rows_show_resolved_target_in_all_done_states() {
+        let (state, _rx) = crate::ui_state::AppState::new_test();
+        let mut s = state.lock().expect("state lock");
+        s.host_picker.entries.push(Candidate {
+            alias: "web".into(),
+            target: "deploy@10.0.0.11:22".into(),
+            proxy: String::new(),
+            status: CandidateStatus::Ready,
+            info: Some(RemoteInfo {
+                version: "27.3.1".into(),
+                running: 2,
+                total: 3,
+            }),
+            failure: None,
+            host_id: None,
+        });
+        s.host_picker.entries.push(Candidate {
+            alias: "db".into(),
+            target: "root@10.0.0.12:2222".into(),
+            proxy: String::new(),
+            status: CandidateStatus::Failed,
+            info: None,
+            failure: Some(ProbeFailure {
+                stage: crate::hosts::ProbeStage::Auth,
+                summary: "Authentication failed",
+                detail: "Permission denied".into(),
+            }),
+            host_id: None,
+        });
+        let rows = crate::ui_rows::build_host_candidates(&s);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(
+            rows[0].summary.to_string(),
+            "deploy@10.0.0.11:22 · Docker v27.3.1 · 2/3 containers"
+        );
+        assert_eq!(
+            rows[1].summary.to_string(),
+            "root@10.0.0.12:2222 · Authentication failed"
+        );
+        assert_eq!(rows[1].detail.to_string(), "Permission denied");
+    }
 }

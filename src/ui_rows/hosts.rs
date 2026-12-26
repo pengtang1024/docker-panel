@@ -62,17 +62,26 @@ pub fn build_host_candidates(s: &AppState) -> Vec<HostCandidateRow> {
         .map(|c| {
             let (summary, detail) = match c.status {
                 CandidateStatus::Ready => (
-                    c.info.as_ref().map(info_text).unwrap_or_default(),
+                    with_target_prefix(
+                        &c.target,
+                        c.info.as_ref().map(info_text).unwrap_or_default(),
+                    ),
                     String::new(),
                 ),
                 CandidateStatus::Failed => (
-                    c.failure.as_ref().map(|f| t(f.summary)).unwrap_or_default(),
+                    with_target_prefix(
+                        &c.target,
+                        c.failure.as_ref().map(|f| t(f.summary)).unwrap_or_default(),
+                    ),
                     c.failure
                         .as_ref()
                         .map(|f| f.detail.clone())
                         .unwrap_or_default(),
                 ),
-                CandidateStatus::Added => (t("Already added"), String::new()),
+                CandidateStatus::Added => (
+                    with_target_prefix(&c.target, t("Already added")),
+                    String::new(),
+                ),
                 _ => (String::new(), String::new()),
             };
             HostCandidateRow {
@@ -85,6 +94,18 @@ pub fn build_host_candidates(s: &AppState) -> Vec<HostCandidateRow> {
             }
         })
         .collect()
+}
+
+/// 候选行的次行摘要带上解析后的目标（`user@IP:port`），避免几个别名指向同一台机器时看不清。
+fn with_target_prefix(target: &str, text: String) -> String {
+    let target = target.trim();
+    if target.is_empty() {
+        text
+    } else if text.is_empty() {
+        target.to_string()
+    } else {
+        format!("{target} · {text}")
+    }
 }
 
 fn info_text(info: &crate::hosts::RemoteInfo) -> String {

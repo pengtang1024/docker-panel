@@ -7,6 +7,12 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.13.3] - 2026-12-27
+
+### 新增
+
+- **添加主机自动发现 ssh config 之外的主机**：除 `~/.ssh/config` 的具体别名外，还会从 `~/.ssh/<IP>_*` 私钥文件和生效 `UserKnownHostsFile`（未配置时为 `~/.ssh/known_hosts`）里的明文 IPv4 主机（22 端口）发现候选。匹配 `<IP>_*` 的私钥自动用于预检，并在添加时写入 `hosts.json`；同一 host key 的其它地址（例如 ZeroTier 地址）复用该私钥；已被 config 同 `(host, user)` 覆盖或别名本身就是该 IP 的主机不重复列出。这类主机默认按 `root` 探测，点击候选行可改成 `user@IP` 并调整私钥后保存。
+
 ## [0.13.2] - 2026-12-26
 
 ### 修复
@@ -713,7 +719,8 @@
 [0.8.0]: https://github.com/pengtang1024/docker-panel/compare/0.7.19...0.8.0
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
-[Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.2...develop
+[Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.13.3]: https://github.com/pengtang1024/docker-panel/compare/0.13.2...0.13.3
 [0.13.2]: https://github.com/pengtang1024/docker-panel/compare/0.13.1...0.13.2
 [0.13.1]: https://github.com/pengtang1024/docker-panel/compare/0.13.0...0.13.1
 [0.13.0]: https://github.com/pengtang1024/docker-panel/compare/0.12.3...0.13.0

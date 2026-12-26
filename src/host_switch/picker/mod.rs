@@ -1,8 +1,9 @@
 //! 添加主机弹窗的候选状态机（会话态，不落盘）。
 //!
-//! 生命周期：打开弹窗 → 读取 `~/.ssh/config` 别名 → 标记已添加的主机 →
-//! 并发探测（解析 + SSH 预检）→ 每行独立更新状态。每次打开 / 关闭都递增
-//! `generation`，在途结果按代际丢弃；探测只做展示，真正添加走 bollard 建连。
+//! 生命周期：打开弹窗 → 发现候选（ssh config 别名 + known_hosts / per-IP 私钥）
+//! → 标记已添加的主机 → 并发探测（解析 + SSH 预检）→ 每行独立更新状态。
+//! 每次打开 / 关闭都递增 `generation`，在途结果按代际丢弃；探测只做展示，
+//! 真正添加走 bollard 建连。
 //!
 //! 按职责拆分：`probe` 负责发现与探测队列，`add` 负责添加 / 重试 / 打开。
 
@@ -15,7 +16,7 @@ pub use probe::{cancel, open, refresh};
 use std::collections::HashMap;
 use std::time::{Duration, Instant, SystemTime};
 
-use crate::hosts::{ProbeFailure, RemoteInfo};
+use crate::hosts::{DiscoveredHost, ProbeFailure, RemoteInfo};
 use crate::ui_state::SharedState;
 
 /// 探测并发上限：同时只握两条 SSH。
@@ -58,10 +59,17 @@ impl CandidateStatus {
     }
 }
 
-/// 一条 ssh config 候选。
+/// 一条候选主机（ssh config 别名，或自动发现的 IP 主机）。
 #[derive(Clone, Debug)]
 pub struct Candidate {
+    /// 候选 / 缓存唯一键（不展示；自动发现为 `alias:` / `ip:` 前缀）。
+    pub key: String,
+    /// 展示名：ssh config 别名或 IP。
     pub alias: String,
+    /// 实际 ssh 目标：别名或 `user@IP`（点击候选行回填表单、写入 hosts.json）。
+    pub destination: String,
+    /// 自动发现匹配到的私钥；空 = 走 ssh config / agent。
+    pub identity_file: String,
     /// `ssh -G` 解析出的 `user@host:port`。
     pub target: String,
     /// ProxyJump 展示值（可能为空）。
@@ -74,9 +82,12 @@ pub struct Candidate {
 }
 
 impl Candidate {
-    pub(crate) fn new(alias: String, host_id: Option<String>) -> Self {
+    pub(crate) fn from_host(host: DiscoveredHost, host_id: Option<String>) -> Self {
         Self {
-            alias,
+            key: host.key,
+            alias: host.alias,
+            destination: host.destination,
+            identity_file: host.identity_file,
             target: String::new(),
             proxy: String::new(),
             status: if host_id.is_some() {
@@ -91,9 +102,13 @@ impl Candidate {
     }
 
     /// 用缓存结果还原一行：已添加的主机只回填目标摘要，不覆盖 Added。
-    pub(crate) fn from_cache(alias: String, host_id: Option<String>, cached: &CachedProbe) -> Self {
+    pub(crate) fn from_cache(
+        host: DiscoveredHost,
+        host_id: Option<String>,
+        cached: &CachedProbe,
+    ) -> Self {
         let already_added = host_id.is_some();
-        let mut c = Self::new(alias, host_id);
+        let mut c = Self::from_host(host, host_id);
         c.target = cached.target.clone();
         c.proxy = cached.proxy.clone();
         if !already_added {
@@ -109,7 +124,8 @@ impl Candidate {
     }
 }
 
-/// 一次探测的缓存快照。ssh 配置 mtime 变化或超过 [`CACHE_TTL`] 即失效。
+/// 一次探测的缓存快照（按 [`Candidate::key`] 存）。ssh 配置 mtime 变化或超过
+/// [`CACHE_TTL`] 即失效。
 #[derive(Clone, Debug)]
 pub struct CachedProbe {
     pub config_mtime: Option<SystemTime>,
@@ -145,11 +161,11 @@ pub(crate) fn config_mtime() -> Option<SystemTime> {
         .ok()
 }
 
-/// 在代际仍有效时修改一条候选，返回是否命中。
+/// 在代际仍有效时按候选键修改一条候选，返回是否命中。
 pub(crate) fn with_entry(
     state: &SharedState,
     generation: u64,
-    alias: &str,
+    key: &str,
     f: impl FnOnce(&mut Candidate),
 ) -> bool {
     let Ok(mut s) = state.lock() else {
@@ -159,7 +175,7 @@ pub(crate) fn with_entry(
     if s.host_picker.generation != generation {
         return false;
     }
-    let Some(c) = s.host_picker.entries.iter_mut().find(|c| c.alias == alias) else {
+    let Some(c) = s.host_picker.entries.iter_mut().find(|c| c.key == key) else {
         return false;
     };
     f(c);
@@ -225,7 +241,10 @@ mod tests {
         let (state, _rx) = crate::ui_state::AppState::new_test();
         let mut s = state.lock().expect("state lock");
         s.host_picker.entries.push(Candidate {
+            key: "alias:web".into(),
             alias: "web".into(),
+            destination: "web".into(),
+            identity_file: String::new(),
             target: "deploy@10.0.0.11:22".into(),
             proxy: String::new(),
             status: CandidateStatus::Ready,
@@ -238,7 +257,10 @@ mod tests {
             host_id: None,
         });
         s.host_picker.entries.push(Candidate {
+            key: "alias:db".into(),
             alias: "db".into(),
+            destination: "db".into(),
+            identity_file: String::new(),
             target: "root@10.0.0.12:2222".into(),
             proxy: String::new(),
             status: CandidateStatus::Failed,

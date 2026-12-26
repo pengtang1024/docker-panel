@@ -1,6 +1,9 @@
 //! `ssh_probe` 的行为测试：不依赖真实网络 / ssh。
 
-use super::{classify, parse_ssh_g, probe_args, ProbeFailure, ProbeStage, RemoteInfo};
+use super::{
+    classify, parse_ssh_g, probe_args, probe_args_with_identity, ProbeFailure, ProbeStage,
+    RemoteInfo,
+};
 
 // ---------- parse_ssh_g / ResolvedSsh ----------
 
@@ -93,6 +96,34 @@ fn probe_args_builds_non_interactive_ssh_command() {
         format_arg.trim_matches('\''),
         "{{.ServerVersion}}|{{.ContainersRunning}}|{{.Containers}}"
     );
+}
+
+#[test]
+fn probe_args_with_identity_pins_the_key() {
+    let args = probe_args_with_identity(
+        "root@10.0.0.7",
+        "/var/run/docker.sock",
+        "~/.ssh/7_id_ed25519",
+    )
+    .expect("合法参数");
+    let at = args.iter().position(|arg| arg == "-i").expect("-i");
+    assert_eq!(args[at], "-i");
+    assert_eq!(args[at + 1], "~/.ssh/7_id_ed25519");
+    assert_eq!(args[at + 2], "-o");
+    assert_eq!(args[at + 3], "IdentitiesOnly=yes");
+    assert_eq!(args[at + 4], "root@10.0.0.7");
+}
+
+#[test]
+fn probe_args_rejects_unsafe_identity_paths() {
+    for identity in ["-bad", "/tmp/key\nname", "/tmp/key\u{7f}"] {
+        let err = probe_args_with_identity("web-1", "/var/run/docker.sock", identity)
+            .expect_err("应拒绝");
+        assert_eq!(err.summary, "Invalid private key path");
+    }
+    // 空私钥 = 不传 -i（走 ssh config / agent）
+    let args = probe_args_with_identity("web-1", "/var/run/docker.sock", "  ").expect("合法");
+    assert!(!args.iter().any(|arg| arg == "-i"));
 }
 
 #[test]

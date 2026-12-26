@@ -1176,8 +1176,8 @@ msgstr "Falta la firma de checksums.txt en la versión"
 msgid "Pick a host from ~/.ssh/config or fill in the details"
 msgstr "Elige un host de ~/.ssh/config o rellena los datos"
 
-msgid "{0} hosts found in ~/.ssh/config"
-msgstr "Se encontraron {0} hosts en ~/.ssh/config"
+msgid "{0} hosts found in ~/.ssh/config, known_hosts or key files"
+msgstr "Se encontraron {0} hosts en ~/.ssh/config, known_hosts o archivos de clave"
 
 msgid "Selected"
 msgstr "Seleccionado"

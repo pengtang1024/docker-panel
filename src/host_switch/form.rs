@@ -240,12 +240,21 @@ pub fn test_form(state: SharedState, form: HostForm) {
             return;
         }
         // ①-④ 先用系统 ssh 预检（能拿到 stderr 做归因），⑤ 再由 bollard 真正建连。
-        let (dest, socket) = cfg
+        let (dest, socket, identity) = cfg
             .ssh
             .as_ref()
-            .map(|ssh| (ssh.destination.clone(), ssh.remote_socket.clone()))
+            .map(|ssh| {
+                (
+                    ssh.destination.clone(),
+                    ssh.remote_socket.clone(),
+                    ssh.identity_file.clone(),
+                )
+            })
             .unwrap_or_default();
-        let preflight = tokio::task::spawn_blocking(move || hosts::probe_ssh(&dest, &socket)).await;
+        let preflight = tokio::task::spawn_blocking(move || {
+            hosts::probe_ssh_with_identity(&dest, &socket, &identity)
+        })
+        .await;
         match preflight {
             Ok(Ok(_)) => {}
             Ok(Err(failure)) => {

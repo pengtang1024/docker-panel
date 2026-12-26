@@ -17,7 +17,13 @@ export struct HostRow {
 
 // 添加主机弹窗里的一条 ssh config 候选（扁平结构）。
 export struct HostCandidateRow {
+    /// 候选唯一键（自动发现为 alias:/ip: 前缀，不展示；点击动作回传它）
+    key: string,
     alias: string,
+    /// 实际 ssh 目标：ssh config 别名，或自动发现的 user@IP
+    destination: string,
+    /// 自动发现匹配到的私钥路径（空 = 走 ssh config / agent）
+    identity_file: string,
     target: string,
     proxy: string,
     /// 0 待检测 / 1 检测中 / 2 可用 / 3 失败 / 4 添加中 / 5 已添加

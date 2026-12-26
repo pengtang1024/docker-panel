@@ -17,6 +17,7 @@ const INFO_FORMAT: &str = "{{.ServerVersion}}|{{.ContainersRunning}}|{{.Containe
 
 const INVALID_TARGET: &str = "Invalid SSH target";
 const INVALID_SOCKET: &str = "Invalid Docker socket";
+const INVALID_IDENTITY: &str = "Invalid private key path";
 const HOST_UNREACHABLE: &str = "Host unreachable";
 
 /// `ssh -G <alias>` 解析出的生效连接参数。
@@ -134,12 +135,22 @@ pub fn parse_ssh_g(output: &str, alias: &str) -> ResolvedSsh {
 /// 同步执行 SSH 预检 + 远端 docker info；调用方负责 spawn_blocking。
 #[allow(dead_code)]
 pub fn probe(alias: &str, socket: &str) -> Result<RemoteInfo, ProbeFailure> {
+    probe_with_identity(alias, socket, "")
+}
+
+/// 同 [`probe`]，但显式带一个私钥（`-i ... -o IdentitiesOnly=yes`）；
+/// 用于自动发现里按 `<IP>_*` 匹配到的私钥。
+pub fn probe_with_identity(
+    alias: &str,
+    socket: &str,
+    identity_file: &str,
+) -> Result<RemoteInfo, ProbeFailure> {
     /// 单次探测的墙钟上限（SSH 握手 + 远端 docker info）。
     const PROBE_TIMEOUT: Duration = Duration::from_secs(15);
     /// 子进程存活轮询间隔。
     const POLL_INTERVAL: Duration = Duration::from_millis(100);
 
-    let args = probe_args(alias, socket)?;
+    let args = probe_args_with_identity(alias, socket, identity_file)?;
     let mut child = Command::new("ssh")
         .args(&args)
         .stdin(Stdio::null())
@@ -181,13 +192,33 @@ pub fn probe(alias: &str, socket: &str) -> Result<RemoteInfo, ProbeFailure> {
 }
 
 /// 参数校验 + 构造 ssh argv（不执行），便于单测。
+#[cfg(test)]
 pub fn probe_args(alias: &str, socket: &str) -> Result<Vec<String>, ProbeFailure> {
+    probe_args_with_identity(alias, socket, "")
+}
+
+/// 同 [`probe_args`]，可选附加私钥参数。
+fn probe_args_with_identity(
+    alias: &str,
+    socket: &str,
+    identity_file: &str,
+) -> Result<Vec<String>, ProbeFailure> {
     validate_alias(alias).map_err(|_| invalid_target(alias))?;
     validate_socket(socket).map_err(|reason| ProbeFailure {
         stage: ProbeStage::Ssh,
         summary: INVALID_SOCKET,
         detail: truncate(&format!("{reason}: {socket}")),
     })?;
+    let identity_file = identity_file.trim();
+    if !identity_file.is_empty()
+        && (identity_file.starts_with('-') || identity_file.chars().any(char::is_control))
+    {
+        return Err(ProbeFailure {
+            stage: ProbeStage::Ssh,
+            summary: INVALID_IDENTITY,
+            detail: truncate(identity_file),
+        });
+    }
     // 全部固定选项：无交互（BatchMode / 0 次口令提示）、严格 known_hosts、
     // 5s 连接超时、不用连接复用（避免后台探测共享主连接）。
     let mut args = Vec::with_capacity(22);
@@ -201,6 +232,12 @@ pub fn probe_args(alias: &str, socket: &str) -> Result<Vec<String>, ProbeFailure
     ] {
         args.push("-o".to_string());
         args.push(option.to_string());
+    }
+    if !identity_file.is_empty() {
+        args.push("-i".to_string());
+        args.push(identity_file.to_string());
+        args.push("-o".to_string());
+        args.push("IdentitiesOnly=yes".to_string());
     }
     args.push(alias.to_string());
     // 远端命令同样按 argv 直传：socket 只在 DOCKER_HOST 的值里，且已过白名单。

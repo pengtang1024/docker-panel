@@ -50,8 +50,9 @@ component CandidateRow inherits Rectangle {
         // 已添加的行不再回填表单：主操作是右侧的「打开」。
         clicked => {
             if (root.candidate.status != 5) {
-                HostsState.form_destination = root.candidate.alias;
+                HostsState.form_destination = root.candidate.destination;
                 HostsState.form_label = root.candidate.alias;
+                HostsState.form_identity = root.candidate.identity_file;
                 HostsState.form_status = "";
             }
         }
@@ -176,7 +177,7 @@ export component HostDialog inherits DialogShell {
                     spacing: 6px;
                     cross-axis-alignment: center;
                     VCenterText {
-                        text: @tr("{0} hosts found in ~/.ssh/config", HostsState.candidates.length);
+                        text: @tr("{0} hosts found in ~/.ssh/config, known_hosts or key files", HostsState.candidates.length);
                         font-size: Theme.fs;
                         font-weight: 600;
                         color: Theme.ink_2;
@@ -217,8 +218,8 @@ export component HostDialog inherits DialogShell {
                         for cand in HostsState.candidates : CandidateRow {
                             width: parent.width;
                             candidate: cand;
-                            selected: HostsState.form_destination == cand.alias;
-                            action => { root.candidate_action(cand.alias); }
+                            selected: HostsState.form_destination == cand.destination;
+                            action => { root.candidate_action(cand.key); }
                         }
                     }
                 }

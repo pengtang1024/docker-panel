@@ -100,6 +100,7 @@
 要点：
 
 - 行首圆点表达探测状态：灰 = 待检测，黄 = 检测中，绿 = 可用，红 = 失败，勾 = 已添加。
+- 候选来源除 `~/.ssh/config` 的具体 Host 别名外，还会自动发现 `~/.ssh/<IP>_*` 私钥文件对应的主机，以及生效 `UserKnownHostsFile`（配置未写时为 `~/.ssh/known_hosts`）里的明文 IPv4 主机（22 端口）；哈希主机名与自定义端口无法还原，跳过。自动发现的主机默认按 `root` 探测，`<IP>_*` 私钥自动作为 `-i` 传给预检并写入 `hosts.json`；同一个 host key 的其它地址（例如 ZeroTier 地址）复用已找到的私钥。已被 ssh config 同 `(host, user)` 覆盖、或别名本身就是该 IP 的主机不重复列出；用户不是 root 时点候选行改成 `user@IP` 后保存即可。
 - 次行显示**解析后的目标**（`user@IP:port`）与 socket，让用户确认「连的确实是这台」；探测完成（就绪 / 失败 / 已添加）后次行仍以解析目标开头，再接 Docker 版本/容器数或失败原因，避免多个别名指向同一台机器时看不出是哪台。
 - 已添加的别名不重复添加，主操作变为「打开」。
 - 失败行默认只显示一句归因；「查看步骤」展开 5 段链路（见 §4.2）。
@@ -231,6 +232,10 @@ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5 \
 | 配置只有 `Host *` / 通配 / 否定模式 | 不把通配当候选；提示「未发现具体别名，请手动填写」 |
 | `Include` / 多模式 Host / `Match` | 枚举具体 Host 别名；用 `ssh -G <alias>` 解析生效值，不自己实现配置合并 |
 | 别名已存在 | 显示「已添加 · 打开」，不重复写盘 |
+| 自动发现的主机与 config 同 `(host, user)` | 去重，只保留 config 别名行；不同 user（如 git vs root）各自保留 |
+| 自动发现的主机在 `known_hosts` 里是哈希主机名 / 自定义端口 | 无法还原主机名或端口，跳过 |
+| 自动发现匹配到 `<IP>_*` 私钥 | 预检和添加都带 `-i <私钥> -o IdentitiesOnly=yes`；host key 相同的其它地址复用该私钥 |
+| 自动发现主机实际不是 root 登录 | 默认按 root 探测；点行回填为 `root@IP` 后改成 `user@IP` 再保存 |
 | 别名指向同一台机器 | 解析后 `user@hostname:port` 相同 → 行内提示，不阻断 |
 | `ProxyJump` / `ProxyCommand` | 只读展示「经 xxx 跳转」；实际连接交给系统 ssh；表单不单独提供跳板字段 |
 | 私钥有口令、agent 未加载 | 归因「认证失败」，提示 `ssh-add`；不提供密码输入 |
@@ -245,7 +250,7 @@ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5 \
 
 ### 4.5 安全约束
 
-- **只读** `~/.ssh/config`，应用永不改写它。
+- **只读** `~/.ssh/config`、`~/.ssh` 下的私钥文件与 `known_hosts`，应用永不改写它们。
 - `BatchMode=yes` + `NumberOfPasswordPrompts=0`：不弹密码框、不阻塞在 TTY。
 - `StrictHostKeyChecking=yes`：不自动接受未知主机密钥。
 - `hosts.json` 仍只存目标 / 端口 / 私钥**路径** / socket，不存口令或密钥内容。

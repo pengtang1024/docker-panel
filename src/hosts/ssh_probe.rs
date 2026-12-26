@@ -209,7 +209,9 @@ pub fn probe_args(alias: &str, socket: &str) -> Result<Vec<String>, ProbeFailure
     args.push("docker".to_string());
     args.push("info".to_string());
     args.push("--format".to_string());
-    args.push(INFO_FORMAT.to_string());
+    // ssh 把远端命令参数用空格拼成一行交给远端 shell，格式串里的 `|` 若不加引号
+    // 会被当成管道：docker 只看到第一段、后两段当作命令执行 → 每条探测都 127。
+    args.push(format!("'{INFO_FORMAT}'"));
     Ok(args)
 }
 

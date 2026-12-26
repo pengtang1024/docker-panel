@@ -7,6 +7,12 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.13.1] - 2026-12-26
+
+### 修复
+
+- **添加主机候选探测全部失败**：SSH 预检把 `docker info --format` 的 `|` 分隔模板未加引号就作为远端命令参数传给 `ssh`，远端 shell 把竖线当管道执行后面的模板片段，每条候选都以退出码 127 失败。现在按远端 shell 规则给格式串加单引号，探测恢复正常，候选行重新显示 Docker 版本与容器数。
+
 ## [0.13.0] - 2026-12-23
 
 ### 新增
@@ -701,7 +707,8 @@
 [0.8.0]: https://github.com/pengtang1024/docker-panel/compare/0.7.19...0.8.0
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
-[Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.12.3...develop
+[Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.1...develop
+[0.13.1]: https://github.com/pengtang1024/docker-panel/compare/0.13.0...0.13.1
 [0.13.0]: https://github.com/pengtang1024/docker-panel/compare/0.12.3...0.13.0
 [0.12.3]: https://github.com/pengtang1024/docker-panel/compare/0.12.2...0.12.3
 [0.12.2]: https://github.com/pengtang1024/docker-panel/compare/v0.12.1...v0.12.2

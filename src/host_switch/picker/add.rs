@@ -11,10 +11,10 @@ use crate::ui_state::SharedState;
 
 use super::{send_changed, with_entry, CandidateStatus, DEFAULT_SOCKET};
 
-/// 候选行主按钮：按当前状态分派。
-pub fn candidate_action(state: SharedState, alias: String) {
+/// 候选行主按钮：按当前状态分派（`key` 为候选唯一键）。
+pub fn candidate_action(state: SharedState, key: String) {
     let (status, host_id) = match state.lock() {
-        Ok(s) => match s.host_picker.entries.iter().find(|c| c.alias == alias) {
+        Ok(s) => match s.host_picker.entries.iter().find(|c| c.key == key) {
             Some(c) => (c.status, c.host_id.clone()),
             None => return,
         },
@@ -31,10 +31,10 @@ pub fn candidate_action(state: SharedState, alias: String) {
             }
         }
         CandidateStatus::Failed if host_id.is_some() => {
-            retry_connect(state, alias, host_id.unwrap_or_default())
+            retry_connect(state, key, host_id.unwrap_or_default())
         }
-        CandidateStatus::Ready => add_and_connect(state, alias),
-        CandidateStatus::Idle | CandidateStatus::Failed => super::probe::reprobe(state, &alias),
+        CandidateStatus::Ready => add_and_connect(state, key),
+        CandidateStatus::Idle | CandidateStatus::Failed => super::probe::reprobe(state, &key),
         CandidateStatus::Probing | CandidateStatus::Adding => {}
     }
 }
@@ -45,8 +45,8 @@ fn close_dialog(state: &SharedState) {
     }
 }
 
-/// 把 ssh 别名加入主机栏（已存在同目标时直接复用），然后后台建连。
-fn add_and_connect(state: SharedState, alias: String) {
+/// 把候选加入主机栏（已存在同目标时直接复用），然后后台建连。
+fn add_and_connect(state: SharedState, key: String) {
     let (id, generation) = {
         let Ok(mut s) = state.lock() else {
             return;
@@ -62,6 +62,21 @@ fn add_and_connect(state: SharedState, alias: String) {
         }
         // 先落到局部变量：否则迭代器的临时借用会活到 if 块末尾，
         // 块内的可变借用 / drop(s) / 移动 state 都会被拒绝。
+        let Some((alias, destination, identity_file)) = s
+            .host_picker
+            .entries
+            .iter()
+            .find(|c| c.key == key)
+            .map(|c| {
+                (
+                    c.alias.clone(),
+                    c.destination.clone(),
+                    c.identity_file.clone(),
+                )
+            })
+        else {
+            return;
+        };
         let existing = s
             .hosts
             .iter()
@@ -69,11 +84,11 @@ fn add_and_connect(state: SharedState, alias: String) {
                 h.config
                     .ssh
                     .as_ref()
-                    .is_some_and(|ssh| ssh.destination.eq_ignore_ascii_case(&alias))
+                    .is_some_and(|ssh| ssh.destination.eq_ignore_ascii_case(&destination))
             })
             .map(|h| h.config.id.clone());
         if let Some(existing) = existing {
-            if let Some(c) = s.host_picker.entries.iter_mut().find(|c| c.alias == alias) {
+            if let Some(c) = s.host_picker.entries.iter_mut().find(|c| c.key == key) {
                 c.status = CandidateStatus::Added;
                 c.host_id = Some(existing.clone());
             }
@@ -84,28 +99,28 @@ fn add_and_connect(state: SharedState, alias: String) {
             return;
         }
         let cfg = HostConfig {
-            id: hosts::new_host_id(&alias, &alias),
+            id: hosts::new_host_id(&alias, &destination),
             label: alias.clone(),
             kind: HostKind::Ssh,
             enabled: true,
             ssh: Some(SshConfig {
-                destination: alias.clone(),
+                destination: destination.clone(),
                 port: 22,
-                identity_file: String::new(),
+                identity_file,
                 remote_socket: DEFAULT_SOCKET.to_string(),
                 connect_timeout_secs: 8,
             }),
         };
         if let Err(e) = cfg.validate() {
-            mark_failed(&mut s, &alias, "Application connection failed", &e);
+            mark_failed(&mut s, &key, "Application connection failed", &e);
             return;
         }
         if let Err(e) = s.hosts.add(cfg.clone()) {
-            mark_failed(&mut s, &alias, "Application connection failed", &e);
+            mark_failed(&mut s, &key, "Application connection failed", &e);
             return;
         }
         let _ = s.hosts.save();
-        if let Some(c) = s.host_picker.entries.iter_mut().find(|c| c.alias == alias) {
+        if let Some(c) = s.host_picker.entries.iter_mut().find(|c| c.key == key) {
             c.status = CandidateStatus::Adding;
             c.host_id = Some(cfg.id.clone());
         }
@@ -113,11 +128,11 @@ fn add_and_connect(state: SharedState, alias: String) {
         let _ = s.tx.send(Msg::HostsChanged);
         (cfg.id, generation)
     };
-    spawn_connect(state, alias, id, generation);
+    spawn_connect(state, key, id, generation);
 }
 
 /// 对已加入主机栏但连接失败的候选重试建连。
-fn retry_connect(state: SharedState, alias: String, id: String) {
+fn retry_connect(state: SharedState, key: String, id: String) {
     let generation = {
         let Ok(mut s) = state.lock() else {
             return;
@@ -129,17 +144,17 @@ fn retry_connect(state: SharedState, alias: String, id: String) {
         {
             return;
         }
-        if let Some(c) = s.host_picker.entries.iter_mut().find(|c| c.alias == alias) {
+        if let Some(c) = s.host_picker.entries.iter_mut().find(|c| c.key == key) {
             c.status = CandidateStatus::Adding;
         }
         let generation = s.host_picker.generation;
         let _ = s.tx.send(Msg::HostsChanged);
         generation
     };
-    spawn_connect(state, alias, id, generation);
+    spawn_connect(state, key, id, generation);
 }
 
-fn spawn_connect(state: SharedState, alias: String, id: String, generation: u64) {
+fn spawn_connect(state: SharedState, key: String, id: String, generation: u64) {
     let rt = match state.lock() {
         Ok(s) => s.rt.handle().clone(),
         Err(_) => return,
@@ -153,11 +168,11 @@ fn spawn_connect(state: SharedState, alias: String, id: String, generation: u64)
                     .unwrap_or(false);
                 // 弹窗已关：连接继续留在主机栏，但不擅自把用户切走。
                 if still_open {
-                    activate(&state, &id, &alias);
+                    activate(&state, &id, &key);
                 }
             }
             Err(e) => {
-                let changed = with_entry(&state, generation, &alias, |c| {
+                let changed = with_entry(&state, generation, &key, |c| {
                     c.status = CandidateStatus::Failed;
                     c.failure = Some(ProbeFailure {
                         stage: ProbeStage::App,
@@ -174,7 +189,7 @@ fn spawn_connect(state: SharedState, alias: String, id: String, generation: u64)
 }
 
 /// 建连成功后接管工作区：递增代际、清空旧数据、切活动主机并启动循环。
-fn activate(state: &SharedState, id: &str, alias: &str) {
+fn activate(state: &SharedState, id: &str, key: &str) {
     let (tx, client, endpoint) = {
         let Ok(mut s) = state.lock() else {
             crate::lock::poison("host_switch::picker::activate");
@@ -189,7 +204,7 @@ fn activate(state: &SharedState, id: &str, alias: &str) {
         let endpoint = rt.endpoint.clone();
         // 停止剩余候选探测：这次添加已经完成。
         s.host_picker.generation += 1;
-        if let Some(c) = s.host_picker.entries.iter_mut().find(|c| c.alias == alias) {
+        if let Some(c) = s.host_picker.entries.iter_mut().find(|c| c.key == key) {
             c.status = CandidateStatus::Added;
         }
         s.host_generation.fetch_add(1, Ordering::AcqRel);
@@ -212,13 +227,8 @@ fn activate(state: &SharedState, id: &str, alias: &str) {
 }
 
 /// 把一条候选标成失败并通知 UI（锁已持有）。
-fn mark_failed(
-    s: &mut crate::ui_state::AppState,
-    alias: &str,
-    summary: &'static str,
-    detail: &str,
-) {
-    if let Some(c) = s.host_picker.entries.iter_mut().find(|c| c.alias == alias) {
+fn mark_failed(s: &mut crate::ui_state::AppState, key: &str, summary: &'static str, detail: &str) {
+    if let Some(c) = s.host_picker.entries.iter_mut().find(|c| c.key == key) {
         c.status = CandidateStatus::Failed;
         c.failure = Some(ProbeFailure {
             stage: ProbeStage::App,

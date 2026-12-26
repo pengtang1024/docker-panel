@@ -85,7 +85,10 @@ pub fn build_host_candidates(s: &AppState) -> Vec<HostCandidateRow> {
                 _ => (String::new(), String::new()),
             };
             HostCandidateRow {
+                key: c.key.clone().into(),
                 alias: c.alias.clone().into(),
+                destination: c.destination.clone().into(),
+                identity_file: c.identity_file.clone().into(),
                 target: c.target.clone().into(),
                 proxy: c.proxy.clone().into(),
                 status: c.status.code(),

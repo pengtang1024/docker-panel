@@ -12,6 +12,7 @@
 
 mod config;
 mod connect;
+mod discovery;
 mod registry;
 mod ssh_config;
 mod ssh_probe;
@@ -22,13 +23,14 @@ mod tests;
 
 pub use config::{new_host_id, HostConfig, HostKind, SshConfig};
 pub use connect::{connect_runtime, probe};
+pub use discovery::{discover_hosts, DiscoveredHost};
 pub use registry::{HostRegistry, HostStatus};
-// 弹窗目前只用到 discover_aliases；ssh_config_path 是约定的默认路径入口，
-// 接入前先允许未使用，避免 dead_code 噪声。
+// ssh_config_path 是约定的默认路径入口（候选探测缓存的 mtime 判定用）。
 #[allow(unused_imports)]
-pub use ssh_config::{config_path as ssh_config_path, discover_aliases};
+pub use ssh_config::config_path as ssh_config_path;
 // 主机接入 UI 后由弹窗调用：probe_ssh 做预检，resolve_ssh 解析 ssh -G 生效值。
 #[allow(unused_imports)]
 pub use ssh_probe::{
-    probe as probe_ssh, resolve as resolve_ssh, ProbeFailure, ProbeStage, RemoteInfo, ResolvedSsh,
+    probe as probe_ssh, probe_with_identity as probe_ssh_with_identity, resolve as resolve_ssh,
+    ProbeFailure, ProbeStage, RemoteInfo, ResolvedSsh,
 };

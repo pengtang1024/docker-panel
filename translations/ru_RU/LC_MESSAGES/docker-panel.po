@@ -1177,8 +1177,8 @@ msgstr "Отсутствует подпись checksums.txt выпуска"
 msgid "Pick a host from ~/.ssh/config or fill in the details"
 msgstr "Выберите хост из ~/.ssh/config или заполните поля"
 
-msgid "{0} hosts found in ~/.ssh/config"
-msgstr "Найдено хостов в ~/.ssh/config: {0}"
+msgid "{0} hosts found in ~/.ssh/config, known_hosts or key files"
+msgstr "Найдено хостов в ~/.ssh/config, known_hosts или файлах ключей: {0}"
 
 msgid "Selected"
 msgstr "Выбрано"

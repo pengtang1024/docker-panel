@@ -1177,8 +1177,8 @@ msgstr "Falta a assinatura do checksums.txt do lançamento"
 msgid "Pick a host from ~/.ssh/config or fill in the details"
 msgstr "Escolha um host de ~/.ssh/config ou preencha os campos"
 
-msgid "{0} hosts found in ~/.ssh/config"
-msgstr "{0} hosts encontrados em ~/.ssh/config"
+msgid "{0} hosts found in ~/.ssh/config, known_hosts or key files"
+msgstr "{0} hosts encontrados em ~/.ssh/config, known_hosts ou arquivos de chave"
 
 msgid "Selected"
 msgstr "Selecionado"

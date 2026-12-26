@@ -1175,8 +1175,8 @@ msgstr "发布清单 checksums.txt 缺少签名"
 msgid "Pick a host from ~/.ssh/config or fill in the details"
 msgstr "从 ~/.ssh/config 选择一台主机，或手动填写"
 
-msgid "{0} hosts found in ~/.ssh/config"
-msgstr "在 ~/.ssh/config 中找到 {0} 台主机"
+msgid "{0} hosts found in ~/.ssh/config, known_hosts or key files"
+msgstr "在 ~/.ssh/config、known_hosts 或私钥文件中找到 {0} 台主机"
 
 msgid "Selected"
 msgstr "已选择"

@@ -930,7 +930,7 @@ dependencies = [
 
 [[package]]
 name = "docker-panel"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "anyhow",
  "arboard",
@@ -949,7 +949,7 @@ dependencies = [
 
 [[package]]
 name = "docker-panel-launcher"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "base64",
  "ed25519-dalek",

@@ -9,3 +9,4 @@ pub mod known_hosts;
 pub mod prompt;
 pub mod sftp;
 pub mod terminal;
+pub mod tunnel;

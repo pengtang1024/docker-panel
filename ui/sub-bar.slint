@@ -225,6 +225,7 @@ export component SubBar inherits Rectangle {
                 ViewTab { label: @tr("Volumes"); icon-name: "volume"; n: UiState.total_volumes; active: root.view == 3; idx: 3; clicked(i) => { root.set_view(i); } }
                 ViewTab { label: @tr("Terminal"); icon-name: "terminal"; n: -1; active: root.view == 4; idx: 4; clicked(i) => { root.set_view(i); } }
                 ViewTab { label: @tr("Files"); icon-name: "file_text"; n: -1; active: root.view == 5; idx: 5; clicked(i) => { root.set_view(i); } }
+                ViewTab { label: @tr("Tunnels"); icon-name: "network"; n: -1; active: root.view == 6; idx: 6; clicked(i) => { root.set_view(i); } }
             }
         }
     }

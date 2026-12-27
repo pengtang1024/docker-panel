@@ -301,6 +301,30 @@ fn apply_ui(state: &SharedState, ui_weak: &Weak<MainWindow>, pending: &mut Drain
                 ss.set_selected_is_dir(false);
             }
         }
+        if let Some(update) = res.tunnel.as_ref() {
+            let ts = ui.global::<TunnelState>();
+            ts.set_status(SharedString::from(update.status.as_str()));
+            if let Some(rules) = update.rules.as_ref() {
+                let rows: Vec<TunnelRow> = rules
+                    .iter()
+                    .map(|rule| TunnelRow {
+                        id: SharedString::from(rule.id.as_str()),
+                        host_id: SharedString::from(rule.host_id.as_str()),
+                        kind: SharedString::from(rule.kind.as_str()),
+                        bind_host: SharedString::from(rule.bind_host.as_str()),
+                        bind_port: SharedString::from(rule.bind_port.as_str()),
+                        target_host: SharedString::from(rule.target_host.as_str()),
+                        target_port: SharedString::from(rule.target_port.as_str()),
+                        auto_start: rule.auto_start,
+                        bind_text: SharedString::from(rule.bind_text.as_str()),
+                        target_text: SharedString::from(rule.target_text.as_str()),
+                        running: rule.running,
+                        status: SharedString::from(rule.status.as_str()),
+                    })
+                    .collect();
+                ts.set_rules(ModelRc::from(Rc::new(VecModel::from(rows))));
+            }
+        }
         if res.is_set(UiFlag::CloseDrawer) {
             ui.set_drawer_open(false);
             ui.set_log_rows(crate::render::clear_logs());

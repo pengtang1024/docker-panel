@@ -1,0 +1,335 @@
+// tunnel-view.slint — SSH 端口转发 / 隧道页。
+import { ListView } from "@material";
+import { Theme } from "theme.slint";
+import { CenterText, VCenterText } from "components-align.slint";
+import { CheckBox, TextButton } from "components-interact.slint";
+import { TextField } from "components-form.slint";
+import { TunnelState } from "tunnel-state.slint";
+
+component TunnelRowView inherits Rectangle {
+    in property <string> rule_id: "";
+    in property <string> kind: "local";
+    in property <string> bind_text: "";
+    in property <string> target_text: "";
+    in property <bool> running: false;
+    in property <string> status_text: "";
+    in property <bool> editing: false;
+    callback select();
+    callback start();
+    callback stop();
+    callback delete();
+
+    height: 40px;
+    background: root.editing ? Theme.bg : transparent;
+
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.select(); }
+    }
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 16px;
+        padding-right: 12px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+        Rectangle {
+            width: 7px;
+            height: 7px;
+            border-radius: 3.5px;
+            background: root.running ? Theme.ok : Theme.ink_4;
+        }
+        VCenterText {
+            width: 74px;
+            text: root.kind == "local" ? @tr("Local") : root.kind == "remote" ? @tr("Remote") : @tr("Dynamic");
+            font-size: Theme.fs_sm;
+            font-weight: 600;
+            color: Theme.ink_2;
+        }
+        VCenterText {
+            width: 150px;
+            text: root.bind_text;
+            font-size: Theme.fs_sm;
+            font-family: Theme.mono;
+            color: Theme.ink;
+            overflow: elide;
+        }
+        VCenterText {
+            width: 150px;
+            text: root.target_text;
+            font-size: Theme.fs_sm;
+            font-family: Theme.mono;
+            color: Theme.ink_2;
+            overflow: elide;
+        }
+        VCenterText {
+            horizontal-stretch: 1;
+            text: root.status_text;
+            font-size: Theme.fs_xs;
+            color: Theme.ink_3;
+            overflow: elide;
+        }
+        TextButton {
+            label: root.running ? @tr("Stop") : @tr("Start");
+            ghost: true;
+            clicked => {
+                if root.running {
+                    root.stop();
+                } else {
+                    root.start();
+                }
+            }
+        }
+        TextButton {
+            label: @tr("Delete");
+            ghost: true;
+            danger: true;
+            clicked => { root.delete(); }
+        }
+    }
+}
+
+export component TunnelView inherits Rectangle {
+    callback refresh();
+    callback save();
+    callback start(string);
+    callback stop(string);
+    callback delete(string);
+
+    background: Theme.bg;
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
+
+        // 标题 / 刷新
+        Rectangle {
+            height: 46px;
+            background: Theme.card;
+            HorizontalLayout {
+                width: 100%;
+                height: 100%;
+                padding-left: 16px;
+                padding-right: 12px;
+                spacing: 8px;
+                cross-axis-alignment: center;
+                VCenterText {
+                    text: @tr("Tunnels");
+                    font-size: Theme.fs_md;
+                    font-weight: 600;
+                    color: Theme.ink;
+                }
+                VCenterText {
+                    horizontal-stretch: 1;
+                    text: TunnelState.status;
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_3;
+                    overflow: elide;
+                }
+                TextButton {
+                    label: @tr("Refresh");
+                    ghost: true;
+                    clicked => { root.refresh(); }
+                }
+            }
+        }
+
+        // 规则表单
+        Rectangle {
+            height: 88px;
+            background: Theme.bg;
+            VerticalLayout {
+                width: 100%;
+                height: 100%;
+                padding-left: 16px;
+                padding-right: 12px;
+                spacing: 6px;
+                HorizontalLayout {
+                    width: 100%;
+                    spacing: 6px;
+                    cross-axis-alignment: center;
+                    TextButton {
+                        label: @tr("Local");
+                        filled: TunnelState.kind == "local";
+                        ghost: TunnelState.kind != "local";
+                        clicked => { TunnelState.kind = "local"; }
+                    }
+                    TextButton {
+                        label: @tr("Remote");
+                        filled: TunnelState.kind == "remote";
+                        ghost: TunnelState.kind != "remote";
+                        clicked => { TunnelState.kind = "remote"; }
+                    }
+                    TextButton {
+                        label: @tr("Dynamic");
+                        filled: TunnelState.kind == "dynamic";
+                        ghost: TunnelState.kind != "dynamic";
+                        clicked => { TunnelState.kind = "dynamic"; }
+                    }
+                    VCenterText {
+                        text: @tr("Bind host / port");
+                        font-size: Theme.fs_xs;
+                        color: Theme.ink_3;
+                    }
+                    TextField {
+                        width: 150px;
+                        height: 30px;
+                        text <=> TunnelState.bind_host;
+                        placeholder: @tr("Bind host");
+                    }
+                    TextField {
+                        width: 78px;
+                        height: 30px;
+                        text <=> TunnelState.bind_port;
+                        placeholder: @tr("Port");
+                    }
+                    VCenterText {
+                        text: @tr("Target");
+                        font-size: Theme.fs_xs;
+                        color: Theme.ink_3;
+                    }
+                    TextField {
+                        width: 150px;
+                        height: 30px;
+                        text <=> TunnelState.target_host;
+                        placeholder: @tr("Target host");
+                        enabled: TunnelState.kind != "dynamic";
+                    }
+                    TextField {
+                        width: 78px;
+                        height: 30px;
+                        text <=> TunnelState.target_port;
+                        placeholder: @tr("Port");
+                        enabled: TunnelState.kind != "dynamic";
+                    }
+                }
+                HorizontalLayout {
+                    width: 100%;
+                    spacing: 8px;
+                    cross-axis-alignment: center;
+                    CheckBox {
+                        checked <=> TunnelState.auto_start;
+                    }
+                    VCenterText {
+                        text: @tr("Auto-start");
+                        font-size: Theme.fs_xs;
+                        color: Theme.ink_3;
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    TextButton {
+                        label: @tr("Clear");
+                        ghost: true;
+                        clicked => {
+                            TunnelState.edit_id = "";
+                            TunnelState.kind = "local";
+                            TunnelState.bind_host = "127.0.0.1";
+                            TunnelState.bind_port = "8080";
+                            TunnelState.target_host = "127.0.0.1";
+                            TunnelState.target_port = "80";
+                            TunnelState.auto_start = false;
+                        }
+                    }
+                    TextButton {
+                        label: @tr("Save");
+                        filled: true;
+                        clicked => { root.save(); }
+                    }
+                }
+            }
+        }
+
+        // 表头
+        Rectangle {
+            height: 28px;
+            background: Theme.bg;
+            Rectangle {
+                y: parent.height - 1px;
+                width: 100%;
+                height: 1px;
+                background: Theme.line;
+            }
+            HorizontalLayout {
+                width: 100%;
+                height: 100%;
+                padding-left: 30px;
+                padding-right: 12px;
+                spacing: 8px;
+                cross-axis-alignment: center;
+                VCenterText {
+                    width: 74px;
+                    text: @tr("Type");
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_3;
+                }
+                VCenterText {
+                    width: 150px;
+                    text: @tr("Bind");
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_3;
+                }
+                VCenterText {
+                    width: 150px;
+                    text: @tr("Target");
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_3;
+                }
+                VCenterText {
+                    horizontal-stretch: 1;
+                    text: @tr("Status");
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_3;
+                }
+            }
+        }
+
+        if TunnelState.rules.length == 0 : VerticalLayout {
+            vertical-stretch: 1;
+            width: 100%;
+            alignment: center;
+            spacing: 8px;
+            CenterText {
+                text: @tr("No tunnels");
+                font-size: Theme.fs_lg;
+                font-weight: 600;
+                color: Theme.ink;
+            }
+            CenterText {
+                text: @tr("Select an SSH host and click Refresh");
+                font-size: Theme.fs_sm;
+                color: Theme.ink_3;
+            }
+        }
+
+        if TunnelState.rules.length > 0 : ListView {
+            vertical-stretch: 1;
+            width: 100%;
+            vertical-scrollbar-policy: as-needed;
+            horizontal-scrollbar-policy: always-off;
+            content_width: self.visible_width;
+            mouse_drag_pan_enabled: false;
+            for row in TunnelState.rules : TunnelRowView {
+                rule_id: row.id;
+                kind: row.kind;
+                bind_text: row.bind_text;
+                target_text: row.target_text;
+                running: row.running;
+                status_text: row.status;
+                editing: TunnelState.edit_id == row.id;
+                select => {
+                    TunnelState.edit_id = row.id;
+                    TunnelState.kind = row.kind;
+                    TunnelState.bind_host = row.bind_host;
+                    TunnelState.bind_port = row.bind_port;
+                    TunnelState.target_host = row.target_host;
+                    TunnelState.target_port = row.target_port;
+                    TunnelState.auto_start = row.auto_start;
+                }
+                start => { root.start(row.id); }
+                stop => { root.stop(row.id); }
+                delete => { root.delete(row.id); }
+            }
+        }
+    }
+}

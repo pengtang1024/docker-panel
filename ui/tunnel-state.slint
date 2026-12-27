@@ -1,0 +1,27 @@
+// 隧道页显示态。
+export struct TunnelRow {
+    id: string,
+    host_id: string,
+    kind: string,
+    bind_host: string,
+    bind_port: string,
+    target_host: string,
+    target_port: string,
+    auto_start: bool,
+    bind_text: string,
+    target_text: string,
+    running: bool,
+    status: string,
+}
+
+export global TunnelState {
+    in-out property <[TunnelRow]> rules: [];
+    in-out property <string> status: "";
+    in-out property <string> edit_id: "";
+    in-out property <string> kind: "local";
+    in-out property <string> bind_host: "127.0.0.1";
+    in-out property <string> bind_port: "8080";
+    in-out property <string> target_host: "127.0.0.1";
+    in-out property <string> target_port: "80";
+    in-out property <bool> auto_start: false;
+}

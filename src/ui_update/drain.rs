@@ -259,5 +259,7 @@ drain_result! {
         terminal: crate::models::TerminalUpdate;
         /// SFTP 目录/传输状态
         sftp: crate::models::SftpUpdate;
+        /// 隧道规则/进程状态
+        tunnel: crate::models::TunnelUpdate;
     }
 }

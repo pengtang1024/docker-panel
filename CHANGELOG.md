@@ -7,6 +7,25 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.17.0] - 2026-12-28
+
+### 新增
+
+- **SSH 隧道页**：顶栏第七个「隧道」页签，规则按 SSH 主机保存到 `~/.config/docker-panel/tunnels.json`（0600，schema_version 1）；规则列表显示类型、绑定、目标、运行状态与最近错误。
+- **三种转发**：支持 local（`-L`）、remote（`-R`）与 dynamic SOCKS5（`-D`）；表单填写绑定主机/端口、目标主机/端口与自动启动；点击规则行回填表单实现编辑，支持新建/保存/删除/启动/停止。
+- **独立 ssh -N 进程**：每条规则独立 `ssh -N -F <generated> -o ExitOnForwardFailure=yes -L/-R/-D ...` 进程，复用 SSH 档案、askpass 与主机密钥确认；退出监控线程回传退出码与 stderr 最后一行；打开主机隧道页时自动启动 `auto_start` 规则。
+
+### 变更
+
+- `config.json` 的 `view` 允许 `6`（隧道），校验范围扩为 `0..=6`。
+- 新增 20 条隧道六语言文案；主区域、页签、快捷拦截与配置恢复同步支持隧道页。
+- 隧道 worker 拆分为 `worker`（规则/状态）与 `process`（进程生命周期），满足单文件正文 ≤300 行。
+- 已知取舍：每条规则独立进程、不共享 ControlMaster；密码认证未命中主机缓存时每条规则会询问一次；X11 转发继续禁止；远端绑定是否允许非回环地址取决于远端 sshd 的 `GatewayPorts`。
+
+### 文档
+
+- 更新 README（隧道页、转发限制）、[SSH 设计](docs/design/ssh-client.md)、[架构](docs/architecture.md)、[配置手册](docs/configuration.md)。
+
 ## [0.16.0] - 2026-12-28
 
 ### 新增
@@ -789,6 +808,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.17.0]: https://github.com/pengtang1024/docker-panel/compare/0.16.0...0.17.0
 [0.16.0]: https://github.com/pengtang1024/docker-panel/compare/0.15.0...0.16.0
 [0.15.0]: https://github.com/pengtang1024/docker-panel/compare/0.14.0...0.15.0
 [0.14.0]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...0.14.0

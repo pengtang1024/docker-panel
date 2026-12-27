@@ -1547,3 +1547,64 @@ msgstr "Готово"
 
 msgid "Invalid mode (e.g. 644 or 755)"
 msgstr "Неверный режим (например, 644 или 755)"
+
+# ===== SSH 隧道 =====
+msgid "Auto-start"
+msgstr "Автозапуск"
+
+msgid "Bind"
+msgstr "Привязка"
+
+msgid "Bind host"
+msgstr "Хост привязки"
+
+msgid "Bind host / port"
+msgstr "Хост / порт привязки"
+
+msgid "Dynamic"
+msgstr "Динамический"
+
+msgid "No tunnels"
+msgstr "Нет туннелей"
+
+msgid "Remote"
+msgstr "Удалённый"
+
+msgid "Target"
+msgstr "Назначение"
+
+msgid "Target host"
+msgstr "Целевой хост"
+
+msgid "Tunnels"
+msgstr "Туннели"
+
+msgid "Type"
+msgstr "Тип"
+
+msgid "Tunnels are only available for SSH hosts"
+msgstr "Туннели доступны только для SSH-хостов"
+
+msgid "Invalid port"
+msgstr "Неверный порт"
+
+msgid "Invalid tunnel type"
+msgstr "Неверный тип туннеля"
+
+msgid "Target host and port are required"
+msgstr "Требуются целевой хост и порт"
+
+msgid "Tunnel deleted"
+msgstr "Туннель удалён"
+
+msgid "Tunnel exited"
+msgstr "Туннель завершён"
+
+msgid "Tunnel saved"
+msgstr "Туннель сохранён"
+
+msgid "Tunnel start failed"
+msgstr "Не удалось запустить туннель"
+
+msgid "Tunnel stopped"
+msgstr "Туннель остановлен"

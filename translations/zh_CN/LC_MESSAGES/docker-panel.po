@@ -1399,3 +1399,21 @@ msgstr "连接超时（秒）"
 
 msgid "Extra options are written inside this host's ssh_config block; Host, Match and Include are not allowed."
 msgstr "额外选项会写入此主机的 ssh_config 块；不允许 Host、Match 和 Include。"
+
+msgid "Host key changed"
+msgstr "主机密钥已变更"
+
+msgid "The host key for {0} has changed. This may indicate a man-in-the-middle attack. Verify the new fingerprint before continuing."
+msgstr "主机 {0} 的密钥已变更，这可能意味着中间人攻击。继续前请核对新指纹。"
+
+msgid "Replace key and connect"
+msgstr "替换密钥并连接"
+
+msgid "Current host key"
+msgstr "当前主机密钥"
+
+msgid "New host key"
+msgstr "新的主机密钥"
+
+msgid "Needs authentication"
+msgstr "需要认证"

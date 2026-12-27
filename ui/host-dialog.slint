@@ -24,22 +24,23 @@ component CandidateRow inherits Rectangle {
 
     property <color> status_color: root.candidate.status == 2 || root.candidate.status == 5 ? Theme.ok
         : root.candidate.status == 3 ? Theme.err
-        : root.candidate.status == 1 || root.candidate.status == 4 ? Theme.warn
+        : root.candidate.status == 1 || root.candidate.status == 4 || root.candidate.status == 6 ? Theme.warn
         : Theme.ink_4;
     property <string> state_text: root.candidate.status == 1 ? @tr("Checking…")
         : root.candidate.status == 2 ? @tr("Ready")
         : root.candidate.status == 3 ? @tr("Failed")
         : root.candidate.status == 4 ? @tr("Adding…")
         : root.candidate.status == 5 ? @tr("Added")
+        : root.candidate.status == 6 ? @tr("Needs authentication")
         : @tr("Waiting");
     property <string> sub_text: root.candidate.status == 2 || root.candidate.status == 5 ? root.candidate.summary
-        : root.candidate.status == 3 ? (root.candidate.detail == "" ? root.candidate.summary : root.candidate.summary + " · " + root.candidate.detail)
+        : root.candidate.status == 3 || root.candidate.status == 6 ? (root.candidate.detail == "" ? root.candidate.summary : root.candidate.summary + " · " + root.candidate.detail)
         : root.candidate.target == "" ? root.candidate.alias
         : root.candidate.proxy == "" ? root.candidate.target
         : root.candidate.target + " · " + root.candidate.proxy;
     property <string> action_text: root.candidate.status == 5 ? @tr("Open")
         : root.candidate.status == 4 ? @tr("Adding…")
-        : root.candidate.status == 2 ? @tr("Add & Connect")
+        : root.candidate.status == 2 || root.candidate.status == 6 ? @tr("Add & Connect")
         : root.candidate.status == 3 ? @tr("Retry")
         : root.candidate.status == 1 ? @tr("Checking…")
         : @tr("Check");
@@ -101,8 +102,8 @@ component CandidateRow inherits Rectangle {
 
         TextButton {
             label: root.action_text;
-            filled: root.candidate.status == 2;
-            outline: root.candidate.status != 2;
+            filled: root.candidate.status == 2 || root.candidate.status == 6;
+            outline: root.candidate.status != 2 && root.candidate.status != 6;
             enabled: root.candidate.status != 1 && root.candidate.status != 4;
             clicked => { root.action(); }
         }
@@ -444,6 +445,9 @@ export component HostDialog inherits DialogShell {
                     wrap: word-wrap;
                 }
             }
+
+            // 占位：把页脚固定在弹窗底部（旧布局同样依赖这个 spacer）
+            Rectangle { vertical-stretch: 1; }
 
             // 诊断 / 结果（始终可见）
             if HostsState.form_steps != "" : VCenterText {

@@ -16,7 +16,7 @@ pub use probe::{cancel, open, refresh};
 use std::collections::HashMap;
 use std::time::{Duration, Instant, SystemTime};
 
-use crate::hosts::{ProbeFailure, RemoteInfo};
+use crate::hosts::{ProbeFailure, ProbeStage, RemoteInfo};
 use crate::ui_state::SharedState;
 
 /// 探测并发上限：同时只握两条 SSH。
@@ -44,6 +44,8 @@ pub enum CandidateStatus {
     Adding,
     /// 已加入主机栏
     Added,
+    /// 预检在认证 / 主机密钥阶段失败：可交互连接（askpass / 指纹确认）
+    NeedsAuth,
 }
 
 impl CandidateStatus {
@@ -55,6 +57,16 @@ impl CandidateStatus {
             Self::Failed => 3,
             Self::Adding => 4,
             Self::Added => 5,
+            Self::NeedsAuth => 6,
+        }
+    }
+
+    /// 预检失败是否属于可交互补齐的认证 / 主机密钥阶段。
+    pub(crate) fn from_failure(failure: &ProbeFailure) -> Self {
+        if matches!(failure.stage, ProbeStage::Auth | ProbeStage::HostKey) {
+            Self::NeedsAuth
+        } else {
+            Self::Failed
         }
     }
 }
@@ -110,7 +122,7 @@ impl Candidate {
                 c.status = CandidateStatus::Ready;
                 c.info = Some(info);
             } else if let Some(failure) = cached.failure.clone() {
-                c.status = CandidateStatus::Failed;
+                c.status = CandidateStatus::from_failure(&failure);
                 c.failure = Some(failure);
             }
         }

@@ -4,7 +4,7 @@
 //! SSH 目标先经 [`parse_ssh_target`] 归一（粘贴整条 ssh 命令也能用），
 //! 校验失败只回写弹窗状态，不落盘、不影响已有主机。
 
-use crate::hosts::{self, AuthMode, HostConfig, HostKind, ProbeFailure, ProbeStage, SshConfig};
+use crate::hosts::{self, AuthMode, HostConfig, HostKind, SshConfig};
 use crate::i18n::{t, trf};
 use crate::models::Msg;
 use crate::ui_state::SharedState;
@@ -282,41 +282,9 @@ pub fn test_form(state: SharedState, form: HostForm) {
             finish_form(&state, e);
             return;
         }
-        // ①-④ 先用系统 ssh 预检（能拿到 stderr 做归因），⑤ 再由 bollard 真正建连。
-        let (dest, socket, identity) = cfg
-            .ssh
-            .as_ref()
-            .map(|ssh| {
-                (
-                    ssh.destination.clone(),
-                    ssh.remote_socket.clone(),
-                    ssh.identity_files.first().cloned().unwrap_or_default(),
-                )
-            })
-            .unwrap_or_default();
-        let preflight = tokio::task::spawn_blocking(move || {
-            hosts::probe_ssh_with_identity(&dest, &socket, &identity)
-        })
-        .await;
-        match preflight {
-            Ok(Ok(_)) => {}
-            Ok(Err(failure)) => {
-                finish_steps(&state, steps_failed(failure_step(&failure)));
-                let text = if failure.detail.is_empty() {
-                    t(failure.summary)
-                } else {
-                    format!("{} · {}", t(failure.summary), failure.detail)
-                };
-                finish_form(&state, text);
-                return;
-            }
-            Err(_) => {
-                finish_steps(&state, steps_failed(1));
-                finish_form(&state, t("Application connection failed"));
-                return;
-            }
-        }
-        finish_steps(&state, steps_pending());
+        // 直接走完整连接（含主机密钥确认 / askpass / Docker 探测）。不再单独
+        // 用 BatchMode 预检：密码、口令与 2FA 主机必须能在测试连接里交互。
+        finish_steps(&state, steps_connecting());
         let _guard = CONNECT_LOCK.lock().await;
         match hosts::connect_runtime_with_prompt(&cfg, true).await {
             Ok(connected) => {
@@ -347,7 +315,7 @@ pub fn test_form(state: SharedState, form: HostForm) {
                 }
             }
             Err(e) => {
-                finish_steps(&state, steps_failed(5));
+                finish_steps(&state, steps_failed(connect_failure_step(&e)));
                 finish_form(&state, trf("Connection failed: {0}", &[&e]));
             }
         }
@@ -374,8 +342,8 @@ fn steps_line(marks: [&str; 5]) -> String {
         .join(" ")
 }
 
-fn steps_pending() -> String {
-    steps_line(["✓", "✓", "✓", "✓", "…"])
+fn steps_connecting() -> String {
+    steps_line(["…", "…", "…", "…", "…"])
 }
 
 fn steps_ok() -> String {
@@ -396,18 +364,36 @@ fn steps_failed(step: usize) -> String {
     steps_line(marks)
 }
 
-fn failure_step(failure: &ProbeFailure) -> usize {
-    // 参数层错误（socket 白名单不通过）落在第④步，而不是「SSH 不可达」。
-    if failure.summary == "Invalid Docker socket" {
+/// 从完整连接错误文案粗略归因到五步链（连接本身已由 bollard/askpass 完成）。
+fn connect_failure_step(err: &str) -> usize {
+    let lower = err.to_ascii_lowercase();
+    if lower.contains("docker") && (lower.contains("socket") || lower.contains("daemon")) {
         return 4;
     }
-    match failure.stage {
-        ProbeStage::Ssh => 1,
-        ProbeStage::Auth | ProbeStage::HostKey => 2,
-        ProbeStage::DockerCli => 3,
-        ProbeStage::Socket | ProbeStage::Permission => 4,
-        ProbeStage::App => 5,
+    if lower.contains("docker")
+        && (lower.contains("not found")
+            || lower.contains("dial-stdio")
+            || lower.contains("executable")
+            || lower.contains("command"))
+    {
+        return 3;
     }
+    if [
+        "host key",
+        "unknown host key",
+        "not trusted",
+        "authentication",
+        "permission denied",
+        "password",
+        "askpass",
+        "publickey",
+    ]
+    .iter()
+    .any(|needle| lower.contains(needle))
+    {
+        return 2;
+    }
+    5
 }
 
 #[cfg(test)]

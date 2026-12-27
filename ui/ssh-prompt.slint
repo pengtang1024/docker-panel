@@ -12,7 +12,8 @@ import { DialogShell } from "components-dialog.slint";
 export component SshPromptDialog inherits DialogShell {
     open: SshPromptState.open;
     card_width: 440px;
-    card_height: 320px;
+    // 只有指纹详情（主机密钥确认 / 变更）需要更高的卡片
+    card_height: SshPromptState.detail != "" ? 420px : 300px;
     close => { root.cancel(); }
 
     callback confirm();
@@ -64,15 +65,18 @@ export component SshPromptDialog inherits DialogShell {
                 border-width: 1px;
                 border-color: Theme.line;
                 border-radius: Theme.r_md;
-                height: 64px;
+                height: 150px;
                 clip: true;
-                VCenterText {
+                Text {
                     x: 12px;
+                    y: 8px;
                     width: parent.width - 24px;
+                    height: parent.height - 16px;
                     text: SshPromptState.detail;
                     font-family: Theme.mono;
                     font-size: Theme.fs_xs;
                     color: Theme.ink_2;
+                    vertical-alignment: top;
                     wrap: word-wrap;
                 }
             }

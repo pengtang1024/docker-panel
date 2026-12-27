@@ -45,6 +45,10 @@ impl HostKeyTarget {
 enum Check {
     Known,
     Unknown(Vec<HostKey>),
+    Changed {
+        old: Vec<HostKey>,
+        new: Vec<HostKey>,
+    },
 }
 
 /// 连接前的入口：确保目标主机密钥已经在 known_hosts 中，或经用户确认后写入。
@@ -53,18 +57,11 @@ enum Check {
 /// 必须放在 `spawn_blocking` 中，且 `allow_ui=false` 时绝不能弹窗。
 pub fn ensure_trusted(config_file: &Path, target: &str, allow_ui: bool) -> Result<(), String> {
     let info = target_info(config_file, target)?;
-    match inspect(&info)? {
+    match inspect(&info, allow_ui)? {
         Check::Known => Ok(()),
         Check::Unknown(scanned) => {
             if !allow_ui {
                 return Err(t("Unknown host key"));
-            }
-            let mut detail = String::new();
-            for key in &scanned {
-                if !detail.is_empty() {
-                    detail.push('\n');
-                }
-                detail.push_str(&format!("{}  ({})", key.fingerprint, key.key_type));
             }
             let view = SshPromptView {
                 title: t("Unknown host key"),
@@ -72,7 +69,7 @@ pub fn ensure_trusted(config_file: &Path, target: &str, allow_ui: bool) -> Resul
                     "The authenticity of {0} cannot be established. Verify the fingerprint before connecting.",
                     &[info.display_host().as_str()],
                 ),
-                detail,
+                detail: key_detail(&scanned),
                 input_label: String::new(),
                 confirm_label: t("Trust and connect"),
                 cancel_label: t("Cancel"),
@@ -82,6 +79,37 @@ pub fn ensure_trusted(config_file: &Path, target: &str, allow_ui: bool) -> Resul
             match crate::ssh::prompt::ask(view)? {
                 crate::ssh::prompt::PromptAnswer::Confirmed => {
                     trust_scanned(&info, &scanned)?;
+                    Ok(())
+                }
+                _ => Err(t("Host key not trusted")),
+            }
+        }
+        Check::Changed { old, new } => {
+            if !allow_ui {
+                return Err(t("Host key not trusted"));
+            }
+            let view = SshPromptView {
+                title: t("Host key changed"),
+                message: trf(
+                    "The host key for {0} has changed. This may indicate a man-in-the-middle attack. Verify the new fingerprint before continuing.",
+                    &[info.display_host().as_str()],
+                ),
+                detail: format!(
+                    "{}\n{}\n{}\n{}",
+                    t("Current host key"),
+                    key_detail(&old),
+                    t("New host key"),
+                    key_detail(&new)
+                ),
+                input_label: String::new(),
+                confirm_label: t("Replace key and connect"),
+                cancel_label: t("Cancel"),
+                show_input: false,
+                mask_input: false,
+            };
+            match crate::ssh::prompt::ask(view)? {
+                crate::ssh::prompt::PromptAnswer::Confirmed => {
+                    replace_scanned(&info, &new)?;
                     Ok(())
                 }
                 _ => Err(t("Host key not trusted")),
@@ -157,16 +185,35 @@ pub fn host_spec(hostname: &str, port: u16) -> String {
     }
 }
 
-fn inspect(info: &HostKeyTarget) -> Result<Check, String> {
+fn inspect(info: &HostKeyTarget, allow_ui: bool) -> Result<Check, String> {
     let known = known_keys(info);
-    if !known.is_empty() {
+    if !allow_ui {
+        return if known.is_empty() {
+            Err(t("Unknown host key"))
+        } else {
+            Ok(Check::Known)
+        };
+    }
+    let scanned = match scan_keys(info) {
+        Ok(keys) if !keys.is_empty() => keys,
+        Ok(_) | Err(_) if !known.is_empty() => return Ok(Check::Known),
+        Ok(_) => return Err(trf("Failed to read host key: {0}", &[&info.hostname])),
+        Err(e) => return Err(e),
+    };
+    if known.is_empty() {
+        return Ok(Check::Unknown(scanned));
+    }
+    if known.iter().any(|known| {
+        scanned
+            .iter()
+            .any(|new| known.key_type == new.key_type && known.key_base64 == new.key_base64)
+    }) {
         return Ok(Check::Known);
     }
-    let scanned = scan_keys(info)?;
-    if scanned.is_empty() {
-        return Err(trf("Failed to read host key: {0}", &[&info.hostname]));
-    }
-    Ok(Check::Unknown(scanned))
+    Ok(Check::Changed {
+        old: known,
+        new: scanned,
+    })
 }
 
 /// 从生效的用户 / 系统 known_hosts 里找目标主机的公钥。
@@ -302,6 +349,46 @@ fn trust_scanned(info: &HostKeyTarget, keys: &[HostKey]) -> Result<(), String> {
     Ok(())
 }
 
+/// 用扫描到的新密钥替换用户 known_hosts 里的旧条目（`ssh-keygen -R` 后追加）。
+fn replace_scanned(info: &HostKeyTarget, keys: &[HostKey]) -> Result<(), String> {
+    for file in &info.user_files {
+        if !file.is_file() {
+            continue;
+        }
+        let _ = Command::new("ssh-keygen")
+            .arg("-R")
+            .arg(&info.host_spec)
+            .arg("-f")
+            .arg(file)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+    trust_scanned(info, keys)
+}
+
+/// 展示用公钥类型简称（避免指纹行在弹窗里折行）。
+fn key_type_label(key_type: &str) -> &str {
+    match key_type {
+        "ssh-ed25519" => "ED25519",
+        "ssh-rsa" => "RSA",
+        "ecdsa-sha2-nistp256" => "ECDSA256",
+        "ecdsa-sha2-nistp384" => "ECDSA384",
+        "ecdsa-sha2-nistp521" => "ECDSA521",
+        "sk-ssh-ed25519@openssh.com" => "ED25519-SK",
+        "sk-ecdsa-sha2-nistp256@openssh.com" => "ECDSA256-SK",
+        other => other,
+    }
+}
+
+fn key_detail(keys: &[HostKey]) -> String {
+    keys.iter()
+        .map(|key| format!("{}  ({})", key.fingerprint, key_type_label(&key.key_type)))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -321,5 +408,12 @@ mod tests {
     fn host_spec_adds_brackets_for_nondefault_port() {
         assert_eq!(host_spec("example.com", 22), "example.com");
         assert_eq!(host_spec("example.com", 2222), "[example.com]:2222");
+    }
+
+    #[test]
+    fn shortens_common_key_type_labels() {
+        assert_eq!(key_type_label("ssh-ed25519"), "ED25519");
+        assert_eq!(key_type_label("ecdsa-sha2-nistp256"), "ECDSA256");
+        assert_eq!(key_type_label("custom"), "custom");
     }
 }

@@ -1401,3 +1401,21 @@ msgstr "Tempo de ligação (segundos)"
 
 msgid "Extra options are written inside this host's ssh_config block; Host, Match and Include are not allowed."
 msgstr "As opções adicionais são escritas no bloco ssh_config deste host; Host, Match e Include não são permitidos."
+
+msgid "Host key changed"
+msgstr "A chave do host foi alterada"
+
+msgid "The host key for {0} has changed. This may indicate a man-in-the-middle attack. Verify the new fingerprint before continuing."
+msgstr "A chave do host {0} foi alterada. Isto pode indicar um ataque de homem no meio. Verifique a nova impressão digital antes de continuar."
+
+msgid "Replace key and connect"
+msgstr "Substituir chave e ligar"
+
+msgid "Current host key"
+msgstr "Chave do host atual"
+
+msgid "New host key"
+msgstr "Nova chave do host"
+
+msgid "Needs authentication"
+msgstr "Requer autenticação"

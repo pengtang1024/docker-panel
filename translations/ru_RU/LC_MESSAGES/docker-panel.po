@@ -1401,3 +1401,21 @@ msgstr "Тайм-аут подключения (секунд)"
 
 msgid "Extra options are written inside this host's ssh_config block; Host, Match and Include are not allowed."
 msgstr "Дополнительные параметры записываются в блок ssh_config этого хоста; Host, Match и Include не допускаются."
+
+msgid "Host key changed"
+msgstr "Ключ хоста изменился"
+
+msgid "The host key for {0} has changed. This may indicate a man-in-the-middle attack. Verify the new fingerprint before continuing."
+msgstr "Ключ хоста {0} изменился. Это может означать атаку «человек посередине». Проверьте новый отпечаток перед продолжением."
+
+msgid "Replace key and connect"
+msgstr "Заменить ключ и подключить"
+
+msgid "Current host key"
+msgstr "Текущий ключ хоста"
+
+msgid "New host key"
+msgstr "Новый ключ хоста"
+
+msgid "Needs authentication"
+msgstr "Требуется аутентификация"

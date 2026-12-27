@@ -33,7 +33,7 @@ pub fn candidate_action(state: SharedState, key: String) {
         CandidateStatus::Failed if host_id.is_some() => {
             retry_connect(state, key, host_id.unwrap_or_default())
         }
-        CandidateStatus::Ready => add_and_connect(state, key),
+        CandidateStatus::Ready | CandidateStatus::NeedsAuth => add_and_connect(state, key),
         CandidateStatus::Idle | CandidateStatus::Failed => super::probe::reprobe(state, &key),
         CandidateStatus::Probing | CandidateStatus::Adding => {}
     }

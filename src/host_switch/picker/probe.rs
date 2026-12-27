@@ -252,7 +252,7 @@ fn finish_failure(state: &SharedState, generation: u64, key: &str, failure: Prob
         let mut snapshot = None;
         if let Some(c) = p.entries.iter_mut().find(|c| c.key == key) {
             if c.status != CandidateStatus::Added {
-                c.status = CandidateStatus::Failed;
+                c.status = CandidateStatus::from_failure(&failure);
                 c.failure = Some(failure.clone());
             }
             snapshot = Some((c.target.clone(), c.proxy.clone()));

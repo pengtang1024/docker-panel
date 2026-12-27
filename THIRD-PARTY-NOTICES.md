@@ -26,33 +26,43 @@
 
 ## 4. 其他第三方组件（按许可证分组）
 
-> 下表列出直接依赖与主要传递依赖。**完整依赖图以 `Cargo.lock` 为准**（547 个锁定包，Linux 目标 345 个 normal 依赖）。
+> 下表列出直接依赖与主要传递依赖。**完整依赖图以 `Cargo.lock` 为准**（568 个锁定包，Linux 目标 362 个 normal 依赖（不含根包））。
 
 | 许可证 | 组件（版本） | 全文 |
 |--------|--------------|------|
-| **Apache-2.0** | `bollard` 0.21.1（Docker API）、`bollard-stubs` 1.53.1-rc.29.3.1、`winit` 0.30.13、`ab_glyph` 0.2.32、`ab_glyph_rasterizer` 0.1.10、`owned_ttf_parser` 0.25.1、`gethostname` 1.1.0、`unicode-linebreak` 0.1.5 | [`licenses/Apache-2.0.txt`](licenses/Apache-2.0.txt) |
-| **BSD-3-Clause** | `tiny-skia` 0.11.4 / 0.12.0、`tiny-skia-path` 0.11.4 / 0.12.0、`curve25519-dalek` 4.1.3、`subtle` 2.6.1（更新清单 Ed25519 验签） | [`licenses/BSD-3-Clause.txt`](licenses/BSD-3-Clause.txt) |
+| **Apache-2.0** | `bollard` 0.22.0（vendor 补丁，Docker API）、`bollard-stubs` 1.57.0-rc.29.10.0、`winit` 0.30.13、`ab_glyph` 0.2.32（终端字形，原为 Slint 传递依赖）、`ab_glyph_rasterizer` 0.1.10、`owned_ttf_parser` 0.25.1、`gethostname` 1.1.0、`unicode-linebreak` 0.1.5 | [`licenses/Apache-2.0.txt`](licenses/Apache-2.0.txt) |
+| **MIT** | `portable-pty` 0.9.0（SSH 终端 PTY）、`fontdb` 0.24.0（终端字体数据库）、`nix` 0.28.0、`filedescriptor` 0.8.3、`fontconfig-parser` 0.5.9、`os_pipe` 1.2.3 等（Linux normal 树共 78 个） | [`licenses/MIT.txt`](licenses/MIT.txt) |
+| **BSD-3-Clause** | `tiny-skia` 0.11.4 / 0.12.0、`tiny-skia-path` 0.11.4 / 0.12.0、`curve25519-dalek` 5.1.0、`ed25519-dalek` 3.0.0、`subtle` 2.6.1（更新清单 Ed25519 验签） | [`licenses/BSD-3-Clause.txt`](licenses/BSD-3-Clause.txt) |
 | **BSD-2-Clause** | `arrayref` 0.3.9 | [`licenses/BSD-2-Clause.txt`](licenses/BSD-2-Clause.txt) |
 | **ISC** | `libloading` 0.8.9 | [`licenses/ISC.txt`](licenses/ISC.txt) |
 | **Zlib** | `foldhash` 0.1.5 / 0.2.0、`slotmap` 1.1.1、`zlib-rs` 0.6.8 | [`licenses/Zlib.txt`](licenses/Zlib.txt) |
 | **Unicode-3.0** | ICU4X 组件：`icu_*`、`fixed_decimal`、`litemap`、`potential_utf`、`tinystr`、`writeable`、`yoke*`、`zerofrom*`、`zerotrie`、`zerovec*`（共 25 个） | [`licenses/Unicode-3.0.txt`](licenses/Unicode-3.0.txt) |
 
+### 仅构建期 / 非 Linux 目标解析的组件
+
+以下组件位于 `Cargo.lock`，但不进入 Linux normal 依赖树（仅构建期、仅 Windows 目标或未启用的可选后端，不进入发行物）：`cfg_aliases` 0.1.1 / 0.2.2（构建期，MIT）、`winreg` 0.10.1（Windows，MIT）、`winapi` 0.3.9 / `winapi-i686-pc-windows-gnu` 0.4.0 / `winapi-x86_64-pc-windows-gnu` 0.4.0（Windows，MIT/Apache-2.0）、`winapi-util` 0.1.11（Windows，Unlicense OR MIT）、`shared_library` 0.1.9（Windows，Apache-2.0/MIT）、`nix` 0.31.3（仅锁文件，MIT，来自未构建的 `i-slint-backend-linuxkms`）。
+
+> `cfg_aliases` 0.1.1 / 0.2.2 随包提供 `NOTICES.md`：其 `cfg_aliases!` 宏复用 [`tectonic_cfg_support::target_cfg!`](https://github.com/tectonic-typesetting/tectonic/blob/f2439b936470ad27bdf92882064bc4702ee01899/cfg_support/src/lib.rs#L166) 的代码，`tectonic_cfg_support` 以 MIT License 授权；许可全文同 [`licenses/MIT.txt`](licenses/MIT.txt)。
+
 ### 双许可组件（本项目选择的分支）
 
 | 上游表达式 | 代表组件 | 本项目选择 |
 |------------|----------|------------|
-| `MIT OR Apache-2.0` | `tokio` 1.53.3、`hyper` 1.12.0、`futures` 0.3.34、`serde` 1.0.229、`zbus` 5.19.0、`image` 0.25.10、`usvg` / `resvg` 0.48.1、`parley` 0.11.1、`swash` 0.2.10、`wayland-*` 0.31.x、`x11rb` 0.13.2、`sha2` 0.10.9、`digest` 0.10.7、`block-buffer` 0.10.4、`crypto-common` 0.1.7、`generic-array` 0.14.7、`typenum` 1.20.1、`cpufeatures` 0.2.17、`base64` 0.22.1（清单/签名 base64 编解码）、`libc` 0.2.190（启动器 exec 参数）等 224 个 | MIT |
-| `Apache-2.0 OR MIT` | `indexmap` 2.14.2、`pin-project` 1.1.13、`polling` 3.11.0、`ed25519-dalek` 2.2.0、`ed25519` 2.2.3、`signature` 2.2.0、`zeroize` 1.9.1、`fiat-crypto` 0.2.9、`rand_core` 0.6.4 等 46 个 | MIT |
+| `MIT OR Apache-2.0` | `tokio` 1.54.2、`hyper` 1.12.0、`futures` 0.3.34、`serde` 1.0.230、`zbus` 5.19.0、`image` 0.25.10、`arboard` 3.7.0、`openssh` 0.11.6（vendor 补丁）、`wayland-*` 0.31.x、`x11rb` 0.13.2、`sha2` 0.11.3、`digest` 0.11.3、`block-buffer` 0.12.1、`crypto-common` 0.2.2、`typenum` 1.20.1、`cpufeatures` 0.3.1、`base64` 0.23.1（清单/签名 base64 编解码）、`libc` 0.2.191（启动器 exec 参数）、`unicode-width` 0.2.2（终端宽字符）等 148 个 | MIT |
+| `Apache-2.0 OR MIT` | `indexmap` 2.14.2、`pin-project` 1.1.13、`polling` 3.11.0、`ed25519` 3.0.0、`signature` 3.0.0、`zeroize` 1.9.1、`vte` 0.15.0（ANSI/VT 解析）、`usvg` / `resvg` 0.48.1、`parley` 0.11.1、`swash` 0.2.10、`fontique` 0.11.1 等 45 个 | MIT |
+| `MIT/Apache-2.0`（旧式写法） | `shell-words` 1.1.1（PTY 命令行解析）、`downcast-rs` 1.2.1、`shell-escape` 0.1.5、`quick-error` 2.0.1、`serde_urlencoded` 0.7.1 等 9 个 | MIT |
+| `Apache-2.0/MIT`（旧式写法） | `rustc-hash` 1.1.0 | MIT |
 | `Unlicense OR MIT` | `memchr` 2.8.3、`byteorder-lite` 0.1.0 | MIT |
 | `CC0-1.0 OR Apache-2.0` | `imgref` 1.12.3 | Apache-2.0（规避 CC0 的 OSI 认定问题） |
 | `0BSD OR MIT OR Apache-2.0` | `adler2` 2.0.1 | MIT |
-| `BSD-3-Clause OR Apache-2.0` | `moxcms` 0.8.1、`pxfm` 0.1.30 | Apache-2.0 |
+| `BSD-3-Clause OR Apache-2.0` | `moxcms` 0.8.1、`pxfm` 0.1.30、`serial2` 0.2.41（串口/PTY） | Apache-2.0 |
 | `Apache-2.0 OR BSL-1.0` | `ryu` 1.0.23 | Apache-2.0（BSL-1.0 是 Boost 许可，非 BUSL） |
 | `MIT OR Zlib OR Apache-2.0` | `miniz_oxide` 0.8.9 / 0.9.1 | MIT |
 | `Zlib OR Apache-2.0 OR MIT` | `bytemuck` 1.25.2、`tinyvec` 1.13.3 | MIT |
 | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | `rustix` 0.38.44 / 1.1.5、`linux-raw-sys` | MIT / Apache-2.0 |
 | `BSD-2-Clause OR Apache-2.0 OR MIT` | `zerocopy` 0.8.63 | MIT |
 | `MIT OR Apache-2.0 OR Zlib` | `raw-window-handle` 0.6.2、`xkeysym` 0.2.1、`zune-core` / `zune-jpeg` | MIT |
+| `(MIT OR Apache-2.0) AND Unicode-3.0` | `unicode-ident` 1.0.27 | MIT（同时遵守 Unicode-3.0） |
 
 ### 未构建的可选组件
 
@@ -67,14 +77,14 @@ cargo metadata --format-version 1   # 每个包的 license / license_file 字段
 cargo tree --target x86_64-unknown-linux-gnu -e normal   # 实际参与构建的依赖树
 ```
 
-Linux 目标实测：345 个 normal 依赖，其中静态链入的 copyleft 选项组件只有 Slint 一组，已按 Royalty-free 2.0 合规；其余均为 MIT / Apache-2.0 / BSD / ISC / Zlib / Unicode 等宽松许可。
+Linux 目标实测：362 个 normal 依赖（不含根包；含根包 363），其中静态链入的 copyleft 选项组件只有 Slint 一组，已按 Royalty-free 2.0 合规；其余均为 MIT / Apache-2.0 / BSD / ISC / Zlib / Unicode 等宽松许可。
 
 ## 6. 维护规则
 
 - 升级或新增依赖后，重新核对本表与 `Cargo.lock`；
 - 引入 GPL / AGPL / LGPL / SSPL / BUSL / Commons Clause 前必须停下评估，不得直接合入；
-- 上游提供 `NOTICE` 文件时，必须把其内容转抄到本文件（当前 Apache-2.0 组件均未提供 NOTICE）。
+- 上游提供 `NOTICE` 文件时，必须把其内容转抄到本文件（当前仅 `cfg_aliases` 提供 `NOTICES.md`，已记录于 §4；其余组件未提供 NOTICE）。
 
 ---
 
-最后更新：随 Cargo.lock 复核（当前版本 0.8.0；新增 `launcher/` 的 `base64` / `libc` 直接依赖；依赖清单如有变动请同步本文件）
+最后更新：2026-12-28（当前版本 0.15.0；随 Cargo.lock 复核：新增 `portable-pty` 0.9.0、`vte` 0.15.0、`ab_glyph` 0.2.32、`fontdb` 0.24.0、`unicode-width` 0.2.2 直接依赖及 `nix` 0.28.0、`serial2` 0.2.41、`filedescriptor` 0.8.3、`shell-words` 1.1.1、`fontconfig-parser` 0.5.9 等传递依赖；锁定包 568 个，Linux normal 依赖 362 个）

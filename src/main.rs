@@ -138,7 +138,8 @@ fn main() {
     // SSH 交互认证 broker：先于主机连接启动，让 askpass helper 有套接字可连。
     match state.lock() {
         Ok(s) => {
-            if let Err(e) = ssh::askpass::init(s.tx.clone()) {
+            ssh::prompt::init(s.tx.clone());
+            if let Err(e) = ssh::askpass::init() {
                 eprintln!("docker-panel: askpass unavailable: {e}");
             }
         }

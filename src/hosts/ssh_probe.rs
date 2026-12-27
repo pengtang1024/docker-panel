@@ -29,6 +29,10 @@ pub struct ResolvedSsh {
     pub port: u16,
     pub identity_file: String,
     pub proxy_jump: String,
+    /// `ssh -G` 生效的用户 known_hosts 文件（`none`/`/dev/null` 已忽略）。
+    pub user_known_hosts: Vec<String>,
+    /// 系统级 known_hosts 文件（只读校验用）。
+    pub global_known_hosts: Vec<String>,
 }
 
 impl ResolvedSsh {
@@ -138,6 +142,20 @@ pub fn parse_ssh_g(output: &str, alias: &str) -> ResolvedSsh {
                 resolved.identity_file = value.to_string()
             }
             "proxyjump" => resolved.proxy_jump = value.to_string(),
+            "userknownhostsfile" => {
+                for path in value.split_whitespace() {
+                    if !path.eq_ignore_ascii_case("none") && path != "/dev/null" {
+                        resolved.user_known_hosts.push(path.to_string());
+                    }
+                }
+            }
+            "globalknownhostsfile" => {
+                for path in value.split_whitespace() {
+                    if !path.eq_ignore_ascii_case("none") && path != "/dev/null" {
+                        resolved.global_known_hosts.push(path.to_string());
+                    }
+                }
+            }
             _ => {}
         }
     }

@@ -1323,3 +1323,21 @@ msgstr "Bestätigungscode"
 
 msgid "Connect"
 msgstr "Verbinden"
+
+msgid "Unknown host key"
+msgstr "Unbekannter Hostschlüssel"
+
+msgid "The authenticity of {0} cannot be established. Verify the fingerprint before connecting."
+msgstr "Die Authentizität von {0} kann nicht überprüft werden. Prüfen Sie den Fingerabdruck vor dem Verbinden."
+
+msgid "Trust and connect"
+msgstr "Vertrauen und verbinden"
+
+msgid "Host key not trusted"
+msgstr "Hostschlüssel nicht vertrauenswürdig"
+
+msgid "Failed to read host key: {0}"
+msgstr "Hostschlüssel konnte nicht gelesen werden: {0}"
+
+msgid "Failed to read host key through ProxyJump: {0}"
+msgstr "Hostschlüssel konnte über ProxyJump nicht gelesen werden: {0}"

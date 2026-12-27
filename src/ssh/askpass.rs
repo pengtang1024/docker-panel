@@ -15,14 +15,13 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Msg, SshPromptView};
+use crate::models::SshPromptView;
+use crate::ssh::prompt::PromptAnswer;
 
 /// 辅助进程模式开关；只有 ssh 子进程的 env 里会出现。
 pub const ENV_MODE: &str = "DP_ASKPASS_MODE";
@@ -53,19 +52,11 @@ struct Session {
     answers: HashMap<String, String>,
 }
 
-struct PendingPrompt {
-    id: u64,
-    answer: mpsc::SyncSender<Option<String>>,
-}
-
 struct Broker {
     socket: PathBuf,
     helper: PathBuf,
-    tx: mpsc::Sender<Msg>,
     sessions: Mutex<HashMap<String, Session>>,
     cache: Mutex<HashMap<String, HashMap<String, String>>>,
-    pending: Mutex<Option<PendingPrompt>>,
-    next_id: AtomicU64,
 }
 
 static BROKER: OnceLock<Arc<Broker>> = OnceLock::new();
@@ -114,7 +105,7 @@ fn run_helper() -> i32 {
 }
 
 /// 启动 broker（由 `main` 在 i18n / AppState 就绪后调用一次）。
-pub fn init(tx: mpsc::Sender<Msg>) -> Result<(), String> {
+pub fn init() -> Result<(), String> {
     if BROKER.get().is_some() {
         return Ok(());
     }
@@ -133,11 +124,8 @@ pub fn init(tx: mpsc::Sender<Msg>) -> Result<(), String> {
     let broker = Arc::new(Broker {
         socket,
         helper,
-        tx,
         sessions: Mutex::new(HashMap::new()),
         cache: Mutex::new(HashMap::new()),
-        pending: Mutex::new(None),
-        next_id: AtomicU64::new(1),
     });
     if BROKER.set(broker.clone()).is_err() {
         return Ok(());
@@ -191,23 +179,6 @@ pub fn register_session(host_id: &str, host_label: &str, allow_ui: bool) -> Opti
 pub struct AskpassSession {
     pub token: String,
     pub envs: Vec<(String, String)>,
-}
-
-/// UI 回调：提交当前提示的输入，或取消（`None`）。
-pub fn answer_current(secret: Option<String>) {
-    let Some(broker) = BROKER.get() else {
-        return;
-    };
-    let pending = {
-        let Some(mut pending) = crate::lock::acquire(&broker.pending, "askpass pending") else {
-            return;
-        };
-        pending.take()
-    };
-    if let Some(pending) = pending {
-        let _ = pending.answer.send(secret);
-        let _ = broker.tx.send(Msg::SshPrompt(None));
-    }
 }
 
 /// 删除某主机的会话凭据（删除/重置主机时调用；token 保留到进程退出）。
@@ -297,25 +268,8 @@ impl Broker {
             return Err("authentication required".to_string());
         }
 
-        let id = self.next_id.fetch_add(1, Ordering::Relaxed);
-        let (answer_tx, answer_rx) = mpsc::sync_channel::<Option<String>>(1);
-        {
-            let Some(mut pending) = crate::lock::acquire(&self.pending, "askpass pending") else {
-                return Err("state busy".to_string());
-            };
-            if pending.is_some() {
-                return Err("another authentication prompt is already open".to_string());
-            }
-            *pending = Some(PendingPrompt {
-                id,
-                answer: answer_tx,
-            });
-        }
-        let view = prompt_view(&host_label, prompt);
-        let _ = self.tx.send(Msg::SshPrompt(Some(view)));
-        let answer = answer_rx.recv_timeout(PROMPT_TIMEOUT);
-        match answer {
-            Ok(Some(secret)) => {
+        match crate::ssh::prompt::ask(prompt_view(&host_label, prompt))? {
+            PromptAnswer::Secret(secret) => {
                 if cacheable {
                     if let Some(mut sessions) =
                         crate::lock::acquire(&self.sessions, "askpass sessions")
@@ -327,15 +281,7 @@ impl Broker {
                 }
                 Ok(secret)
             }
-            _ => {
-                if let Some(mut pending) = crate::lock::acquire(&self.pending, "askpass pending") {
-                    if pending.as_ref().is_some_and(|pending| pending.id == id) {
-                        *pending = None;
-                    }
-                }
-                let _ = self.tx.send(Msg::SshPrompt(None));
-                Err("authentication cancelled or timed out".to_string())
-            }
+            _ => Err("authentication cancelled or timed out".to_string()),
         }
     }
 
@@ -451,11 +397,9 @@ mod tests {
 
     #[test]
     fn session_answers_are_committed_only_on_success() {
-        let (tx, _rx) = mpsc::channel();
         let broker = Broker {
             socket: PathBuf::from("/tmp/askpass-test.sock"),
             helper: PathBuf::from("/tmp/askpass-test-helper"),
-            tx,
             sessions: Mutex::new(HashMap::from([(
                 "tok".to_string(),
                 Session {
@@ -466,8 +410,6 @@ mod tests {
                 },
             )])),
             cache: Mutex::new(HashMap::new()),
-            pending: Mutex::new(None),
-            next_id: AtomicU64::new(1),
         };
         broker.discard_session("tok");
         assert!(broker.sessions.lock().unwrap()["tok"].answers.is_empty());

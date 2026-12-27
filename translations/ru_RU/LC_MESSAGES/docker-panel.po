@@ -1323,3 +1323,21 @@ msgstr "Код подтверждения"
 
 msgid "Connect"
 msgstr "Подключить"
+
+msgid "Unknown host key"
+msgstr "Неизвестный ключ хоста"
+
+msgid "The authenticity of {0} cannot be established. Verify the fingerprint before connecting."
+msgstr "Не удалось установить подлинность {0}. Проверьте отпечаток перед подключением."
+
+msgid "Trust and connect"
+msgstr "Доверять и подключить"
+
+msgid "Host key not trusted"
+msgstr "Ключ хоста не доверен"
+
+msgid "Failed to read host key: {0}"
+msgstr "Не удалось прочитать ключ хоста: {0}"
+
+msgid "Failed to read host key through ProxyJump: {0}"
+msgstr "Не удалось прочитать ключ хоста через ProxyJump: {0}"

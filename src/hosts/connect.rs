@@ -64,6 +64,21 @@ pub async fn connect_runtime_with_prompt(
             // per-host 覆盖项（User/Port/IdentityFile/ProxyJump/高级指令）写成
             // 独立 config 片段，通过 `-F` 交给系统 ssh；不改写 ~/.ssh/config。
             let config_file = crate::ssh::config::materialize(&config.id, ssh)?;
+            // 主机密钥：已有 known_hosts 条目交给 ssh Strict 校验；没有时扫描指纹，
+            // 用户确认后写入生效的 known_hosts；后台探测不允许弹窗。
+            {
+                let config_file = config_file.clone();
+                let target = ssh.destination.clone();
+                let checked = tokio::task::spawn_blocking(move || {
+                    crate::ssh::known_hosts::ensure_trusted(&config_file, &target, allow_ui)
+                })
+                .await;
+                match checked {
+                    Ok(Ok(())) => {}
+                    Ok(Err(e)) => return Err(e),
+                    Err(_) => return Err(t("Host key not trusted")),
+                }
+            }
             let mut options = SshOptions::new()
                 // 严格校验 known_hosts；未知主机密钥由 UI 提示先在终端确认。
                 .with_known_hosts_check(KnownHosts::Strict)

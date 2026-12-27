@@ -1321,3 +1321,21 @@ msgstr "验证码"
 
 msgid "Connect"
 msgstr "连接"
+
+msgid "Unknown host key"
+msgstr "未知主机密钥"
+
+msgid "The authenticity of {0} cannot be established. Verify the fingerprint before connecting."
+msgstr "无法确认 {0} 的真实性。连接前请核对指纹。"
+
+msgid "Trust and connect"
+msgstr "信任并连接"
+
+msgid "Host key not trusted"
+msgstr "主机密钥不受信任"
+
+msgid "Failed to read host key: {0}"
+msgstr "读取主机密钥失败：{0}"
+
+msgid "Failed to read host key through ProxyJump: {0}"
+msgstr "通过 ProxyJump 读取主机密钥失败：{0}"

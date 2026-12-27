@@ -23,6 +23,7 @@ mod callbacks_hosts;
 mod callbacks_image;
 mod callbacks_netvol;
 mod callbacks_settings;
+mod callbacks_sftp;
 mod callbacks_sort;
 mod callbacks_ssh;
 mod callbacks_terminal;
@@ -141,6 +142,7 @@ fn main() {
         Ok(s) => {
             ssh::prompt::init(s.tx.clone());
             ssh::terminal::init(s.tx.clone());
+            ssh::sftp::init(s.tx.clone());
             if let Err(e) = ssh::askpass::init() {
                 eprintln!("docker-panel: askpass unavailable: {e}");
             }

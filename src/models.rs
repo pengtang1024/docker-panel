@@ -298,6 +298,8 @@ pub enum Msg {
     SshPrompt(Option<SshPromptView>),
     /// SSH 终端状态/帧更新（单会话）。
     Terminal(TerminalUpdate),
+    /// SFTP 目录/传输状态更新。
+    Sftp(SftpUpdate),
 }
 
 /// 一帧终端图像（RGBA）。
@@ -330,6 +332,28 @@ pub struct TerminalTabInfo {
     pub id: u64,
     pub title: String,
     pub active: bool,
+}
+
+/// SFTP 远端目录项。
+#[derive(Debug, Clone, Default)]
+pub struct SftpEntry {
+    pub name: String,
+    pub size: String,
+    pub modified: String,
+    pub permissions: String,
+    pub is_dir: bool,
+}
+
+/// SFTP UI 快照：连接/忙/路径/状态/进度 + 可选目录项列表。
+#[derive(Debug, Clone, Default)]
+pub struct SftpUpdate {
+    pub connected: bool,
+    pub busy: bool,
+    pub path: String,
+    pub status: String,
+    pub entries: Option<Vec<SftpEntry>>,
+    pub progress: i32,
+    pub local_path: Option<String>,
 }
 
 /// SSH 交互提示的显示数据（密码/口令/2FA 输入；后续也用于主机密钥确认）。

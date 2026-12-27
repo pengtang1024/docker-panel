@@ -1,0 +1,22 @@
+// SFTP 文件页显示态。
+export struct SftpEntryRow {
+    name: string,
+    size: string,
+    modified: string,
+    permissions: string,
+    is_dir: bool,
+}
+
+export global SftpState {
+    in-out property <bool> connected: false;
+    in-out property <bool> busy: false;
+    in-out property <string> path: "";
+    in-out property <string> status: "";
+    in-out property <int> progress: 0;
+    in-out property <string> local_path: "";
+    in-out property <string> selected: "";
+    in-out property <bool> selected_is_dir: false;
+    in-out property <string> action_name: "";
+    in-out property <bool> show_hidden: false;
+    in-out property <[SftpEntryRow]> entries: [];
+}

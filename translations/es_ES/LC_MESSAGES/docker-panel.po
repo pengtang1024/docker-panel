@@ -1452,3 +1452,97 @@ msgstr "Limpiar"
 
 msgid "New tab"
 msgstr "Nueva pestaña"
+
+# ===== SFTP =====
+msgid "Files"
+msgstr "Archivos"
+
+msgid "Up"
+msgstr "Subir"
+
+msgid "Go"
+msgstr "Ir"
+
+msgid "Show hidden"
+msgstr "Mostrar ocultos"
+
+msgid "Local path"
+msgstr "Ruta local"
+
+msgid "Remote path"
+msgstr "Ruta remota"
+
+msgid "Upload"
+msgstr "Subir"
+
+msgid "Download"
+msgstr "Descargar"
+
+msgid "Modified"
+msgstr "Modificado"
+
+msgid "Permissions"
+msgstr "Permisos"
+
+msgid "Name / mode"
+msgstr "Nombre / modo"
+
+msgid "New folder"
+msgstr "Nueva carpeta"
+
+msgid "Rename"
+msgstr "Renombrar"
+
+msgid "Delete"
+msgstr "Eliminar"
+
+msgid "Confirm delete"
+msgstr "Confirmar eliminación"
+
+msgid "Chmod"
+msgstr "Cambiar permisos"
+
+msgid "This folder is empty"
+msgstr "Esta carpeta está vacía"
+
+msgid "SFTP not connected"
+msgstr "SFTP sin conexión"
+
+msgid "Select an SSH host and click Refresh"
+msgstr "Selecciona un host SSH y pulsa Actualizar"
+
+msgid "SFTP is only available for SSH hosts"
+msgstr "SFTP solo está disponible para hosts SSH"
+
+msgid "SFTP connection failed"
+msgstr "Error de conexión SFTP"
+
+msgid "SFTP handshake failed"
+msgstr "Error de negociación SFTP"
+
+msgid "SFTP is not connected"
+msgstr "SFTP no está conectado"
+
+msgid "Enter a local path first"
+msgstr "Introduce primero la ruta local"
+
+msgid "Enter a name first"
+msgstr "Introduce primero un nombre"
+
+msgid "Only files can be transferred"
+msgstr "Solo se pueden transferir archivos"
+
+msgid "Uploading..."
+msgstr "Subiendo..."
+
+msgid "Downloading..."
+msgstr "Descargando..."
+
+msgid "Cancelled"
+msgstr "Cancelado"
+
+msgid "Done"
+msgstr "Hecho"
+
+msgid "Invalid mode (e.g. 644 or 755)"
+msgstr "Modo no válido (p. ej., 644 o 755)"

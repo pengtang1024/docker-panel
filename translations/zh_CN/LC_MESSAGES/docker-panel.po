@@ -1451,3 +1451,97 @@ msgstr "清屏"
 
 msgid "New tab"
 msgstr "新标签页"
+
+# ===== SFTP =====
+msgid "Files"
+msgstr "文件"
+
+msgid "Up"
+msgstr "上级"
+
+msgid "Go"
+msgstr "前往"
+
+msgid "Show hidden"
+msgstr "显示隐藏文件"
+
+msgid "Local path"
+msgstr "本地路径"
+
+msgid "Remote path"
+msgstr "远端路径"
+
+msgid "Upload"
+msgstr "上传"
+
+msgid "Download"
+msgstr "下载"
+
+msgid "Modified"
+msgstr "修改时间"
+
+msgid "Permissions"
+msgstr "权限"
+
+msgid "Name / mode"
+msgstr "名称 / 模式"
+
+msgid "New folder"
+msgstr "新建文件夹"
+
+msgid "Rename"
+msgstr "重命名"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Confirm delete"
+msgstr "再次点击确认删除"
+
+msgid "Chmod"
+msgstr "修改权限"
+
+msgid "This folder is empty"
+msgstr "此文件夹为空"
+
+msgid "SFTP not connected"
+msgstr "SFTP 未连接"
+
+msgid "Select an SSH host and click Refresh"
+msgstr "选择 SSH 主机并点击刷新"
+
+msgid "SFTP is only available for SSH hosts"
+msgstr "SFTP 仅支持 SSH 主机"
+
+msgid "SFTP connection failed"
+msgstr "SFTP 连接失败"
+
+msgid "SFTP handshake failed"
+msgstr "SFTP 握手失败"
+
+msgid "SFTP is not connected"
+msgstr "SFTP 尚未连接"
+
+msgid "Enter a local path first"
+msgstr "请先填写本地路径"
+
+msgid "Enter a name first"
+msgstr "请先填写名称"
+
+msgid "Only files can be transferred"
+msgstr "暂只支持文件传输"
+
+msgid "Uploading..."
+msgstr "正在上传..."
+
+msgid "Downloading..."
+msgstr "正在下载..."
+
+msgid "Cancelled"
+msgstr "已取消"
+
+msgid "Done"
+msgstr "完成"
+
+msgid "Invalid mode (e.g. 644 or 755)"
+msgstr "权限格式无效（例如 644 或 755）"

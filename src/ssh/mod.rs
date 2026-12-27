@@ -7,4 +7,5 @@ pub mod askpass;
 pub mod config;
 pub mod known_hosts;
 pub mod prompt;
+pub mod sftp;
 pub mod terminal;

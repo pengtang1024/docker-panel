@@ -1453,3 +1453,97 @@ msgstr "Очистить"
 
 msgid "New tab"
 msgstr "Новая вкладка"
+
+# ===== SFTP =====
+msgid "Files"
+msgstr "Файлы"
+
+msgid "Up"
+msgstr "Вверх"
+
+msgid "Go"
+msgstr "Перейти"
+
+msgid "Show hidden"
+msgstr "Показать скрытые"
+
+msgid "Local path"
+msgstr "Локальный путь"
+
+msgid "Remote path"
+msgstr "Удалённый путь"
+
+msgid "Upload"
+msgstr "Загрузить"
+
+msgid "Download"
+msgstr "Скачать"
+
+msgid "Modified"
+msgstr "Изменён"
+
+msgid "Permissions"
+msgstr "Права"
+
+msgid "Name / mode"
+msgstr "Имя / режим"
+
+msgid "New folder"
+msgstr "Новая папка"
+
+msgid "Rename"
+msgstr "Переименовать"
+
+msgid "Delete"
+msgstr "Удалить"
+
+msgid "Confirm delete"
+msgstr "Подтвердить удаление"
+
+msgid "Chmod"
+msgstr "Изменить права"
+
+msgid "This folder is empty"
+msgstr "Эта папка пуста"
+
+msgid "SFTP not connected"
+msgstr "SFTP не подключён"
+
+msgid "Select an SSH host and click Refresh"
+msgstr "Выберите SSH-хост и нажмите «Обновить»"
+
+msgid "SFTP is only available for SSH hosts"
+msgstr "SFTP доступен только для SSH-хостов"
+
+msgid "SFTP connection failed"
+msgstr "Ошибка подключения SFTP"
+
+msgid "SFTP handshake failed"
+msgstr "Ошибка рукопожатия SFTP"
+
+msgid "SFTP is not connected"
+msgstr "SFTP не подключён"
+
+msgid "Enter a local path first"
+msgstr "Сначала укажите локальный путь"
+
+msgid "Enter a name first"
+msgstr "Сначала укажите имя"
+
+msgid "Only files can be transferred"
+msgstr "Передавать можно только файлы"
+
+msgid "Uploading..."
+msgstr "Загрузка..."
+
+msgid "Downloading..."
+msgstr "Скачивание..."
+
+msgid "Cancelled"
+msgstr "Отменено"
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "Invalid mode (e.g. 644 or 755)"
+msgstr "Неверный режим (например, 644 или 755)"

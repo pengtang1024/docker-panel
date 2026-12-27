@@ -4,7 +4,7 @@ resolver = "2"
 
 [package]
 name = "docker-panel"
-version = "0.15.0"
+version = "0.16.0"
 edition = "2021"
 rust-version = "1.99"
 description = "极简 Docker Engine 桌面管理面板（Rust + Slint，纯软件渲染，单二进制）"
@@ -29,7 +29,7 @@ serde_json = "1"
 anyhow = "1"
 
 # tokio 多线程运行时（不能用 current_thread：单线程下后台 Docker 任务可能无法调度）
-tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "macros", "time", "sync", "rt"] }
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "macros", "time", "sync", "rt", "process", "io-util", "fs"] }
 
 # 日志复制：Wayland 走 data-control 协议，无需外部 wl-copy 命令
 arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
@@ -48,6 +48,7 @@ vte = "0.15"
 ab_glyph = "0.2"
 fontdb = "0.24"
 unicode-width = "0.2"
+russh-sftp = "4.0"
 
 [build-dependencies]
 slint-build = "1.18.1"

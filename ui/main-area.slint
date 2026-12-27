@@ -14,6 +14,7 @@ import { BatchBar } from "batch-bar.slint";
 import { ListArea } from "list-area.slint";
 import { UiState } from "ui-state.slint";
 import { SshTerminal } from "ssh-terminal.slint";
+import { SftpView } from "sftp-view.slint";
 
 export component MainArea inherits Rectangle {
     // —— 视图与筛选（用户操作态，规范 #18：仍由根属性转发）——
@@ -75,6 +76,19 @@ export component MainArea inherits Rectangle {
     callback terminal_paste();
     callback terminal_clear();
     callback terminal_zoom(int);
+    // —— SFTP 文件管理 ——
+    callback sftp_refresh();
+    callback sftp_up();
+    callback sftp_open();
+    callback sftp_row_click(string, bool);
+    callback sftp_upload();
+    callback sftp_download();
+    callback sftp_mkdir();
+    callback sftp_rename();
+    callback sftp_remove();
+    callback sftp_chmod();
+    callback sftp_cancel();
+    callback sftp_toggle_hidden(bool);
 
     VerticalLayout {
         width: 100%;
@@ -121,7 +135,23 @@ export component MainArea inherits Rectangle {
             zoom(d) => { root.terminal_zoom(d); }
         }
 
-        if root.view != 4 : ListArea {
+        if root.view == 5 : SftpView {
+            vertical-stretch: 1;
+            refresh => { root.sftp_refresh(); }
+            up => { root.sftp_up(); }
+            open => { root.sftp_open(); }
+            row_click(name, is_dir) => { root.sftp_row_click(name, is_dir); }
+            upload => { root.sftp_upload(); }
+            download => { root.sftp_download(); }
+            mkdir => { root.sftp_mkdir(); }
+            rename => { root.sftp_rename(); }
+            remove => { root.sftp_remove(); }
+            chmod => { root.sftp_chmod(); }
+            cancel => { root.sftp_cancel(); }
+            toggle_hidden(value) => { root.sftp_toggle_hidden(value); }
+        }
+
+        if root.view != 4 && root.view != 5 : ListArea {
             vertical-stretch: 1;
             view <=> root.view;
             sort_field <=> root.sort_field;

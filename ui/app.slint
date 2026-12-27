@@ -15,6 +15,7 @@ import { UiState } from "ui-state.slint";
 import { HostsState } from "hosts-state.slint";
 import { SshPromptState } from "ssh-prompt-state.slint";
 import { TerminalState } from "terminal-state.slint";
+import { SftpState } from "sftp-state.slint";
 import { HostRail } from "host-rail.slint";
 import { MaterialTheme } from "material-theme.slint";
 import { MaterialPalette, MaterialSchemes } from "@material";
@@ -22,7 +23,7 @@ import { Palette } from "std-widgets.slint";
 import { Layout } from "layout.slint";
 // 再导出：Slint 只把「主文件导出的类型」暴露给 Rust（否则 AppActions 变成内部类型，
 // Rust 侧 ui.global::<AppActions>() 找不到符号）
-export { AppActions, UpdateState, SettingsState, UiState, HostsState, SshPromptState, TerminalState }
+export { AppActions, UpdateState, SettingsState, UiState, HostsState, SshPromptState, TerminalState, SftpState }
 
 export component MainWindow inherits Window {
     title: "Docker Panel";
@@ -161,7 +162,7 @@ export component MainWindow inherits Window {
         width: 100%;
         height: 100%;
         capture-key-pressed(e) => {
-            if (root.view == 4) {
+            if (root.view >= 4) {
                 // 终端视图：按键全部交给终端，避免 Esc/Ctrl+C/Ctrl+R 等被全局快捷键吞掉
                 reject
             } else if (e.modifiers.control) {
@@ -303,6 +304,18 @@ export component MainWindow inherits Window {
                 terminal_paste => { AppActions.terminal_paste(); }
                 terminal_clear => { AppActions.terminal_clear(); }
                 terminal_zoom(d) => { AppActions.terminal_zoom(d); }
+                sftp_refresh => { AppActions.sftp_refresh(); }
+                sftp_up => { AppActions.sftp_up(); }
+                sftp_open => { AppActions.sftp_open(); }
+                sftp_row_click(name, is_dir) => { AppActions.sftp_row_click(name, is_dir); }
+                sftp_upload => { AppActions.sftp_upload(); }
+                sftp_download => { AppActions.sftp_download(); }
+                sftp_mkdir => { AppActions.sftp_mkdir(); }
+                sftp_rename => { AppActions.sftp_rename(); }
+                sftp_remove => { AppActions.sftp_remove(); }
+                sftp_chmod => { AppActions.sftp_chmod(); }
+                sftp_cancel => { AppActions.sftp_cancel(); }
+                sftp_toggle_hidden(value) => { AppActions.sftp_toggle_hidden(value); }
             }
 
             FootBar {

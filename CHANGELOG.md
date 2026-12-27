@@ -7,6 +7,30 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.16.0] - 2026-12-28
+
+### 新增
+
+- **SFTP 文件页**：顶栏第六个「文件」页签，系统 `ssh -F <generated> -s <target> sftp` + `russh-sftp 4.0`；复用连接档案、ProxyJump、askpass 与主机密钥确认；远端需启用 sshd 的 sftp 子系统。
+- **远端目录浏览**：名称/大小/修改时间/权限表格，路径栏可输入跳转，支持上级、刷新、显示隐藏文件；单击选中、`Open` 进入目录；本机主机显示未连接空态。
+- **文件操作**：单文件上传（本地路径 → 当前远端目录）、下载（选中文件 → 本地路径，自动创建目录）、新建文件夹、重命名、两次点击确认删除、chmod（八进制 644/755 等）；后台 worker 串行执行，显示进度条与取消。
+- **`Msg::Sftp` / `SftpState`**：新增 SFTP 状态快照与文件行模型，consumer 统一灌入 UI；连接/操作错误显示在状态行；切换 SSH 主机自动重建连接。
+
+### 变更
+
+- `config.json` 的 `view` 允许 `5`（SFTP 文件），校验范围扩为 `0..=5`。
+- 新增依赖：`russh-sftp 4.0`（Apache-2.0）、`dashmap`、`serde_bytes`、`jiff` 等；tokio 增加 `process` / `io-util` / `fs` 特性；已同步 `Cargo.lock` 与第三方许可证通知。
+- 新增 31 条 SFTP 六语言文案；主区域、视图页签、快捷键拦截（`view >= 4`）与配置恢复同步支持文件页。
+- 当前 SFTP 范围：单文件传输、串行执行，不递归目录（本地/远端目录递归与独立传输队列在后续版本补齐）。
+
+### 修复
+
+- SFTP worker 自建 current-thread Tokio runtime 后直接用 `tokio::process::Command` 启动 ssh 会因缺少 reactor 上下文 panic；已用 `rt.enter()` 包住 spawn，真机 E2E 复测通过。
+
+### 文档
+
+- 更新 README（SFTP 文件页与范围/限制）、[SSH 设计](docs/design/ssh-client.md)、[架构](docs/architecture.md)、[配置手册](docs/configuration.md) 与第三方许可证通知。
+
 ## [0.15.0] - 2026-12-28
 
 ### 新增
@@ -765,6 +789,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.16.0]: https://github.com/pengtang1024/docker-panel/compare/0.15.0...0.16.0
 [0.15.0]: https://github.com/pengtang1024/docker-panel/compare/0.14.0...0.15.0
 [0.14.0]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...0.14.0
 [0.13.3]: https://github.com/pengtang1024/docker-panel/compare/0.13.2...0.13.3

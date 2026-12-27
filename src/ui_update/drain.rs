@@ -257,5 +257,7 @@ drain_result! {
         ssh_prompt_close: bool;
         /// SSH 终端快照 / 新帧（单会话）
         terminal: crate::models::TerminalUpdate;
+        /// SFTP 目录/传输状态
+        sftp: crate::models::SftpUpdate;
     }
 }

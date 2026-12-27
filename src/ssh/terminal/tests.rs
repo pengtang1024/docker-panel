@@ -1,4 +1,5 @@
-use super::screen::{Color, TerminalScreen, ATTR_BOLD, ATTR_UNDERLINE};
+use super::cell::{Color, ATTR_BOLD, ATTR_UNDERLINE};
+use super::screen::TerminalScreen;
 
 fn cell_text(screen: &TerminalScreen, row: usize) -> String {
     screen.grid()[row]

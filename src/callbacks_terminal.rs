@@ -54,6 +54,14 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
         actions.on_terminal_key(
             move |text: SharedString, ctrl: bool, alt: bool, shift: bool| {
                 let text = text.to_string();
+                if shift && text == "\u{F72C}" {
+                    crate::ssh::terminal::scroll_page(1);
+                    return;
+                }
+                if shift && text == "\u{F72D}" {
+                    crate::ssh::terminal::scroll_page(-1);
+                    return;
+                }
                 if ctrl && shift {
                     if text.eq_ignore_ascii_case("c") {
                         copy_screen();

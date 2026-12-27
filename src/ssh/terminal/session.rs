@@ -15,7 +15,8 @@ use crate::models::{Msg, TerminalImage, TerminalUpdate};
 use crate::ssh::{askpass, known_hosts};
 
 use super::manager::{self, Command};
-use super::render::{Palette, TerminalRenderer};
+use super::paint::Palette;
+use super::render::TerminalRenderer;
 use super::screen::TerminalScreen;
 
 const DEFAULT_COLS: usize = 100;
@@ -62,12 +63,18 @@ struct FrameContext {
 }
 
 impl FrameContext {
-    fn send(&mut self, screen: &mut TerminalScreen, running: bool, status: &str) {
+    fn send(
+        &mut self,
+        screen: &mut TerminalScreen,
+        running: bool,
+        status: &str,
+        scroll_offset: usize,
+    ) {
         if !manager::is_active(self.id) {
             return;
         }
         let screen_title = screen.title().to_string();
-        let frame = self.renderer.render(screen, &self.palette);
+        let frame = self.renderer.render(screen, &self.palette, scroll_offset);
         let _ = screen.take_dirty();
         let _ = screen.take_bell();
         manager::publish_screen(screen);
@@ -164,7 +171,8 @@ fn prepare_and_run(
         renderer,
         palette: Palette::dark(),
     };
-    frame.send(&mut screen, true, "");
+    let mut scroll_offset = 0usize;
+    frame.send(&mut screen, true, "", scroll_offset);
     let mut last_render = Instant::now();
     let mut pending = false;
     loop {
@@ -187,6 +195,7 @@ fn prepare_and_run(
                 pending = true;
             }
             Some(Command::Input(bytes)) => {
+                scroll_offset = 0;
                 let _ = writer.write_all(&bytes);
                 let _ = writer.flush();
             }
@@ -195,6 +204,7 @@ fn prepare_and_run(
                 let cols = (width as usize / cell_w).clamp(20, 400);
                 let rows = (height as usize / cell_h).clamp(5, 200);
                 screen.resize(cols, rows);
+                scroll_offset = scroll_offset.min(screen.scrollback.len());
                 let _ = master.resize(PtySize {
                     rows: rows as u16,
                     cols: cols as u16,
@@ -209,6 +219,7 @@ fn prepare_and_run(
             }
             Some(Command::Clear) => {
                 screen.clear_view();
+                scroll_offset = 0;
                 pending = true;
                 last_render = Instant::now() - FRAME_INTERVAL;
             }
@@ -224,6 +235,7 @@ fn prepare_and_run(
                         None => (screen.cols(), screen.rows()),
                     };
                     screen.resize(cols, rows);
+                    scroll_offset = scroll_offset.min(screen.scrollback.len());
                     let _ = master.resize(PtySize {
                         rows: rows as u16,
                         cols: cols as u16,
@@ -236,6 +248,13 @@ fn prepare_and_run(
                     last_render = Instant::now() - FRAME_INTERVAL;
                 }
             }
+            Some(Command::ScrollPage(direction)) => {
+                let page = screen.rows().saturating_sub(1).max(1) as i32;
+                let next = scroll_offset as i32 + direction * page;
+                scroll_offset = next.clamp(0, screen.scrollback.len() as i32) as usize;
+                pending = true;
+                last_render = Instant::now() - FRAME_INTERVAL;
+            }
             Some(Command::Close) => {
                 let _ = child.kill();
                 cleanup(id, auth.as_ref());
@@ -246,7 +265,7 @@ fn prepare_and_run(
             None => pending = true,
         }
         if pending && last_render.elapsed() >= FRAME_INTERVAL {
-            frame.send(&mut screen, true, "");
+            frame.send(&mut screen, true, "", scroll_offset);
             pending = false;
             last_render = Instant::now();
         }

@@ -1,6 +1,6 @@
 //! SGR（Select Graphic Rendition）属性处理。
 
-use super::screen::{
+use super::cell::{
     Attrs, Color, ATTR_BLINK, ATTR_BOLD, ATTR_DIM, ATTR_HIDDEN, ATTR_INVERSE, ATTR_ITALIC,
     ATTR_STRIKE, ATTR_UNDERLINE,
 };

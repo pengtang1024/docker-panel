@@ -18,6 +18,7 @@ pub(super) enum Command {
     Refresh,
     Clear,
     Zoom(i32),
+    ScrollPage(i32),
     Close,
     Eof,
 }
@@ -312,6 +313,13 @@ pub fn clear() {
 pub fn zoom(delta: i32) {
     if let Some(input) = active_input() {
         let _ = input.send(Command::Zoom(delta));
+    }
+}
+
+/// 回滚一页：正数向上（更早），负数向下（回到实时）。
+pub fn scroll_page(direction: i32) {
+    if let Some(input) = active_input() {
+        let _ = input.send(Command::ScrollPage(direction));
     }
 }
 

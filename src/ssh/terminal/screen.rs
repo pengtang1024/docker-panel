@@ -7,55 +7,7 @@ use std::collections::VecDeque;
 
 use unicode_width::UnicodeWidthChar;
 
-/// 主屏回滚最多保留的行数。
-pub const SCROLLBACK_LIMIT: usize = 2000;
-
-/// 终端颜色：默认主题 / 256 色索引 / 真彩色。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Color {
-    #[default]
-    Default,
-    Indexed(u8),
-    Rgb(u8, u8, u8),
-}
-
-pub const ATTR_BOLD: u16 = 1 << 0;
-pub const ATTR_DIM: u16 = 1 << 1;
-pub const ATTR_ITALIC: u16 = 1 << 2;
-pub const ATTR_UNDERLINE: u16 = 1 << 3;
-pub const ATTR_BLINK: u16 = 1 << 4;
-pub const ATTR_INVERSE: u16 = 1 << 5;
-pub const ATTR_HIDDEN: u16 = 1 << 6;
-pub const ATTR_STRIKE: u16 = 1 << 7;
-
-/// SGR 属性集合。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Attrs {
-    pub fg: Color,
-    pub bg: Color,
-    pub flags: u16,
-}
-
-impl Attrs {
-    pub fn has(self, flag: u16) -> bool {
-        self.flags & flag != 0
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Cell {
-    pub ch: char,
-    pub attrs: Attrs,
-}
-
-impl Default for Cell {
-    fn default() -> Self {
-        Self {
-            ch: ' ',
-            attrs: Attrs::default(),
-        }
-    }
-}
+use super::cell::{Attrs, Cell, Color};
 
 /// 一屏终端内容 + 解析/呈现所需的状态。
 pub(crate) struct TerminalScreen {
@@ -171,17 +123,6 @@ impl TerminalScreen {
     }
 
     /// 纯文本快照（复制整屏用）。
-    pub fn text(&self) -> String {
-        let mut out = String::new();
-        for row in self.grid() {
-            for cell in row {
-                out.push(cell.ch);
-            }
-            out.push('\n');
-        }
-        out
-    }
-
     pub(crate) fn blank(&self) -> Cell {
         Cell {
             ch: ' ',
@@ -219,21 +160,6 @@ impl TerminalScreen {
         self.app_cursor_keys = false;
         self.title.clear();
         self.parser = vte::Parser::new();
-        self.dirty = true;
-    }
-
-    /// 清屏 / 清回滚，保留标题与输入模式（工具栏「清屏」）。
-    pub(crate) fn clear_view(&mut self) {
-        let blank = blank_grid(self.cols, self.rows);
-        if self.using_alt {
-            self.alt = blank;
-        } else {
-            self.main = blank;
-            self.scrollback.clear();
-        }
-        self.cursor_row = 0;
-        self.cursor_col = 0;
-        self.wrap_pending = false;
         self.dirty = true;
     }
 
@@ -359,62 +285,6 @@ impl TerminalScreen {
         let next = ((self.cursor_col / 8) + 1) * 8;
         self.cursor_col = next.min(self.cols - 1);
         self.wrap_pending = false;
-    }
-
-    pub(crate) fn scroll_up(&mut self, n: usize) {
-        let top = self.scroll_top.min(self.rows - 1);
-        let bottom = self.scroll_bottom.min(self.rows - 1);
-        if top > bottom {
-            return;
-        }
-        let region = bottom - top + 1;
-        let n = n.min(region);
-        if !self.using_alt && top == 0 {
-            for _ in 0..n {
-                if let Some(line) = self.main.get(top).cloned() {
-                    self.scrollback.push_back(line);
-                    if self.scrollback.len() > SCROLLBACK_LIMIT {
-                        self.scrollback.pop_front();
-                    }
-                }
-            }
-        }
-        let blank = self.blank();
-        let cols = self.cols;
-        let using_alt = self.using_alt;
-        let grid = if using_alt {
-            &mut self.alt
-        } else {
-            &mut self.main
-        };
-        for _ in 0..n {
-            grid.remove(top);
-            grid.insert(bottom, vec![blank; cols]);
-        }
-        self.dirty = true;
-    }
-
-    pub(crate) fn scroll_down(&mut self, n: usize) {
-        let top = self.scroll_top.min(self.rows - 1);
-        let bottom = self.scroll_bottom.min(self.rows - 1);
-        if top > bottom {
-            return;
-        }
-        let region = bottom - top + 1;
-        let n = n.min(region);
-        let blank = self.blank();
-        let cols = self.cols;
-        let using_alt = self.using_alt;
-        let grid = if using_alt {
-            &mut self.alt
-        } else {
-            &mut self.main
-        };
-        for _ in 0..n {
-            grid.insert(top, vec![blank; cols]);
-            grid.remove(bottom + 1);
-        }
-        self.dirty = true;
     }
 
     /// 进入/退出备用屏（DECSET 1049 / 47）。

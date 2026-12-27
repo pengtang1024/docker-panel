@@ -57,3 +57,4 @@ panic = "abort"       # panic 直接 abort，省掉 unwind 信息
 # 补丁点记录在 docs/arch/docker-bollard.md。
 [patch.crates-io]
 bollard = { path = "vendor/bollard" }
+openssh = { path = "vendor/openssh" }

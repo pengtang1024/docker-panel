@@ -452,6 +452,12 @@ impl tower_service::Service<hyper::Uri> for SshConnector {
             if let Some(cfg_file) = options.config_file {
                 builder.config_file(cfg_file);
             }
+            if let Some(batch_mode) = options.batch_mode {
+                builder.batch_mode(batch_mode);
+            }
+            for (key, value) in &options.envs {
+                builder.env(key.as_str(), value.as_str());
+            }
             builder.connect_timeout(options.connect_timeout.unwrap_or(DEFAULT_CONNECT_TIMEOUT));
             builder.server_alive_interval(SERVER_ALIVE_INTERVAL);
             if let Some(hosts_check) = options.known_hosts_check {

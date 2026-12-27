@@ -1341,3 +1341,63 @@ msgstr "Не удалось прочитать ключ хоста: {0}"
 
 msgid "Failed to read host key through ProxyJump: {0}"
 msgstr "Не удалось прочитать ключ хоста через ProxyJump: {0}"
+
+msgid "Import"
+msgstr "Импорт"
+
+msgid "Connection"
+msgstr "Подключение"
+
+msgid "Auth"
+msgstr "Авторизация"
+
+msgid "Advanced"
+msgstr "Дополнительно"
+
+msgid "Manual connection"
+msgstr "Ручное подключение"
+
+msgid "User (optional)"
+msgstr "Пользователь (необязательно)"
+
+msgid "Leave empty to follow ssh config"
+msgstr "Оставьте пустым, чтобы использовать ssh config"
+
+msgid "ProxyJump (optional)"
+msgstr "ProxyJump (необязательно)"
+
+msgid "bastion or user@host:port"
+msgstr "например, bastion или user@host:port"
+
+msgid "Authentication method"
+msgstr "Способ аутентификации"
+
+msgid "Auto"
+msgstr "Авто"
+
+msgid "Agent"
+msgstr "Агент"
+
+msgid "Key"
+msgstr "Ключ"
+
+msgid "Keyboard-interactive"
+msgstr "Клавиатурный ввод"
+
+msgid "Private key paths (one per line, optional)"
+msgstr "Пути к приватным ключам (по одному в строке, необязательно)"
+
+msgid "Certificate files (one per line, optional)"
+msgstr "Файлы сертификатов (по одному в строке, необязательно)"
+
+msgid "Passwords and passphrases are requested in the app and only kept in memory for this session. Unknown host keys are confirmed in the app before connecting."
+msgstr "Пароли и парольные фразы запрашиваются в приложении и хранятся только в памяти до конца сеанса. Неизвестные ключи хостов подтверждаются в приложении перед подключением."
+
+msgid "Extra ssh_config options (one per line)"
+msgstr "Дополнительные параметры ssh_config (по одному в строке)"
+
+msgid "Connect timeout (seconds)"
+msgstr "Тайм-аут подключения (секунд)"
+
+msgid "Extra options are written inside this host's ssh_config block; Host, Match and Include are not allowed."
+msgstr "Дополнительные параметры записываются в блок ssh_config этого хоста; Host, Match и Include не допускаются."

@@ -39,7 +39,13 @@ pub struct HostForm {
     pub label: String,
     pub destination: String,
     pub port: String,
+    pub user: String,
     pub identity_file: String,
+    pub certificate_files: String,
+    pub proxy_jump: String,
+    pub extra_options: String,
+    pub auth: crate::hosts::AuthMode,
+    pub timeout: String,
     pub remote_socket: String,
 }
 

@@ -1341,3 +1341,63 @@ msgstr "Hostschlüssel konnte nicht gelesen werden: {0}"
 
 msgid "Failed to read host key through ProxyJump: {0}"
 msgstr "Hostschlüssel konnte über ProxyJump nicht gelesen werden: {0}"
+
+msgid "Import"
+msgstr "Importieren"
+
+msgid "Connection"
+msgstr "Verbindung"
+
+msgid "Auth"
+msgstr "Auth"
+
+msgid "Advanced"
+msgstr "Erweitert"
+
+msgid "Manual connection"
+msgstr "Manuelle Verbindung"
+
+msgid "User (optional)"
+msgstr "Benutzer (optional)"
+
+msgid "Leave empty to follow ssh config"
+msgstr "Leer lassen, um der ssh-Konfiguration zu folgen"
+
+msgid "ProxyJump (optional)"
+msgstr "ProxyJump (optional)"
+
+msgid "bastion or user@host:port"
+msgstr "z. B. bastion oder user@host:port"
+
+msgid "Authentication method"
+msgstr "Authentifizierungsmethode"
+
+msgid "Auto"
+msgstr "Automatisch"
+
+msgid "Agent"
+msgstr "Agent"
+
+msgid "Key"
+msgstr "Schlüssel"
+
+msgid "Keyboard-interactive"
+msgstr "Tastatur-interaktiv"
+
+msgid "Private key paths (one per line, optional)"
+msgstr "Pfade privater Schlüssel (eine pro Zeile, optional)"
+
+msgid "Certificate files (one per line, optional)"
+msgstr "Zertifikatsdateien (eine pro Zeile, optional)"
+
+msgid "Passwords and passphrases are requested in the app and only kept in memory for this session. Unknown host keys are confirmed in the app before connecting."
+msgstr "Passwörter und Passphrasen werden in der App abgefragt und nur für diese Sitzung im Speicher gehalten. Unbekannte Hostschlüssel werden vor dem Verbinden in der App bestätigt."
+
+msgid "Extra ssh_config options (one per line)"
+msgstr "Zusätzliche ssh_config-Optionen (eine pro Zeile)"
+
+msgid "Connect timeout (seconds)"
+msgstr "Verbindungszeitlimit (Sekunden)"
+
+msgid "Extra options are written inside this host's ssh_config block; Host, Match and Include are not allowed."
+msgstr "Zusätzliche Optionen werden im ssh_config-Block dieses Hosts geschrieben; Host, Match und Include sind nicht erlaubt."

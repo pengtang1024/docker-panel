@@ -64,6 +64,29 @@ pub enum AuthMode {
     KeyboardInteractive,
 }
 
+impl AuthMode {
+    /// Slint 表单 `form_auth` 的整数值（0 Auto / 1 Agent / 2 Key / 3 Password / 4 KeyboardInteractive）。
+    pub fn code(self) -> i32 {
+        match self {
+            Self::Auto => 0,
+            Self::Agent => 1,
+            Self::Key => 2,
+            Self::Password => 3,
+            Self::KeyboardInteractive => 4,
+        }
+    }
+
+    pub fn from_code(code: i32) -> Self {
+        match code {
+            1 => Self::Agent,
+            2 => Self::Key,
+            3 => Self::Password,
+            4 => Self::KeyboardInteractive,
+            _ => Self::Auto,
+        }
+    }
+}
+
 /// 兼容 `identity_file: String`（旧）和 `identity_files: [String]`（新）。
 fn one_or_many<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
 where

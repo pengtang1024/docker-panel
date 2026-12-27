@@ -1339,3 +1339,63 @@ msgstr "读取主机密钥失败：{0}"
 
 msgid "Failed to read host key through ProxyJump: {0}"
 msgstr "通过 ProxyJump 读取主机密钥失败：{0}"
+
+msgid "Import"
+msgstr "导入"
+
+msgid "Connection"
+msgstr "连接"
+
+msgid "Auth"
+msgstr "认证"
+
+msgid "Advanced"
+msgstr "高级"
+
+msgid "Manual connection"
+msgstr "手动连接"
+
+msgid "User (optional)"
+msgstr "用户（可选）"
+
+msgid "Leave empty to follow ssh config"
+msgstr "留空则跟随 ssh 配置"
+
+msgid "ProxyJump (optional)"
+msgstr "ProxyJump（可选）"
+
+msgid "bastion or user@host:port"
+msgstr "例如 bastion 或 user@host:port"
+
+msgid "Authentication method"
+msgstr "认证方式"
+
+msgid "Auto"
+msgstr "自动"
+
+msgid "Agent"
+msgstr "Agent"
+
+msgid "Key"
+msgstr "密钥"
+
+msgid "Keyboard-interactive"
+msgstr "键盘交互"
+
+msgid "Private key paths (one per line, optional)"
+msgstr "私钥路径（每行一个，可选）"
+
+msgid "Certificate files (one per line, optional)"
+msgstr "证书文件（每行一个，可选）"
+
+msgid "Passwords and passphrases are requested in the app and only kept in memory for this session. Unknown host keys are confirmed in the app before connecting."
+msgstr "密码与私钥口令由应用在连接时询问，仅在本次会话的内存中保留；未知主机密钥在连接前于应用内确认。"
+
+msgid "Extra ssh_config options (one per line)"
+msgstr "额外 ssh_config 选项（每行一条）"
+
+msgid "Connect timeout (seconds)"
+msgstr "连接超时（秒）"
+
+msgid "Extra options are written inside this host's ssh_config block; Host, Match and Include are not allowed."
+msgstr "额外选项会写入此主机的 ssh_config 块；不允许 Host、Match 和 Include。"

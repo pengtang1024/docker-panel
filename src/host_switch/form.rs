@@ -4,7 +4,7 @@
 //! SSH 目标先经 [`parse_ssh_target`] 归一（粘贴整条 ssh 命令也能用），
 //! 校验失败只回写弹窗状态，不落盘、不影响已有主机。
 
-use crate::hosts::{self, HostConfig, HostKind, ProbeFailure, ProbeStage, SshConfig};
+use crate::hosts::{self, AuthMode, HostConfig, HostKind, ProbeFailure, ProbeStage, SshConfig};
 use crate::i18n::{t, trf};
 use crate::models::Msg;
 use crate::ui_state::SharedState;
@@ -19,8 +19,22 @@ struct Normalized {
     label: String,
     destination: String,
     port: u16,
-    identity_file: String,
+    user: Option<String>,
+    identity_files: Vec<String>,
+    certificate_files: Vec<String>,
+    proxy_jump: String,
+    extra_options: String,
+    auth: AuthMode,
+    timeout_secs: u64,
     remote_socket: String,
+}
+
+fn split_lines(raw: &str) -> Vec<String> {
+    raw.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
 /// 把表单里的原始字符串归一成可校验的 SSH 参数。
@@ -38,11 +52,29 @@ fn normalize(form: &HostForm) -> Result<Normalized, String> {
         "" => 22,
         raw => raw.parse().map_err(|_| t("SSH port must be a number"))?,
     };
-    let identity_file = if form.identity_file.trim().is_empty() {
-        parsed.identity.unwrap_or_default()
-    } else {
-        form.identity_file.trim().to_string()
+    let mut identity_files = split_lines(&form.identity_file);
+    if identity_files.is_empty() {
+        if let Some(identity) = parsed.identity {
+            let identity = identity.trim();
+            if !identity.is_empty() {
+                identity_files.push(identity.to_string());
+            }
+        }
+    }
+    let user = form.user.trim();
+    let user = (!user.is_empty()).then(|| user.to_string());
+    let certificate_files = split_lines(&form.certificate_files);
+    let proxy_jump = form.proxy_jump.trim().to_string();
+    let extra_options = form.extra_options.trim().to_string();
+    let timeout_secs: u64 = match form.timeout.trim() {
+        "" => 8,
+        raw => raw
+            .parse()
+            .map_err(|_| t("Connection timeout must be between 1 and 60 seconds"))?,
     };
+    if !(1..=60).contains(&timeout_secs) {
+        return Err(t("Connection timeout must be between 1 and 60 seconds"));
+    }
     let remote_socket = if form.remote_socket.trim().is_empty() {
         "/var/run/docker.sock".to_string()
     } else {
@@ -60,7 +92,13 @@ fn normalize(form: &HostForm) -> Result<Normalized, String> {
         label,
         destination,
         port,
-        identity_file,
+        user,
+        identity_files,
+        certificate_files,
+        proxy_jump,
+        extra_options,
+        auth: form.auth,
+        timeout_secs,
         remote_socket,
     })
 }
@@ -69,13 +107,14 @@ fn apply_normalized(ssh: &mut SshConfig, n: &Normalized) {
     ssh.destination = n.destination.clone();
     // 旧表单默认 22 的含义是「不覆盖 ssh config 的端口」，None 才是继承。
     ssh.port = (n.port != 22).then_some(n.port);
-    ssh.identity_files = if n.identity_file.trim().is_empty() {
-        Vec::new()
-    } else {
-        vec![n.identity_file.clone()]
-    };
+    ssh.user = n.user.clone();
+    ssh.identity_files = n.identity_files.clone();
+    ssh.certificate_files = n.certificate_files.clone();
+    ssh.proxy_jump = n.proxy_jump.clone();
+    ssh.extra_options = n.extra_options.clone();
+    ssh.auth = n.auth;
+    ssh.connect_timeout_secs = n.timeout_secs;
     ssh.remote_socket = n.remote_socket.clone();
-    ssh.connect_timeout_secs = 8;
 }
 
 /// 名称为空时从目标推导一个可读名称：`deploy@10.0.0.5:2222` → `10.0.0.5`。

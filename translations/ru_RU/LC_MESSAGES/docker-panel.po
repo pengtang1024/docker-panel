@@ -1333,9 +1333,6 @@ msgstr "Не удалось установить подлинность {0}. П�
 msgid "Trust and connect"
 msgstr "Доверять и подключить"
 
-msgid "Host key not trusted"
-msgstr "Ключ хоста не доверен"
-
 msgid "Failed to read host key: {0}"
 msgstr "Не удалось прочитать ключ хоста: {0}"
 
@@ -1419,3 +1416,40 @@ msgstr "Новый ключ хоста"
 
 msgid "Needs authentication"
 msgstr "Требуется аутентификация"
+
+# ===== SSH 终端 =====
+msgid "Terminal"
+msgstr "Терминал"
+
+msgid "SSH terminal"
+msgstr "SSH-терминал"
+
+msgid "Reconnect"
+msgstr "Переподключиться"
+
+msgid "Open terminal"
+msgstr "Открыть терминал"
+
+msgid "Starting…"
+msgstr "Запуск…"
+
+msgid "Terminal closed"
+msgstr "Терминал закрыт"
+
+msgid "Session ended"
+msgstr "Сеанс завершён"
+
+msgid "Terminal is only available for SSH hosts"
+msgstr "Терминал доступен только для SSH-хостов"
+
+msgid "Failed to start SSH session"
+msgstr "Не удалось запустить SSH-сеанс"
+
+msgid "Paste"
+msgstr "Вставить"
+
+msgid "Clear"
+msgstr "Очистить"
+
+msgid "New tab"
+msgstr "Новая вкладка"

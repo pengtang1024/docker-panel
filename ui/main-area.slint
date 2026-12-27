@@ -13,6 +13,7 @@ import { SubBar } from "sub-bar.slint";
 import { BatchBar } from "batch-bar.slint";
 import { ListArea } from "list-area.slint";
 import { UiState } from "ui-state.slint";
+import { SshTerminal } from "ssh-terminal.slint";
 
 export component MainArea inherits Rectangle {
     // —— 视图与筛选（用户操作态，规范 #18：仍由根属性转发）——
@@ -63,6 +64,17 @@ export component MainArea inherits Rectangle {
     callback sort_images_pick(int);
     callback sort_networks_pick(int);
     callback sort_volumes_pick(int);
+    // —— SSH 终端 ——
+    callback terminal_open();
+    callback terminal_close();
+    callback terminal_key(string, bool, bool, bool);
+    callback terminal_resized(int, int);
+    callback terminal_new_tab();
+    callback terminal_tab_select(int);
+    callback terminal_copy();
+    callback terminal_paste();
+    callback terminal_clear();
+    callback terminal_zoom(int);
 
     VerticalLayout {
         width: 100%;
@@ -95,7 +107,21 @@ export component MainArea inherits Rectangle {
             clear => { root.batch_clear(); }
         }
 
-        ListArea {
+        if root.view == 4 : SshTerminal {
+            vertical-stretch: 1;
+            key(text, ctrl, alt, shift) => { root.terminal_key(text, ctrl, alt, shift); }
+            resized(w, h) => { root.terminal_resized(w, h); }
+            open => { root.terminal_open(); }
+            close => { root.terminal_close(); }
+            tab_select(id) => { root.terminal_tab_select(id); }
+            new_tab => { root.terminal_new_tab(); }
+            copy => { root.terminal_copy(); }
+            paste => { root.terminal_paste(); }
+            clear => { root.terminal_clear(); }
+            zoom(d) => { root.terminal_zoom(d); }
+        }
+
+        if root.view != 4 : ListArea {
             vertical-stretch: 1;
             view <=> root.view;
             sort_field <=> root.sort_field;

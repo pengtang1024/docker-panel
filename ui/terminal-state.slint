@@ -1,0 +1,20 @@
+// 终端工作区显示态（多会话标签）。
+export struct TerminalTabRow {
+    id: int,
+    title: string,
+    active: bool,
+}
+
+export global TerminalState {
+    in-out property <bool> has_session: false;
+    in-out property <bool> running: false;
+    in-out property <string> title: "";
+    in-out property <string> status: "";
+    in-out property <image> screen;
+    in-out property <int> image_width: 0;
+    in-out property <int> image_height: 0;
+    in-out property <[TerminalTabRow]> tabs: [];
+    in-out property <int> active_session: 0;
+    /// 切到终端视图 / 重新打开时自增，终端视图监听后获取键盘焦点。
+    in-out property <int> focus_request: 0;
+}

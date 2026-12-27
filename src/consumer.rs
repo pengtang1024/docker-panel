@@ -11,12 +11,13 @@
 //!  2. UI 最多每 UI_MIN_INTERVAL 应用一次，把上千次 invoke 合并成每秒 ~8 次；
 //!  3. 只重建本批真正变化的区域（日志洪峰不再重算容器/镜像/网络/卷/抽屉）。
 
+use std::rc::Rc;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::thread::JoinHandle;
 use std::time::Instant;
 
-use slint::{invoke_from_event_loop, SharedString, Weak};
+use slint::{invoke_from_event_loop, ModelRc, SharedString, VecModel, Weak};
 
 use crate::models::Msg;
 use crate::slint_gen::*;
@@ -242,6 +243,37 @@ fn apply_ui(state: &SharedState, ui_weak: &Weak<MainWindow>, pending: &mut Drain
             let ps = ui.global::<SshPromptState>();
             ps.set_open(false);
             ps.set_input(SharedString::from(""));
+        }
+        if let Some(update) = res.terminal.as_ref() {
+            let ts = ui.global::<TerminalState>();
+            if let Some(tabs) = update.tabs.as_ref() {
+                let rows: Vec<TerminalTabRow> = tabs
+                    .iter()
+                    .map(|tab| TerminalTabRow {
+                        id: tab.id as i32,
+                        title: SharedString::from(tab.title.as_str()),
+                        active: tab.active,
+                    })
+                    .collect();
+                ts.set_tabs(ModelRc::from(Rc::new(VecModel::from(rows))));
+                ts.set_active_session(update.session as i32);
+            }
+            if update.tabs.is_some() || update.session as i32 == ts.get_active_session() {
+                ts.set_has_session(update.has_session);
+                ts.set_running(update.running);
+                ts.set_title(SharedString::from(update.title.as_str()));
+                ts.set_status(SharedString::from(update.status.as_str()));
+                if let Some(image) = update.image.as_ref() {
+                    let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                        &image.rgba,
+                        image.width,
+                        image.height,
+                    );
+                    ts.set_screen(slint::Image::from_rgba8(buffer));
+                }
+                ts.set_image_width(update.image_width as i32);
+                ts.set_image_height(update.image_height as i32);
+            }
         }
         if res.is_set(UiFlag::CloseDrawer) {
             ui.set_drawer_open(false);

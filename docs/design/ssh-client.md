@@ -3,7 +3,7 @@
 > **一句话**：把 docker-panel 的主机连接从「Docker-over-SSH 的最小参数」升级为覆盖常见 SSH 客户端能力的连接工作区——Docker 管理只是其中一个用途，终端、文件、转发与 Docker 共用同一套 SSH 配置与认证。
 >
 > **对应源码**：[src/hosts/](../../src/hosts/)、[src/host_switch/](../../src/host_switch/)、[ui/host-dialog.slint](../../ui/host-dialog.slint)｜**相关页面**：[主机添加/管理设计](host-onboarding.md)
-> **状态**：一期连接核心已落地（0.14.0）；终端 / SFTP / 端口转发与隧道按二至四期推进｜**范围**：SSH 连接档案、认证、主机密钥、跳板/代理、导入、终端、SFTP、端口转发/隧道
+> **状态**：一期连接核心（0.14.0）与二期终端（0.15.0）已落地；SFTP / 端口转发与隧道按三、四期推进｜**范围**：SSH 连接档案、认证、主机密钥、跳板/代理、导入、终端、SFTP、端口转发/隧道
 
 ## 1. 结论先行
 
@@ -149,6 +149,8 @@ Include ~/.ssh/config
   以压测结果定实现，另一方案留作回退；终端组件独立于 Docker 视图。
 - UI：主机工作区新增「终端」入口；多会话标签/关闭；工具栏（新建、复制、粘贴、清屏、字体大小）；输入法/组合键透传；断线提示与重连。
 - 不做本地 shell（需要时以后复用终端组件）。
+
+**0.15.0 实现落点**：PTY 用 `portable-pty`，解析用 `vte`，屏幕/ANSI 状态机在 `src/ssh/terminal/{screen,ansi,sgr,input}.rs`，渲染在 `render.rs`（方案 B：`ab_glyph` + `fontdb` 等宽字形缓存 → RGBA 帧 → Slint Image；已加显式字体族回退与 TTC face index）。`manager.rs` 管理多标签注册表/活动会话/标签切换，`session.rs` 每会话一线程。工具栏含新建标签、复制当前屏、粘贴（bracketed paste）、清屏、字号 A−/A+；`Shift+PageUp/PageDown` 走 2000 行回滚；断开后移除标签并回到空态可重新打开。本地 shell 与鼠标滚轮滚动仍不做。
 
 ### 4.6 SFTP（0.16.0）
 

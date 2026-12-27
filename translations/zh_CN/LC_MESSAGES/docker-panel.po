@@ -1331,9 +1331,6 @@ msgstr "无法确认 {0} 的真实性。连接前请核对指纹。"
 msgid "Trust and connect"
 msgstr "信任并连接"
 
-msgid "Host key not trusted"
-msgstr "主机密钥不受信任"
-
 msgid "Failed to read host key: {0}"
 msgstr "读取主机密钥失败：{0}"
 
@@ -1417,3 +1414,40 @@ msgstr "新的主机密钥"
 
 msgid "Needs authentication"
 msgstr "需要认证"
+
+# ===== SSH 终端 =====
+msgid "Terminal"
+msgstr "终端"
+
+msgid "SSH terminal"
+msgstr "SSH 终端"
+
+msgid "Reconnect"
+msgstr "重新连接"
+
+msgid "Open terminal"
+msgstr "打开终端"
+
+msgid "Starting…"
+msgstr "正在启动…"
+
+msgid "Terminal closed"
+msgstr "终端已关闭"
+
+msgid "Session ended"
+msgstr "会话已结束"
+
+msgid "Terminal is only available for SSH hosts"
+msgstr "终端仅支持 SSH 主机"
+
+msgid "Failed to start SSH session"
+msgstr "启动 SSH 会话失败"
+
+msgid "Paste"
+msgstr "粘贴"
+
+msgid "Clear"
+msgstr "清屏"
+
+msgid "New tab"
+msgstr "新标签页"

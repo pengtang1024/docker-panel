@@ -4,7 +4,7 @@ resolver = "2"
 
 [package]
 name = "docker-panel"
-version = "0.14.0"
+version = "0.15.0"
 edition = "2021"
 rust-version = "1.99"
 description = "极简 Docker Engine 桌面管理面板（Rust + Slint，纯软件渲染，单二进制）"
@@ -41,6 +41,13 @@ sha2 = "0.11"
 ed25519-dalek = "3"
 # 公钥清单是 base64 行（host + launcher 共用同一份文件）
 base64 = "0.23"
+
+# SSH 终端（二期）：PTY、ANSI 解析与等宽字形光栅化（ab_glyph/fontdb 已由 Slint 传递引入）
+portable-pty = "0.9"
+vte = "0.15"
+ab_glyph = "0.2"
+fontdb = "0.24"
+unicode-width = "0.2"
 
 [build-dependencies]
 slint-build = "1.18.1"

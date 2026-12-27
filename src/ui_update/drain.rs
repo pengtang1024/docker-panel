@@ -255,5 +255,7 @@ drain_result! {
         ssh_prompt: crate::models::SshPromptView;
         /// 关闭 SSH 交互提示
         ssh_prompt_close: bool;
+        /// SSH 终端快照 / 新帧（单会话）
+        terminal: crate::models::TerminalUpdate;
     }
 }

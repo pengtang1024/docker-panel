@@ -1,0 +1,199 @@
+// ssh-terminal.slint — SSH 终端工作区（多会话标签）。
+//
+// 终端帧由后端渲染为 RGBA Image（字形/颜色/光标都在 Rust 侧完成），
+// 这里只负责工具栏、空态、焦点与键盘转发；所有输入/尺寸事件回调给 Rust。
+import { Theme } from "theme.slint";
+import { CenterText, VCenterText } from "components-align.slint";
+import { TextButton } from "components-interact.slint";
+import { TerminalState } from "terminal-state.slint";
+
+export component SshTerminal inherits Rectangle {
+    callback key(string, bool, bool, bool);
+    callback resized(int, int);
+    callback open();
+    callback close();
+    callback tab_select(int);
+    callback new_tab();
+    callback copy();
+    callback paste();
+    callback clear();
+    callback zoom(int);
+
+    background: #0e0e12;
+    property <int> focus_tick: TerminalState.focus_request;
+    changed focus_tick => { term_focus.focus(); }
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
+
+        // 工具栏
+        Rectangle {
+            height: 38px;
+            background: Theme.card;
+            Rectangle {
+                y: parent.height - 1px;
+                width: 100%;
+                height: 1px;
+                background: Theme.line;
+            }
+            HorizontalLayout {
+                width: 100%;
+                height: 100%;
+                padding-left: 16px;
+                padding-right: 10px;
+                spacing: 8px;
+                cross-axis-alignment: center;
+                Rectangle {
+                    width: 7px;
+                    height: 7px;
+                    border-radius: 3.5px;
+                    background: TerminalState.running ? Theme.ok
+                        : TerminalState.has_session ? Theme.warn : Theme.ink_4;
+                }
+                VCenterText {
+                    text: TerminalState.title == "" ? @tr("SSH terminal") : TerminalState.title;
+                    font-size: Theme.fs_md;
+                    font-weight: 600;
+                    color: Theme.ink;
+                }
+                if TerminalState.status != "" : VCenterText {
+                    text: TerminalState.status;
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_3;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                if TerminalState.status == "" : Rectangle { horizontal-stretch: 1; }
+                if TerminalState.has_session : TextButton {
+                    label: @tr("Copy");
+                    ghost: true;
+                    clicked => { root.copy(); }
+                }
+                if TerminalState.has_session : TextButton {
+                    label: @tr("Paste");
+                    ghost: true;
+                    clicked => { root.paste(); }
+                }
+                if TerminalState.has_session : TextButton {
+                    label: @tr("Clear");
+                    ghost: true;
+                    clicked => { root.clear(); }
+                }
+                if TerminalState.has_session : TextButton {
+                    label: "A−";
+                    ghost: true;
+                    clicked => { root.zoom(-1); }
+                }
+                if TerminalState.has_session : TextButton {
+                    label: "A+";
+                    ghost: true;
+                    clicked => { root.zoom(1); }
+                }
+                if TerminalState.has_session && TerminalState.running == false : TextButton {
+                    label: @tr("Reconnect");
+                    filled: true;
+                    clicked => { root.open(); }
+                }
+                if TerminalState.has_session : TextButton {
+                    label: @tr("Close");
+                    ghost: true;
+                    clicked => { root.close(); }
+                }
+            }
+        }
+
+        // 会话标签条
+        Rectangle {
+            height: 34px;
+            background: Theme.bg;
+            HorizontalLayout {
+                width: 100%;
+                height: 100%;
+                padding-left: 12px;
+                padding-right: 8px;
+                spacing: 4px;
+                cross-axis-alignment: center;
+                for tab in TerminalState.tabs : TextButton {
+                    label: tab.title;
+                    filled: tab.active;
+                    ghost: tab.active == false;
+                    clicked => { root.tab_select(tab.id); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                if TerminalState.has_session : TextButton {
+                    label: @tr("New tab");
+                    ghost: true;
+                    clicked => { root.new_tab(); }
+                }
+            }
+        }
+
+        // 终端视口
+        viewport := Rectangle {
+            vertical-stretch: 1;
+            width: 100%;
+            background: #0e0e12;
+            clip: true;
+            changed width => { root.resized(round(viewport.width / 1px), round(viewport.height / 1px)); }
+            changed height => { root.resized(round(viewport.width / 1px), round(viewport.height / 1px)); }
+
+            term_focus := FocusScope {
+                width: 100%;
+                height: 100%;
+
+                key-pressed(e) => {
+                    if (TerminalState.has_session && TerminalState.running) {
+                        root.key(e.text, e.modifiers.control, e.modifiers.alt, e.modifiers.shift);
+                        accept
+                    } else {
+                        reject
+                    }
+                }
+
+                TouchArea {
+                    width: 100%;
+                    height: 100%;
+                    clicked => { term_focus.focus(); }
+                }
+
+                if TerminalState.has_session : Image {
+                    x: 0;
+                    y: 0;
+                    width: TerminalState.image_width * 1px;
+                    height: TerminalState.image_height * 1px;
+                    source: TerminalState.screen;
+                }
+
+                if TerminalState.has_session == false : VerticalLayout {
+                    width: 100%;
+                    height: 100%;
+                    alignment: center;
+                    spacing: 10px;
+                    CenterText {
+                        text: @tr("SSH terminal");
+                        font-size: Theme.fs_lg;
+                        font-weight: 600;
+                        color: Theme.ink;
+                    }
+                    if TerminalState.status != "" : VCenterText {
+                        text: TerminalState.status;
+                        font-size: Theme.fs_sm;
+                        color: Theme.ink_3;
+                        width: 70%;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                    TextButton {
+                        label: @tr("Open terminal");
+                        filled: true;
+                        clicked => { root.open(); }
+                    }
+                }
+            }
+        }
+    }
+
+    init => { term_focus.focus(); }
+}

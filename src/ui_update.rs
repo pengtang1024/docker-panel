@@ -340,6 +340,7 @@ impl AppState {
                 Some(view) => res.ssh_prompt = Some(view),
                 None => res.ssh_prompt_close = Some(true),
             },
+            Msg::Terminal(update) => res.terminal = Some(update),
             // 已在函数开头提前分派到 apply_update_msg
             Msg::UpdateCheckDone(..) | Msg::UpdateProgress(..) | Msg::UpdateDone(..) => {
                 unreachable!("update messages are dispatched before the main match")

@@ -7,6 +7,31 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.15.0] - 2026-12-28
+
+### 新增
+
+- **SSH 终端工作区**：顶栏新增第五个「终端」页签，选中 SSH 主机后通过 `portable-pty` + 系统 `ssh -tt` 打开交互式 shell；复用连接档案的 ssh config、ProxyJump、私钥/证书、askpass 密码/口令/2FA 与主机密钥确认。本机主机显示终端空态。
+- **终端仿真**：`vte` 解析 ANSI/VT，支持 UTF-8 与宽字符、16/256 色与真彩色、粗体/斜体/下划线/反显/删除线、光标、滚动区、备用屏、OSC 标题、bracketed paste 与 2000 行回滚；渲染采用 `ab_glyph` + `fontdb` 等宽字形缓存输出 RGBA 帧，输出按约 16ms 合并。
+- **多会话标签**：标签条支持新建标签、切换与关闭；切换标签保留各自屏幕内容，切换 Docker 主机保留已开会话并在回到原主机时自动激活已有会话；会话退出/断开后自动关闭标签并显示状态。
+- **工具栏与快捷键**：复制当前屏、粘贴、清屏、字号 A−/A+、关闭；`Ctrl+Shift+C/V` 复制/粘贴、`Ctrl+Shift+T` 新标签、`Ctrl+Shift+L` 清屏，`Shift+PageUp/PageDown` 翻阅回滚。
+- **终端自适配**：视口尺寸变化实时同步 PTY 列/行；字号变化重建渲染器并同步 PTY；输出不会逐字节刷新 UI。
+
+### 变更
+
+- `config.json` 的 `view` 允许 `4`（SSH 终端）持久化，校验范围由 `0..=3` 扩为 `0..=4`。
+- 新增依赖：`portable-pty 0.9`、`vte 0.15`、`ab_glyph 0.2`、`fontdb 0.24`、`unicode-width 0.2`（已写入 Cargo.lock 与许可证通知）。
+- 终端视图新增多语言文案（Terminal / SSH terminal / Starting… / Session ended / Terminal closed / New tab / Paste / Clear 等）。
+
+### 修复
+
+- 等宽字体不再只查 `fontdb` 的 `Family::Monospace`（部分系统解析到不存在的 FreeMono 导致终端无法启动），改为按 Noto Sans Mono CJK SC / Noto Sans Mono / JetBrains Mono / DejaVu Sans Mono 等显式回退，并支持 TTC 的 face index。
+- 清理六份 `.po` 中历史重复的 `Host key not trusted` 条目，`msgfmt -c` 全部通过。
+
+### 文档
+
+- 更新 README（SSH 终端能力、快捷键、环境要求与限制）、[SSH 设计](docs/design/ssh-client.md)、[架构](docs/architecture.md)、[配置手册](docs/configuration.md)。
+
 ## [0.14.0] - 2026-12-27
 
 ### 新增
@@ -740,6 +765,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.15.0]: https://github.com/pengtang1024/docker-panel/compare/0.14.0...0.15.0
 [0.14.0]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...0.14.0
 [0.13.3]: https://github.com/pengtang1024/docker-panel/compare/0.13.2...0.13.3
 [0.13.2]: https://github.com/pengtang1024/docker-panel/compare/0.13.1...0.13.2

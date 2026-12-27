@@ -1333,9 +1333,6 @@ msgstr "Não é possível estabelecer a autenticidade de {0}. Verifique a impres
 msgid "Trust and connect"
 msgstr "Confiar e ligar"
 
-msgid "Host key not trusted"
-msgstr "Chave do host não confiável"
-
 msgid "Failed to read host key: {0}"
 msgstr "Falha ao ler a chave do host: {0}"
 
@@ -1419,3 +1416,31 @@ msgstr "Nova chave do host"
 
 msgid "Needs authentication"
 msgstr "Requer autenticação"
+
+# ===== SSH 终端 =====
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "SSH terminal"
+msgstr "Terminal SSH"
+
+msgid "Reconnect"
+msgstr "Reconectar"
+
+msgid "Open terminal"
+msgstr "Abrir terminal"
+
+msgid "Starting…"
+msgstr "A iniciar…"
+
+msgid "Terminal closed"
+msgstr "Terminal fechado"
+
+msgid "Session ended"
+msgstr "Sessão terminada"
+
+msgid "Terminal is only available for SSH hosts"
+msgstr "O terminal só está disponível para hosts SSH"
+
+msgid "Failed to start SSH session"
+msgstr "Falha ao iniciar a sessão SSH"

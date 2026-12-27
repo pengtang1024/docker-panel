@@ -1333,9 +1333,6 @@ msgstr "L'authenticité de {0} ne peut pas être établie. Vérifiez l'empreinte
 msgid "Trust and connect"
 msgstr "Faire confiance et se connecter"
 
-msgid "Host key not trusted"
-msgstr "Clé d'hôte non fiable"
-
 msgid "Failed to read host key: {0}"
 msgstr "Impossible de lire la clé d'hôte : {0}"
 
@@ -1419,3 +1416,31 @@ msgstr "Nouvelle clé d'hôte"
 
 msgid "Needs authentication"
 msgstr "Authentification requise"
+
+# ===== SSH 终端 =====
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "SSH terminal"
+msgstr "Terminal SSH"
+
+msgid "Reconnect"
+msgstr "Reconnecter"
+
+msgid "Open terminal"
+msgstr "Ouvrir le terminal"
+
+msgid "Starting…"
+msgstr "Démarrage…"
+
+msgid "Terminal closed"
+msgstr "Terminal fermé"
+
+msgid "Session ended"
+msgstr "Session terminée"
+
+msgid "Terminal is only available for SSH hosts"
+msgstr "Le terminal est disponible uniquement pour les hôtes SSH"
+
+msgid "Failed to start SSH session"
+msgstr "Impossible de démarrer la session SSH"

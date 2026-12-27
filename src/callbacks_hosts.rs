@@ -10,6 +10,10 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
     {
         let s = state.clone();
         actions.on_host_select(move |id| {
+            let view = crate::lock::acquire(&s, "callbacks").map(|st| st.view);
+            if view == Some(4) {
+                crate::ssh::terminal::close();
+            }
             host_switch::switch_to(s.clone(), id.to_string(), false);
         });
     }

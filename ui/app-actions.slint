@@ -78,6 +78,11 @@ export global AppActions {
     // —— SSH 交互提示（askpass / 2FA / 主机密钥确认）——
     callback ssh_prompt_confirm();
     callback ssh_prompt_cancel();
+    // —— SSH 终端（二期）——
+    callback terminal_open();
+    callback terminal_close();
+    callback terminal_key(string, bool, bool, bool);
+    callback terminal_resized(int, int);
     // —— 自动更新 ——
     callback update_check();
     callback update_close();

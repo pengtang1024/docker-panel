@@ -243,6 +243,23 @@ fn apply_ui(state: &SharedState, ui_weak: &Weak<MainWindow>, pending: &mut Drain
             ps.set_open(false);
             ps.set_input(SharedString::from(""));
         }
+        if let Some(update) = res.terminal.as_ref() {
+            let ts = ui.global::<TerminalState>();
+            ts.set_has_session(update.has_session);
+            ts.set_running(update.running);
+            ts.set_title(SharedString::from(update.title.as_str()));
+            ts.set_status(SharedString::from(update.status.as_str()));
+            if let Some(image) = update.image.as_ref() {
+                let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                    &image.rgba,
+                    image.width,
+                    image.height,
+                );
+                ts.set_screen(slint::Image::from_rgba8(buffer));
+            }
+            ts.set_image_width(update.image_width as i32);
+            ts.set_image_height(update.image_height as i32);
+        }
         if res.is_set(UiFlag::CloseDrawer) {
             ui.set_drawer_open(false);
             ui.set_log_rows(crate::render::clear_logs());

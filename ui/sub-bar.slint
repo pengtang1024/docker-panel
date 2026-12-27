@@ -48,12 +48,13 @@ component ViewTab inherits Rectangle {
     border-radius: Theme.r_sm;
     background: root.active ? Theme.card : transparent;
     // compact/tight（640–879）与插件态（<640）：隐数字
-    property <bool> show-count: Layout.narrow == false;
+    property <bool> show-count: Layout.narrow == false && root.n >= 0;
     // micro/mini（<640）：只留图标
     property <bool> plugin-mode: Layout.mini || Layout.micro;
     property <string> icon-path: root.icon-name == "image" ? IconPaths.image
         : root.icon-name == "network" ? IconPaths.network
         : root.icon-name == "volume" ? IconPaths.volume
+        : root.icon-name == "terminal" ? IconPaths.terminal
         : IconPaths.container;
     area := StateArea {
         // 统一到 Theme.ink：row_hover #232327 叠在透明背景（下层 bg #0c0c0e）上几乎无变化
@@ -221,6 +222,7 @@ export component SubBar inherits Rectangle {
                 ViewTab { label: @tr("Images"); icon-name: "image"; n: UiState.total_images; active: root.view == 1; idx: 1; clicked(i) => { root.set_view(i); } }
                 ViewTab { label: @tr("Networks"); icon-name: "network"; n: UiState.total_networks; active: root.view == 2; idx: 2; clicked(i) => { root.set_view(i); } }
                 ViewTab { label: @tr("Volumes"); icon-name: "volume"; n: UiState.total_volumes; active: root.view == 3; idx: 3; clicked(i) => { root.set_view(i); } }
+                ViewTab { label: @tr("Terminal"); icon-name: "terminal"; n: -1; active: root.view == 4; idx: 4; clicked(i) => { root.set_view(i); } }
             }
         }
     }

@@ -14,6 +14,7 @@ import { SettingsState } from "settings-state.slint";
 import { UiState } from "ui-state.slint";
 import { HostsState } from "hosts-state.slint";
 import { SshPromptState } from "ssh-prompt-state.slint";
+import { TerminalState } from "terminal-state.slint";
 import { HostRail } from "host-rail.slint";
 import { MaterialTheme } from "material-theme.slint";
 import { MaterialPalette, MaterialSchemes } from "@material";
@@ -21,7 +22,7 @@ import { Palette } from "std-widgets.slint";
 import { Layout } from "layout.slint";
 // 再导出：Slint 只把「主文件导出的类型」暴露给 Rust（否则 AppActions 变成内部类型，
 // Rust 侧 ui.global::<AppActions>() 找不到符号）
-export { AppActions, UpdateState, SettingsState, UiState, HostsState, SshPromptState }
+export { AppActions, UpdateState, SettingsState, UiState, HostsState, SshPromptState, TerminalState }
 
 export component MainWindow inherits Window {
     title: "Docker Panel";
@@ -160,7 +161,10 @@ export component MainWindow inherits Window {
         width: 100%;
         height: 100%;
         capture-key-pressed(e) => {
-            if (e.modifiers.control) {
+            if (root.view == 4) {
+                // 终端视图：按键全部交给终端，避免 Esc/Ctrl+C/Ctrl+R 等被全局快捷键吞掉
+                reject
+            } else if (e.modifiers.control) {
                 if (e.text == "k") {
                     top-bar.focus_search();
                     accept
@@ -289,6 +293,10 @@ export component MainWindow inherits Window {
                 v_select(id) => { CardMenu.close(); AppActions.volume_select(id); }
                 v_remove(id) => { AppActions.volume_remove(id); }
                 v_box(id) => { AppActions.volume_toggle_select(id); }
+                terminal_open => { AppActions.terminal_open(); }
+                terminal_close => { AppActions.terminal_close(); }
+                terminal_key(text, ctrl, alt, shift) => { AppActions.terminal_key(text, ctrl, alt, shift); }
+                terminal_resized(w, h) => { AppActions.terminal_resized(w, h); }
             }
 
             FootBar {

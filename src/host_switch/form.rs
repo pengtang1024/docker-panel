@@ -117,7 +117,7 @@ pub fn save_host(state: SharedState, form: HostForm) {
                 let state_s = state.clone();
                 if let Ok(s) = state.lock() {
                     s.rt.spawn(async move {
-                        let _ = connect_and_update(&state_s, &id).await;
+                        let _ = connect_and_update(&state_s, &id, true).await;
                     });
                 }
             }
@@ -279,7 +279,7 @@ pub fn test_form(state: SharedState, form: HostForm) {
         }
         finish_steps(&state, steps_pending());
         let _guard = CONNECT_LOCK.lock().await;
-        match hosts::connect_runtime(&cfg).await {
+        match hosts::connect_runtime_with_prompt(&cfg, true).await {
             Ok(connected) => {
                 let probe = hosts::probe(&connected.client).await;
                 match probe {

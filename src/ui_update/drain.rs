@@ -251,5 +251,9 @@ drain_result! {
         host_form_steps: String;
         /// 主机弹窗开关（Some(false) 关闭）
         host_dialog_open: bool;
+        /// SSH 交互提示（密码 / 口令 / 2FA；后续主机密钥确认复用）
+        ssh_prompt: crate::models::SshPromptView;
+        /// 关闭 SSH 交互提示
+        ssh_prompt_close: bool;
     }
 }

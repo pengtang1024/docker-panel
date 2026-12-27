@@ -1,0 +1,13 @@
+// SSH 交互提示的全局显示态（密码 / 口令 / 2FA；主机密钥确认复用）。
+export global SshPromptState {
+    in-out property <bool> open: false;
+    in-out property <string> title: "";
+    in-out property <string> message: "";
+    in-out property <string> detail: "";
+    in-out property <string> input_label: "";
+    in-out property <string> confirm_label: "";
+    in-out property <string> cancel_label: "";
+    in-out property <bool> show_input: true;
+    in-out property <bool> mask_input: true;
+    in-out property <string> input: "";
+}

@@ -164,7 +164,7 @@ fn spawn_connect(state: SharedState, key: String, id: String, generation: u64) {
         Err(_) => return,
     };
     rt.spawn(async move {
-        match super::super::probe::connect_and_update(&state, &id).await {
+        match super::super::probe::connect_and_update(&state, &id, true).await {
             Ok(()) => {
                 let still_open = state
                     .lock()

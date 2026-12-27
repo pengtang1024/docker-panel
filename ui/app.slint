@@ -13,6 +13,7 @@ import { UpdateState } from "update-state.slint";
 import { SettingsState } from "settings-state.slint";
 import { UiState } from "ui-state.slint";
 import { HostsState } from "hosts-state.slint";
+import { SshPromptState } from "ssh-prompt-state.slint";
 import { HostRail } from "host-rail.slint";
 import { MaterialTheme } from "material-theme.slint";
 import { MaterialPalette, MaterialSchemes } from "@material";
@@ -20,7 +21,7 @@ import { Palette } from "std-widgets.slint";
 import { Layout } from "layout.slint";
 // 再导出：Slint 只把「主文件导出的类型」暴露给 Rust（否则 AppActions 变成内部类型，
 // Rust 侧 ui.global::<AppActions>() 找不到符号）
-export { AppActions, UpdateState, SettingsState, UiState, HostsState }
+export { AppActions, UpdateState, SettingsState, UiState, HostsState, SshPromptState }
 
 export component MainWindow inherits Window {
     title: "Docker Panel";
@@ -405,6 +406,8 @@ export component MainWindow inherits Window {
         host_menu_edit(id) => { AppActions.host_edit_open(id); }
         host_menu_remove(id) => { AppActions.host_remove(id); }
         host_candidates_refresh => { AppActions.host_candidates_refresh(); }
+        ssh_prompt_confirm => { AppActions.ssh_prompt_confirm(); }
+        ssh_prompt_cancel => { AppActions.ssh_prompt_cancel(); }
         confirm_confirm => { AppActions.confirm_confirm(); }
         confirm_cancel => { AppActions.confirm_cancel(); }
     }

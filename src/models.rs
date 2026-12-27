@@ -294,6 +294,21 @@ pub enum Msg {
     HostFormSteps(String),
     /// 关闭主机弹窗
     HostDialogClose,
+    /// SSH 交互认证提示：`Some` 打开/更新，`None` 关闭。
+    SshPrompt(Option<SshPromptView>),
+}
+
+/// SSH 交互提示的显示数据（密码/口令/2FA 输入；后续也用于主机密钥确认）。
+#[derive(Debug, Clone, Default)]
+pub struct SshPromptView {
+    pub title: String,
+    pub message: String,
+    pub detail: String,
+    pub input_label: String,
+    pub confirm_label: String,
+    pub cancel_label: String,
+    pub show_input: bool,
+    pub mask_input: bool,
 }
 
 /// inspect_container 结果的精简版本——只取 UI 详情面板需要的字段

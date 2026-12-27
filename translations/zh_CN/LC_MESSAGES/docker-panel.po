@@ -1306,3 +1306,18 @@ msgstr "无效的 ProxyJump 目标"
 
 msgid "Invalid extra SSH options"
 msgstr "无效的额外 SSH 选项"
+
+msgid "Authentication required"
+msgstr "需要认证"
+
+msgid "Password"
+msgstr "密码"
+
+msgid "Key passphrase"
+msgstr "私钥口令"
+
+msgid "Verification code"
+msgstr "验证码"
+
+msgid "Connect"
+msgstr "连接"

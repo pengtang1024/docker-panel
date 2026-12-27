@@ -75,6 +75,9 @@ export global AppActions {
     callback host_reprobe(string);
     callback host_remove(string);
     callback host_candidates_refresh();
+    // —— SSH 交互提示（askpass / 2FA / 主机密钥确认）——
+    callback ssh_prompt_confirm();
+    callback ssh_prompt_cancel();
     // —— 自动更新 ——
     callback update_check();
     callback update_close();

@@ -1308,3 +1308,18 @@ msgstr "Cible ProxyJump invalide"
 
 msgid "Invalid extra SSH options"
 msgstr "Options SSH supplémentaires invalides"
+
+msgid "Authentication required"
+msgstr "Authentification requise"
+
+msgid "Password"
+msgstr "Mot de passe"
+
+msgid "Key passphrase"
+msgstr "Phrase secrète de la clé"
+
+msgid "Verification code"
+msgstr "Code de vérification"
+
+msgid "Connect"
+msgstr "Se connecter"

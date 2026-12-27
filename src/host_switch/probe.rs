@@ -19,7 +19,11 @@ static PROBE_SEMAPHORE: std::sync::OnceLock<Arc<tokio::sync::Semaphore>> =
     std::sync::OnceLock::new();
 
 /// 连接（或复用）一台非活动主机，并刷新其状态/计数。用于新增主机与后台探测。
-pub(super) async fn connect_and_update(state: &SharedState, id: &str) -> Result<(), String> {
+pub(super) async fn connect_and_update(
+    state: &SharedState,
+    id: &str,
+    allow_ui: bool,
+) -> Result<(), String> {
     let _guard = CONNECT_LOCK.lock().await;
     let (config, already) = {
         let Ok(s) = state.lock() else {
@@ -46,7 +50,7 @@ pub(super) async fn connect_and_update(state: &SharedState, id: &str) -> Result<
     }
     send_msg(state, Msg::HostsChanged);
 
-    let res = hosts::connect_runtime(&config).await;
+    let res = hosts::connect_runtime_with_prompt(&config, allow_ui).await;
     let connected = match res {
         Ok(c) => c,
         Err(e) => {
@@ -154,7 +158,7 @@ pub fn reprobe_host(state: SharedState, id: String) {
     };
     let Some(client) = client else {
         rt.spawn(async move {
-            let _ = connect_and_update(&state, &id).await;
+            let _ = connect_and_update(&state, &id, true).await;
         });
         return;
     };
@@ -201,7 +205,7 @@ async fn probe_one(state: &SharedState, id: &str) {
         return;
     }
     let Some(client) = client else {
-        let _ = connect_and_update(state, id).await;
+        let _ = connect_and_update(state, id, false).await;
         return;
     };
     match hosts::probe(&client).await {

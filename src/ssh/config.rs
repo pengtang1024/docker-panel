@@ -11,7 +11,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::hosts::SshConfig;
+use crate::hosts::{AuthMode, SshConfig};
 
 /// 生成 ssh config 文本（纯函数，便于单测）。
 pub fn render_config(ssh: &SshConfig) -> String {
@@ -44,6 +44,18 @@ pub fn render_config(ssh: &SshConfig) -> String {
     let jump = ssh.proxy_jump.trim();
     if !jump.is_empty() {
         lines.push(format!("ProxyJump {jump}"));
+    }
+    match ssh.auth {
+        AuthMode::Auto => {}
+        AuthMode::Agent | AuthMode::Key => {
+            lines.push("PreferredAuthentications publickey".to_string());
+        }
+        AuthMode::Password => {
+            lines.push("PreferredAuthentications password,keyboard-interactive".to_string());
+        }
+        AuthMode::KeyboardInteractive => {
+            lines.push("PreferredAuthentications keyboard-interactive".to_string());
+        }
     }
     for line in ssh.extra_options.lines() {
         let line = line.trim();
@@ -231,6 +243,25 @@ mod tests {
         assert_eq!(host_pattern("deploy@10.0.0.5:2222"), "10.0.0.5");
         assert_eq!(host_pattern("[2001:db8::1]:2222"), "2001:db8::1");
         assert_eq!(host_pattern("ecm-a601"), "ecm-a601");
+    }
+
+    #[test]
+    fn auth_mode_maps_to_preferred_authentications() {
+        let mut ssh = SshConfig {
+            destination: "web".into(),
+            auth: AuthMode::Password,
+            ..SshConfig::default()
+        };
+        assert!(render_config(&ssh)
+            .contains("PreferredAuthentications password,keyboard-interactive\n"));
+        ssh.auth = AuthMode::Key;
+        assert!(render_config(&ssh).contains("PreferredAuthentications publickey\n"));
+        ssh.auth = AuthMode::Agent;
+        assert!(render_config(&ssh).contains("PreferredAuthentications publickey\n"));
+        ssh.auth = AuthMode::KeyboardInteractive;
+        assert!(render_config(&ssh).contains("PreferredAuthentications keyboard-interactive\n"));
+        ssh.auth = AuthMode::Auto;
+        assert!(!render_config(&ssh).contains("PreferredAuthentications"));
     }
 
     #[test]

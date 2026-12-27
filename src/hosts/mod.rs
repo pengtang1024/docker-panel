@@ -24,7 +24,7 @@ mod tests;
 #[allow(unused_imports)]
 pub use config::AuthMode;
 pub use config::{new_host_id, HostConfig, HostKind, SshConfig};
-pub use connect::{connect_runtime, probe};
+pub use connect::{connect_runtime_with_prompt, probe};
 pub use discovery::{discover_hosts, DiscoveredHost};
 pub use registry::{HostRegistry, HostStatus};
 // ssh_config_path 是约定的默认路径入口（候选探测缓存的 mtime 判定用）。

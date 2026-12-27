@@ -1308,3 +1308,18 @@ msgstr "Destino ProxyJump inválido"
 
 msgid "Invalid extra SSH options"
 msgstr "Opções SSH adicionais inválidas"
+
+msgid "Authentication required"
+msgstr "Autenticação necessária"
+
+msgid "Password"
+msgstr "Palavra-passe"
+
+msgid "Key passphrase"
+msgstr "Frase-passe da chave"
+
+msgid "Verification code"
+msgstr "Código de verificação"
+
+msgid "Connect"
+msgstr "Ligar"

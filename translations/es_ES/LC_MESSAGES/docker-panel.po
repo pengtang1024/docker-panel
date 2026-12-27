@@ -1307,3 +1307,18 @@ msgstr "Destino ProxyJump no válido"
 
 msgid "Invalid extra SSH options"
 msgstr "Opciones SSH adicionales no válidas"
+
+msgid "Authentication required"
+msgstr "Se requiere autenticación"
+
+msgid "Password"
+msgstr "Contraseña"
+
+msgid "Key passphrase"
+msgstr "Frase de contraseña de la clave"
+
+msgid "Verification code"
+msgstr "Código de verificación"
+
+msgid "Connect"
+msgstr "Conectar"

@@ -1,0 +1,120 @@
+// ssh-prompt.slint — SSH 交互提示（askpass / 2FA / 主机密钥确认）
+//
+// 安全约束：密码 / 口令只在内存中；输入框默认遮罩。提示数据由 Rust 侧
+// askpass broker 经 Msg::SshPrompt 驱动，UI 只负责显示与回传。
+import { Theme } from "theme.slint";
+import { SshPromptState } from "ssh-prompt-state.slint";
+import { VCenterText } from "components-align.slint";
+import { TextField } from "components-form.slint";
+import { TextButton } from "components-interact.slint";
+import { DialogShell } from "components-dialog.slint";
+
+export component SshPromptDialog inherits DialogShell {
+    open: SshPromptState.open;
+    card_width: 440px;
+    card_height: 320px;
+    close => { root.cancel(); }
+
+    callback confirm();
+    callback cancel();
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+
+        Rectangle {
+            height: 60px;
+            HorizontalLayout {
+                padding-left: 22px;
+                padding-right: 14px;
+                alignment: space-between;
+                cross-axis-alignment: center;
+                VCenterText {
+                    text: SshPromptState.title;
+                    font-size: Theme.fs_lg;
+                    font-weight: 700;
+                    color: Theme.ink;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                TextButton {
+                    label: SshPromptState.cancel_label;
+                    ghost: true;
+                    clicked => { root.cancel(); }
+                }
+            }
+        }
+
+        Rectangle { height: 1px; background: Theme.line; }
+
+        VerticalLayout {
+            vertical-stretch: 1;
+            padding: 22px;
+            spacing: 12px;
+
+            VCenterText {
+                text: SshPromptState.message;
+                font-size: Theme.fs;
+                color: Theme.ink_2;
+                wrap: word-wrap;
+            }
+
+            if SshPromptState.detail != "" : Rectangle {
+                background: Theme.bg;
+                border-width: 1px;
+                border-color: Theme.line;
+                border-radius: Theme.r_md;
+                height: 64px;
+                clip: true;
+                VCenterText {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    text: SshPromptState.detail;
+                    font-family: Theme.mono;
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_2;
+                    wrap: word-wrap;
+                }
+            }
+
+            if SshPromptState.show_input : VerticalLayout {
+                spacing: 6px;
+                if SshPromptState.input_label != "" : VCenterText {
+                    text: SshPromptState.input_label;
+                    font-size: Theme.fs;
+                    color: Theme.ink_2;
+                }
+                TextField {
+                    text <=> SshPromptState.input;
+                    mask: SshPromptState.mask_input;
+                    placeholder: "";
+                }
+            }
+
+            Rectangle { vertical-stretch: 1; }
+        }
+
+        Rectangle { height: 1px; background: Theme.line; }
+
+        Rectangle {
+            height: 58px;
+            HorizontalLayout {
+                padding-left: 22px;
+                padding-right: 22px;
+                spacing: 8px;
+                alignment: end;
+                cross-axis-alignment: center;
+                TextButton {
+                    label: SshPromptState.cancel_label;
+                    ghost: true;
+                    clicked => { root.cancel(); }
+                }
+                TextButton {
+                    label: SshPromptState.confirm_label;
+                    filled: true;
+                    clicked => { root.confirm(); }
+                }
+            }
+        }
+    }
+}

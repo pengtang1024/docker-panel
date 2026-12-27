@@ -1308,3 +1308,18 @@ msgstr "Недопустимый адрес ProxyJump"
 
 msgid "Invalid extra SSH options"
 msgstr "Недопустимые дополнительные параметры SSH"
+
+msgid "Authentication required"
+msgstr "Требуется аутентификация"
+
+msgid "Password"
+msgstr "Пароль"
+
+msgid "Key passphrase"
+msgstr "Парольная фраза ключа"
+
+msgid "Verification code"
+msgstr "Код подтверждения"
+
+msgid "Connect"
+msgstr "Подключить"

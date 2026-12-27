@@ -2,6 +2,7 @@
 
 mod ansi;
 mod input;
+mod manager;
 mod render;
 mod screen;
 mod session;
@@ -11,4 +12,6 @@ mod sgr;
 mod tests;
 
 pub use input::{encode_key, paste_bytes};
-pub use session::{close, init, open, resize, screen_text, send_input};
+pub use manager::{
+    clear, close, init, open, open_new, resize, screen_text, select_tab, send_input, zoom,
+};

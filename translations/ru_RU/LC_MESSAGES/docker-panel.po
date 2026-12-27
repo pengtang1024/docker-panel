@@ -1444,3 +1444,12 @@ msgstr "Терминал доступен только для SSH-хостов"
 
 msgid "Failed to start SSH session"
 msgstr "Не удалось запустить SSH-сеанс"
+
+msgid "Paste"
+msgstr "Вставить"
+
+msgid "Clear"
+msgstr "Очистить"
+
+msgid "New tab"
+msgstr "Новая вкладка"

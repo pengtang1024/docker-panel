@@ -69,6 +69,12 @@ export component MainArea inherits Rectangle {
     callback terminal_close();
     callback terminal_key(string, bool, bool, bool);
     callback terminal_resized(int, int);
+    callback terminal_new_tab();
+    callback terminal_tab_select(int);
+    callback terminal_copy();
+    callback terminal_paste();
+    callback terminal_clear();
+    callback terminal_zoom(int);
 
     VerticalLayout {
         width: 100%;
@@ -107,6 +113,12 @@ export component MainArea inherits Rectangle {
             resized(w, h) => { root.terminal_resized(w, h); }
             open => { root.terminal_open(); }
             close => { root.terminal_close(); }
+            tab_select(id) => { root.terminal_tab_select(id); }
+            new_tab => { root.terminal_new_tab(); }
+            copy => { root.terminal_copy(); }
+            paste => { root.terminal_paste(); }
+            clear => { root.terminal_clear(); }
+            zoom(d) => { root.terminal_zoom(d); }
         }
 
         if root.view != 4 : ListArea {

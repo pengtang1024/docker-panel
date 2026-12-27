@@ -1,6 +1,6 @@
 //! 终端键盘/粘贴编码：Slint KeyEvent.text + 修饰键 → PTY 字节。
 
-use super::session::{app_cursor_keys, bracketed_paste};
+use super::manager::{app_cursor_keys, bracketed_paste};
 
 /// 把一次按键编码为终端字节（文本、控制字符或 xterm 转义序列）。
 pub fn encode_key(text: &str, ctrl: bool, alt: bool, shift: bool) -> Vec<u8> {

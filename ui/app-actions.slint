@@ -83,6 +83,12 @@ export global AppActions {
     callback terminal_close();
     callback terminal_key(string, bool, bool, bool);
     callback terminal_resized(int, int);
+    callback terminal_new_tab();
+    callback terminal_tab_select(int);
+    callback terminal_copy();
+    callback terminal_paste();
+    callback terminal_clear();
+    callback terminal_zoom(int);
     // —— 自动更新 ——
     callback update_check();
     callback update_close();

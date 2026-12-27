@@ -1444,3 +1444,12 @@ msgstr "Le terminal est disponible uniquement pour les hôtes SSH"
 
 msgid "Failed to start SSH session"
 msgstr "Impossible de démarrer la session SSH"
+
+msgid "Paste"
+msgstr "Coller"
+
+msgid "Clear"
+msgstr "Effacer"
+
+msgid "New tab"
+msgstr "Nouvel onglet"

@@ -13,7 +13,6 @@ use super::screen::{
     ATTR_UNDERLINE,
 };
 
-const FONT_SIZE: f32 = 14.0;
 /// 显式等宽字体族回退（fontdb 的 `Family::Monospace` 依赖 fontconfig 通用族名，
 /// 在部分系统会解析成库里不存在的 FreeMono；这里按可用性逐个查询并回退）。
 const MONO_FAMILIES: &[&str] = &[
@@ -152,7 +151,7 @@ impl Canvas {
 }
 
 impl TerminalRenderer {
-    pub fn new() -> Result<Self, String> {
+    pub fn with_size(font_size: f32) -> Result<Self, String> {
         let mut db = Database::new();
         db.load_system_fonts();
         let normal =
@@ -162,13 +161,14 @@ impl TerminalRenderer {
         let bold = pick_font(&db, Weight::BOLD)
             .and_then(|id| load_font(&db, id))
             .unwrap_or_else(|| regular.clone());
-        let scale = PxScale::from(FONT_SIZE);
+        let font_size = font_size.clamp(9.0, 28.0);
+        let scale = PxScale::from(font_size);
         let scaled = regular.as_scaled(scale);
         let ascent = scaled.ascent();
         let descent = scaled.descent();
         let gap = scaled.line_gap();
         let cell_w = scaled.h_advance(scaled.glyph_id('M')).ceil().max(4.0) as usize;
-        let line_h = (ascent - descent + gap).ceil().max(FONT_SIZE) as usize;
+        let line_h = (ascent - descent + gap).ceil().max(font_size) as usize;
         let cell_h = line_h + 2;
         Ok(Self {
             regular,

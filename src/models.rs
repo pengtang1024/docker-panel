@@ -311,6 +311,10 @@ pub struct TerminalImage {
 /// 终端 UI 快照：会话开关 / 运行态 / 标题 / 状态 + 可选新帧。
 #[derive(Debug, Clone, Default)]
 pub struct TerminalUpdate {
+    /// 本帧所属会话；0 表示仅状态/标签快照（无活动会话）。
+    pub session: u64,
+    /// 结构变化时的标签列表；帧更新为 None。
+    pub tabs: Option<Vec<TerminalTabInfo>>,
     pub has_session: bool,
     pub running: bool,
     pub title: String,
@@ -318,6 +322,14 @@ pub struct TerminalUpdate {
     pub image: Option<TerminalImage>,
     pub image_width: u32,
     pub image_height: u32,
+}
+
+/// 终端标签（会话）摘要。
+#[derive(Debug, Clone, Default)]
+pub struct TerminalTabInfo {
+    pub id: u64,
+    pub title: String,
+    pub active: bool,
 }
 
 /// SSH 交互提示的显示数据（密码/口令/2FA 输入；后续也用于主机密钥确认）。

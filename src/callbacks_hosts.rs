@@ -12,7 +12,11 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
         actions.on_host_select(move |id| {
             let view = crate::lock::acquire(&s, "callbacks").map(|st| st.view);
             if view == Some(4) {
-                crate::ssh::terminal::close();
+                let host = crate::lock::acquire(&s, "callbacks")
+                    .and_then(|st| st.hosts.get(id.as_str()).map(|host| host.config.clone()));
+                if let Some(host) = host {
+                    crate::ssh::terminal::open(host);
+                }
             }
             host_switch::switch_to(s.clone(), id.to_string(), false);
         });

@@ -297,6 +297,12 @@ export component MainWindow inherits Window {
                 terminal_close => { AppActions.terminal_close(); }
                 terminal_key(text, ctrl, alt, shift) => { AppActions.terminal_key(text, ctrl, alt, shift); }
                 terminal_resized(w, h) => { AppActions.terminal_resized(w, h); }
+                terminal_new_tab => { AppActions.terminal_new_tab(); }
+                terminal_tab_select(id) => { AppActions.terminal_tab_select(id); }
+                terminal_copy => { AppActions.terminal_copy(); }
+                terminal_paste => { AppActions.terminal_paste(); }
+                terminal_clear => { AppActions.terminal_clear(); }
+                terminal_zoom(d) => { AppActions.terminal_zoom(d); }
             }
 
             FootBar {

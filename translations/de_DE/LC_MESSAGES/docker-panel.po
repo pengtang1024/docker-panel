@@ -1444,3 +1444,12 @@ msgstr "Terminal ist nur für SSH-Hosts verfügbar"
 
 msgid "Failed to start SSH session"
 msgstr "SSH-Sitzung konnte nicht gestartet werden"
+
+msgid "Paste"
+msgstr "Einfügen"
+
+msgid "Clear"
+msgstr "Leeren"
+
+msgid "New tab"
+msgstr "Neuer Tab"

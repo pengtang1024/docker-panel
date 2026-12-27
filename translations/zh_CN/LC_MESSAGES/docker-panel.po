@@ -1442,3 +1442,12 @@ msgstr "终端仅支持 SSH 主机"
 
 msgid "Failed to start SSH session"
 msgstr "启动 SSH 会话失败"
+
+msgid "Paste"
+msgstr "粘贴"
+
+msgid "Clear"
+msgstr "清屏"
+
+msgid "New tab"
+msgstr "新标签页"

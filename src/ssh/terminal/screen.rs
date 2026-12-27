@@ -222,6 +222,21 @@ impl TerminalScreen {
         self.dirty = true;
     }
 
+    /// 清屏 / 清回滚，保留标题与输入模式（工具栏「清屏」）。
+    pub(crate) fn clear_view(&mut self) {
+        let blank = blank_grid(self.cols, self.rows);
+        if self.using_alt {
+            self.alt = blank;
+        } else {
+            self.main = blank;
+            self.scrollback.clear();
+        }
+        self.cursor_row = 0;
+        self.cursor_col = 0;
+        self.wrap_pending = false;
+        self.dirty = true;
+    }
+
     /// 调整可视区；保持左上内容、裁剪/补空，重置滚动区并夹住光标。
     pub fn resize(&mut self, cols: usize, rows: usize) {
         let cols = cols.max(1);

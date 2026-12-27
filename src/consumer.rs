@@ -275,6 +275,32 @@ fn apply_ui(state: &SharedState, ui_weak: &Weak<MainWindow>, pending: &mut Drain
                 ts.set_image_height(update.image_height as i32);
             }
         }
+        if let Some(update) = res.sftp.as_ref() {
+            let ss = ui.global::<SftpState>();
+            ss.set_connected(update.connected);
+            ss.set_busy(update.busy);
+            ss.set_path(SharedString::from(update.path.as_str()));
+            ss.set_status(SharedString::from(update.status.as_str()));
+            ss.set_progress(update.progress);
+            if let Some(local_path) = update.local_path.as_ref() {
+                ss.set_local_path(SharedString::from(local_path.as_str()));
+            }
+            if let Some(entries) = update.entries.as_ref() {
+                let rows: Vec<SftpEntryRow> = entries
+                    .iter()
+                    .map(|entry| SftpEntryRow {
+                        name: SharedString::from(entry.name.as_str()),
+                        size: SharedString::from(entry.size.as_str()),
+                        modified: SharedString::from(entry.modified.as_str()),
+                        permissions: SharedString::from(entry.permissions.as_str()),
+                        is_dir: entry.is_dir,
+                    })
+                    .collect();
+                ss.set_entries(ModelRc::from(Rc::new(VecModel::from(rows))));
+                ss.set_selected(SharedString::from(""));
+                ss.set_selected_is_dir(false);
+            }
+        }
         if res.is_set(UiFlag::CloseDrawer) {
             ui.set_drawer_open(false);
             ui.set_log_rows(crate::render::clear_logs());

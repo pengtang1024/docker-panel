@@ -35,6 +35,7 @@ pub fn bind_callbacks(ui: &MainWindow, state: &SharedState) {
     super::callbacks_hosts::bind(ui, &actions, state);
     super::callbacks_ssh::bind(ui, &actions);
     super::callbacks_terminal::bind(ui, &actions, state);
+    super::callbacks_sftp::bind(ui, &actions, state);
 }
 
 /// 启动时把持久化的配置灌回 Slint 属性
@@ -187,6 +188,16 @@ fn bind_sub_bar(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
                 if let Some(ui) = ui_f.upgrade() {
                     let ts = ui.global::<crate::slint_gen::TerminalState>();
                     ts.set_focus_request(ts.get_focus_request() + 1);
+                }
+            }
+            if v == 5 {
+                let host = crate::lock::acquire(&s, "callbacks").and_then(|st| {
+                    st.hosts
+                        .get(st.hosts.active_id())
+                        .map(|host| host.config.clone())
+                });
+                if let Some(host) = host {
+                    crate::ssh::sftp::open(host);
                 }
             }
         });

@@ -1,0 +1,352 @@
+// sftp-view.slint — SSH 文件管理页（SFTP）。
+//
+// 远端目录列表 + 路径/本地路径/操作名输入 + 上传/下载/新建/重命名/删除/权限。
+import { ListView } from "@material";
+import { Theme } from "theme.slint";
+import { CenterText, VCenterText } from "components-align.slint";
+import { CheckBox, TextButton } from "components-interact.slint";
+import { TextField } from "components-form.slint";
+import { SftpState } from "sftp-state.slint";
+
+component SftpFileRow inherits Rectangle {
+    in property <string> file_name: "";
+    in property <string> size_text: "";
+    in property <string> modified_text: "";
+    in property <string> permissions_text: "";
+    in property <bool> is_dir: false;
+    in property <bool> selected: false;
+    callback clicked(string, bool);
+
+    height: 30px;
+    background: root.selected ? Theme.bg : transparent;
+
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.clicked(root.file_name, root.is_dir); }
+    }
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+        VCenterText {
+            horizontal-stretch: 1;
+            text: root.file_name;
+            font-size: Theme.fs_sm;
+            font-weight: root.is_dir ? 600 : 400;
+            color: root.is_dir ? Theme.ink : Theme.ink_2;
+            overflow: elide;
+            horizontal-alignment: left;
+        }
+        VCenterText {
+            width: 80px;
+            text: root.size_text;
+            font-size: Theme.fs_xs;
+            font-family: Theme.mono;
+            color: Theme.ink_3;
+            horizontal-alignment: right;
+        }
+        VCenterText {
+            width: 130px;
+            text: root.modified_text;
+            font-size: Theme.fs_xs;
+            font-family: Theme.mono;
+            color: Theme.ink_3;
+            horizontal-alignment: right;
+        }
+        VCenterText {
+            width: 86px;
+            text: root.permissions_text;
+            font-size: Theme.fs_xs;
+            font-family: Theme.mono;
+            color: Theme.ink_3;
+            horizontal-alignment: right;
+        }
+    }
+}
+
+export component SftpView inherits Rectangle {
+    callback refresh();
+    callback up();
+    callback open();
+    callback row_click(string, bool);
+    callback upload();
+    callback download();
+    callback mkdir();
+    callback rename();
+    callback remove();
+    callback chmod();
+    callback cancel();
+    callback toggle_hidden(bool);
+
+    background: Theme.bg;
+    property <bool> delete_armed: false;
+    property <string> selected_guard: SftpState.selected;
+    changed selected_guard => { root.delete_armed = false; }
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
+
+        // 路径与导航
+        Rectangle {
+            height: 46px;
+            background: Theme.card;
+            HorizontalLayout {
+                width: 100%;
+                height: 100%;
+                padding-left: 16px;
+                padding-right: 12px;
+                spacing: 8px;
+                cross-axis-alignment: center;
+                VCenterText {
+                    text: @tr("Files");
+                    font-size: Theme.fs_md;
+                    font-weight: 600;
+                    color: Theme.ink;
+                }
+                TextField {
+                    horizontal-stretch: 1;
+                    height: 32px;
+                    text <=> SftpState.path;
+                    placeholder: @tr("Remote path");
+                    enabled: SftpState.busy == false;
+                }
+                TextButton {
+                    label: @tr("Go");
+                    filled: true;
+                    enabled: SftpState.busy == false;
+                    clicked => { root.refresh(); }
+                }
+                TextButton {
+                    label: @tr("Up");
+                    ghost: true;
+                    enabled: SftpState.busy == false;
+                    clicked => { root.up(); }
+                }
+                TextButton {
+                    label: @tr("Refresh");
+                    ghost: true;
+                    enabled: SftpState.busy == false;
+                    clicked => { root.refresh(); }
+                }
+                CheckBox {
+                    checked <=> SftpState.show_hidden;
+                    enabled: SftpState.busy == false;
+                    toggled => { root.toggle_hidden(SftpState.show_hidden); }
+                }
+                VCenterText {
+                    text: @tr("Show hidden");
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_3;
+                }
+            }
+        }
+
+        // 本地路径与文件操作
+        Rectangle {
+            height: 44px;
+            background: Theme.bg;
+            HorizontalLayout {
+                width: 100%;
+                height: 100%;
+                padding-left: 16px;
+                padding-right: 12px;
+                spacing: 8px;
+                cross-axis-alignment: center;
+                TextField {
+                    width: 230px;
+                    height: 32px;
+                    text <=> SftpState.local_path;
+                    placeholder: @tr("Local path");
+                    enabled: SftpState.busy == false;
+                }
+                TextButton {
+                    label: @tr("Open");
+                    ghost: true;
+                    enabled: SftpState.busy == false && SftpState.selected != ""
+                        && SftpState.selected_is_dir;
+                    clicked => { root.open(); }
+                }
+                TextButton {
+                    label: @tr("Upload");
+                    ghost: true;
+                    enabled: SftpState.busy == false;
+                    clicked => { root.upload(); }
+                }
+                TextButton {
+                    label: @tr("Download");
+                    ghost: true;
+                    enabled: SftpState.busy == false && SftpState.selected != ""
+                        && SftpState.selected_is_dir == false;
+                    clicked => { root.download(); }
+                }
+                TextField {
+                    width: 170px;
+                    height: 32px;
+                    text <=> SftpState.action_name;
+                    placeholder: @tr("Name / mode");
+                    enabled: SftpState.busy == false;
+                }
+                TextButton {
+                    label: @tr("New folder");
+                    ghost: true;
+                    enabled: SftpState.busy == false;
+                    clicked => { root.mkdir(); }
+                }
+                TextButton {
+                    label: @tr("Rename");
+                    ghost: true;
+                    enabled: SftpState.busy == false && SftpState.selected != "";
+                    clicked => { root.rename(); }
+                }
+                TextButton {
+                    label: root.delete_armed ? @tr("Confirm delete") : @tr("Delete");
+                    ghost: true;
+                    danger: true;
+                    enabled: SftpState.busy == false && SftpState.selected != "";
+                    clicked => {
+                        if root.delete_armed {
+                            root.delete_armed = false;
+                            root.remove();
+                        } else {
+                            root.delete_armed = true;
+                        }
+                    }
+                }
+                TextButton {
+                    label: @tr("Chmod");
+                    ghost: true;
+                    enabled: SftpState.busy == false && SftpState.selected != "";
+                    clicked => { root.chmod(); }
+                }
+            }
+        }
+
+        // 状态 / 进度
+        if SftpState.busy || SftpState.status != "" : Rectangle {
+            height: 28px;
+            background: Theme.bg;
+            HorizontalLayout {
+                width: 100%;
+                height: 100%;
+                padding-left: 16px;
+                padding-right: 12px;
+                spacing: 8px;
+                cross-axis-alignment: center;
+                VCenterText {
+                    text: SftpState.status;
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_3;
+                    overflow: elide;
+                }
+                Rectangle {
+                    width: 140px;
+                    height: 4px;
+                    border-radius: 2px;
+                    background: Theme.line_2;
+                    visible: SftpState.busy;
+                    Rectangle {
+                        width: 140px * SftpState.progress / 100;
+                        height: 4px;
+                        border-radius: 2px;
+                        background: Theme.ink;
+                    }
+                }
+                if SftpState.busy : TextButton {
+                    label: @tr("Cancel");
+                    ghost: true;
+                    clicked => { root.cancel(); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+        }
+
+        // 表头
+        Rectangle {
+            height: 28px;
+            background: Theme.bg;
+            Rectangle {
+                y: parent.height - 1px;
+                width: 100%;
+                height: 1px;
+                background: Theme.line;
+            }
+            HorizontalLayout {
+                width: 100%;
+                height: 100%;
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 8px;
+                cross-axis-alignment: center;
+                VCenterText {
+                    horizontal-stretch: 1;
+                    text: @tr("Name");
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_3;
+                }
+                VCenterText {
+                    width: 80px;
+                    text: @tr("Size");
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_3;
+                    horizontal-alignment: right;
+                }
+                VCenterText {
+                    width: 130px;
+                    text: @tr("Modified");
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_3;
+                    horizontal-alignment: right;
+                }
+                VCenterText {
+                    width: 86px;
+                    text: @tr("Permissions");
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_3;
+                    horizontal-alignment: right;
+                }
+            }
+        }
+
+        if SftpState.entries.length == 0 : VerticalLayout {
+            vertical-stretch: 1;
+            width: 100%;
+            alignment: center;
+            spacing: 8px;
+            CenterText {
+                text: SftpState.connected ? @tr("This folder is empty") : @tr("SFTP not connected");
+                font-size: Theme.fs_lg;
+                font-weight: 600;
+                color: Theme.ink;
+            }
+            CenterText {
+                text: SftpState.connected ? SftpState.status : @tr("Select an SSH host and click Refresh");
+                font-size: Theme.fs_sm;
+                color: Theme.ink_3;
+            }
+        }
+
+        if SftpState.entries.length > 0 : ListView {
+            vertical-stretch: 1;
+            width: 100%;
+            vertical-scrollbar-policy: as-needed;
+            horizontal-scrollbar-policy: always-off;
+            content_width: self.visible_width;
+            mouse_drag_pan_enabled: false;
+            for row in SftpState.entries : SftpFileRow {
+                file_name: row.name;
+                size_text: row.size;
+                modified_text: row.modified;
+                permissions_text: row.permissions;
+                is_dir: row.is_dir;
+                selected: SftpState.selected == row.name;
+                clicked(name, is_dir) => { root.row_click(name, is_dir); }
+            }
+        }
+    }
+}

@@ -1453,3 +1453,97 @@ msgstr "Leeren"
 
 msgid "New tab"
 msgstr "Neuer Tab"
+
+# ===== SFTP =====
+msgid "Files"
+msgstr "Dateien"
+
+msgid "Up"
+msgstr "Übergeordnet"
+
+msgid "Go"
+msgstr "Los"
+
+msgid "Show hidden"
+msgstr "Versteckte anzeigen"
+
+msgid "Local path"
+msgstr "Lokaler Pfad"
+
+msgid "Remote path"
+msgstr "Remote-Pfad"
+
+msgid "Upload"
+msgstr "Hochladen"
+
+msgid "Download"
+msgstr "Herunterladen"
+
+msgid "Modified"
+msgstr "Geändert"
+
+msgid "Permissions"
+msgstr "Rechte"
+
+msgid "Name / mode"
+msgstr "Name / Modus"
+
+msgid "New folder"
+msgstr "Neuer Ordner"
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Confirm delete"
+msgstr "Löschen bestätigen"
+
+msgid "Chmod"
+msgstr "Rechte ändern"
+
+msgid "This folder is empty"
+msgstr "Dieser Ordner ist leer"
+
+msgid "SFTP not connected"
+msgstr "SFTP nicht verbunden"
+
+msgid "Select an SSH host and click Refresh"
+msgstr "SSH-Host wählen und Aktualisieren klicken"
+
+msgid "SFTP is only available for SSH hosts"
+msgstr "SFTP ist nur für SSH-Hosts verfügbar"
+
+msgid "SFTP connection failed"
+msgstr "SFTP-Verbindung fehlgeschlagen"
+
+msgid "SFTP handshake failed"
+msgstr "SFTP-Handshake fehlgeschlagen"
+
+msgid "SFTP is not connected"
+msgstr "SFTP ist nicht verbunden"
+
+msgid "Enter a local path first"
+msgstr "Zuerst lokalen Pfad angeben"
+
+msgid "Enter a name first"
+msgstr "Zuerst einen Namen angeben"
+
+msgid "Only files can be transferred"
+msgstr "Nur Dateien können übertragen werden"
+
+msgid "Uploading..."
+msgstr "Wird hochgeladen..."
+
+msgid "Downloading..."
+msgstr "Wird heruntergeladen..."
+
+msgid "Cancelled"
+msgstr "Abgebrochen"
+
+msgid "Done"
+msgstr "Fertig"
+
+msgid "Invalid mode (e.g. 644 or 755)"
+msgstr "Ungültiger Modus (z. B. 644 oder 755)"

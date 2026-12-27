@@ -89,6 +89,19 @@ export global AppActions {
     callback terminal_paste();
     callback terminal_clear();
     callback terminal_zoom(int);
+    // —— SFTP 文件管理 ——
+    callback sftp_refresh();
+    callback sftp_up();
+    callback sftp_open();
+    callback sftp_row_click(string, bool);
+    callback sftp_upload();
+    callback sftp_download();
+    callback sftp_mkdir();
+    callback sftp_rename();
+    callback sftp_remove();
+    callback sftp_chmod();
+    callback sftp_cancel();
+    callback sftp_toggle_hidden(bool);
     // —— 自动更新 ——
     callback update_check();
     callback update_close();

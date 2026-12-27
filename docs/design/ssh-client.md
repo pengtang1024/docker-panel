@@ -3,7 +3,7 @@
 > **一句话**：把 docker-panel 的主机连接从「Docker-over-SSH 的最小参数」升级为覆盖常见 SSH 客户端能力的连接工作区——Docker 管理只是其中一个用途，终端、文件、转发与 Docker 共用同一套 SSH 配置与认证。
 >
 > **对应源码**：[src/hosts/](../../src/hosts/)、[src/host_switch/](../../src/host_switch/)、[ui/host-dialog.slint](../../ui/host-dialog.slint)｜**相关页面**：[主机添加/管理设计](host-onboarding.md)
-> **状态**：一期连接核心（0.14.0）与二期终端（0.15.0）已落地；SFTP / 端口转发与隧道按三、四期推进｜**范围**：SSH 连接档案、认证、主机密钥、跳板/代理、导入、终端、SFTP、端口转发/隧道
+> **状态**：一期连接核心（0.14.0）、二期终端（0.15.0）、三期 SFTP 首版（0.16.0）已落地；端口转发与隧道按四期推进｜**范围**：SSH 连接档案、认证、主机密钥、跳板/代理、导入、终端、SFTP、端口转发/隧道
 
 ## 1. 结论先行
 
@@ -158,6 +158,8 @@ Include ~/.ssh/config
 - 功能：远端目录列表（名称/大小/时间/权限/符号链接）、路径面包屑与上一级、刷新、隐藏文件切换；上传/下载（含目录递归）与进度/取消/错误；新建目录、重命名、删除（确认）、chmod；传输队列（并行上限与串行可配）。
 - 本机文件选择：优先接入桌面 portal（`rfd` 或 ashpd；需评估依赖与许可）；不可用则允许输入本地路径。
 - UI：主机工作区「文件」页（单栏远端列表 + 上传/下载按钮；本地路径与远端路径清晰区分）；大文件流式传输，不在内存整读。
+
+**0.16.0 实现落点**：`src/ssh/sftp/{client,manager,worker,ops,transfer,util}.rs`：worker 线程用 current-thread Tokio runtime 串行处理命令，系统 `ssh -F <generated> -s <target> sftp` 的 stdin/stdout 经 `tokio::io::join` 交给 `russh-sftp 4.0`（`SftpSession::new` 支持任意 AsyncRead+AsyncWrite）。文件页 `ui/sftp-view.slint` + `SftpState` 支持：远端路径栏、上级/刷新/隐藏文件、本地路径上传与下载（64KB 分块、进度、取消）、新建文件夹、重命名、两次点击确认删除、chmod（八进制）；`Msg::Sftp` 经 consumer 更新 `SftpState`。**当前范围**：单文件传输、串行执行（命令天然排队但无独立队列视图）、不递归目录；`rt.enter()` 解决 tokio::process spawn 在 worker 线程缺少 reactor 上下文的问题。
 
 ### 4.7 端口转发 / 隧道（0.17.0）
 

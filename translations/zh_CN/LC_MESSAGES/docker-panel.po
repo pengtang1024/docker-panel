@@ -1545,3 +1545,64 @@ msgstr "完成"
 
 msgid "Invalid mode (e.g. 644 or 755)"
 msgstr "权限格式无效（例如 644 或 755）"
+
+# ===== SSH 隧道 =====
+msgid "Auto-start"
+msgstr "自动启动"
+
+msgid "Bind"
+msgstr "绑定"
+
+msgid "Bind host"
+msgstr "绑定主机"
+
+msgid "Bind host / port"
+msgstr "绑定主机 / 端口"
+
+msgid "Dynamic"
+msgstr "动态"
+
+msgid "No tunnels"
+msgstr "暂无隧道"
+
+msgid "Remote"
+msgstr "远程"
+
+msgid "Target"
+msgstr "目标"
+
+msgid "Target host"
+msgstr "目标主机"
+
+msgid "Tunnels"
+msgstr "隧道"
+
+msgid "Type"
+msgstr "类型"
+
+msgid "Tunnels are only available for SSH hosts"
+msgstr "隧道仅支持 SSH 主机"
+
+msgid "Invalid port"
+msgstr "端口无效"
+
+msgid "Invalid tunnel type"
+msgstr "隧道类型无效"
+
+msgid "Target host and port are required"
+msgstr "请填写目标主机和端口"
+
+msgid "Tunnel deleted"
+msgstr "隧道已删除"
+
+msgid "Tunnel exited"
+msgstr "隧道已退出"
+
+msgid "Tunnel saved"
+msgstr "隧道已保存"
+
+msgid "Tunnel start failed"
+msgstr "隧道启动失败"
+
+msgid "Tunnel stopped"
+msgstr "隧道已停止"

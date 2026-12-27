@@ -102,6 +102,12 @@ export global AppActions {
     callback sftp_chmod();
     callback sftp_cancel();
     callback sftp_toggle_hidden(bool);
+    // —— SSH 隧道 ——
+    callback tunnel_refresh();
+    callback tunnel_save();
+    callback tunnel_start(string);
+    callback tunnel_stop(string);
+    callback tunnel_delete(string);
     // —— 自动更新 ——
     callback update_check();
     callback update_close();

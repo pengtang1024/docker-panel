@@ -300,6 +300,8 @@ pub enum Msg {
     Terminal(TerminalUpdate),
     /// SFTP 目录/传输状态更新。
     Sftp(SftpUpdate),
+    /// 隧道规则/进程状态更新。
+    Tunnel(TunnelUpdate),
 }
 
 /// 一帧终端图像（RGBA）。
@@ -354,6 +356,30 @@ pub struct SftpUpdate {
     pub entries: Option<Vec<SftpEntry>>,
     pub progress: i32,
     pub local_path: Option<String>,
+}
+
+/// 隧道规则显示行。
+#[derive(Debug, Clone, Default)]
+pub struct TunnelRuleInfo {
+    pub id: String,
+    pub host_id: String,
+    pub kind: String,
+    pub bind_host: String,
+    pub bind_port: String,
+    pub target_host: String,
+    pub target_port: String,
+    pub auto_start: bool,
+    pub bind_text: String,
+    pub target_text: String,
+    pub running: bool,
+    pub status: String,
+}
+
+/// 隧道 UI 快照：规则列表 + 状态文案。
+#[derive(Debug, Clone, Default)]
+pub struct TunnelUpdate {
+    pub rules: Option<Vec<TunnelRuleInfo>>,
+    pub status: String,
 }
 
 /// SSH 交互提示的显示数据（密码/口令/2FA 输入；后续也用于主机密钥确认）。

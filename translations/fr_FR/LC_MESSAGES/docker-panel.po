@@ -1547,3 +1547,64 @@ msgstr "Terminé"
 
 msgid "Invalid mode (e.g. 644 or 755)"
 msgstr "Mode invalide (p. ex. 644 ou 755)"
+
+# ===== SSH 隧道 =====
+msgid "Auto-start"
+msgstr "Démarrage auto"
+
+msgid "Bind"
+msgstr "Liaison"
+
+msgid "Bind host"
+msgstr "Hôte d'écoute"
+
+msgid "Bind host / port"
+msgstr "Hôte / port d'écoute"
+
+msgid "Dynamic"
+msgstr "Dynamique"
+
+msgid "No tunnels"
+msgstr "Aucun tunnel"
+
+msgid "Remote"
+msgstr "Distant"
+
+msgid "Target"
+msgstr "Cible"
+
+msgid "Target host"
+msgstr "Hôte cible"
+
+msgid "Tunnels"
+msgstr "Tunnels"
+
+msgid "Type"
+msgstr "Type"
+
+msgid "Tunnels are only available for SSH hosts"
+msgstr "Les tunnels sont disponibles uniquement pour les hôtes SSH"
+
+msgid "Invalid port"
+msgstr "Port invalide"
+
+msgid "Invalid tunnel type"
+msgstr "Type de tunnel invalide"
+
+msgid "Target host and port are required"
+msgstr "L'hôte et le port cibles sont requis"
+
+msgid "Tunnel deleted"
+msgstr "Tunnel supprimé"
+
+msgid "Tunnel exited"
+msgstr "Tunnel terminé"
+
+msgid "Tunnel saved"
+msgstr "Tunnel enregistré"
+
+msgid "Tunnel start failed"
+msgstr "Impossible de démarrer le tunnel"
+
+msgid "Tunnel stopped"
+msgstr "Tunnel arrêté"

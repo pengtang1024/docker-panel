@@ -342,6 +342,7 @@ impl AppState {
             },
             Msg::Terminal(update) => res.terminal = Some(update),
             Msg::Sftp(update) => res.sftp = Some(update),
+            Msg::Tunnel(update) => res.tunnel = Some(update),
             // 已在函数开头提前分派到 apply_update_msg
             Msg::UpdateCheckDone(..) | Msg::UpdateProgress(..) | Msg::UpdateDone(..) => {
                 unreachable!("update messages are dispatched before the main match")

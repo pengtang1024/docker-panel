@@ -15,6 +15,7 @@ import { ListArea } from "list-area.slint";
 import { UiState } from "ui-state.slint";
 import { SshTerminal } from "ssh-terminal.slint";
 import { SftpView } from "sftp-view.slint";
+import { TunnelView } from "tunnel-view.slint";
 
 export component MainArea inherits Rectangle {
     // —— 视图与筛选（用户操作态，规范 #18：仍由根属性转发）——
@@ -89,6 +90,12 @@ export component MainArea inherits Rectangle {
     callback sftp_chmod();
     callback sftp_cancel();
     callback sftp_toggle_hidden(bool);
+    // —— SSH 隧道 ——
+    callback tunnel_refresh();
+    callback tunnel_save();
+    callback tunnel_start(string);
+    callback tunnel_stop(string);
+    callback tunnel_delete(string);
 
     VerticalLayout {
         width: 100%;
@@ -151,7 +158,16 @@ export component MainArea inherits Rectangle {
             toggle_hidden(value) => { root.sftp_toggle_hidden(value); }
         }
 
-        if root.view != 4 && root.view != 5 : ListArea {
+        if root.view == 6 : TunnelView {
+            vertical-stretch: 1;
+            refresh => { root.tunnel_refresh(); }
+            save => { root.tunnel_save(); }
+            start(id) => { root.tunnel_start(id); }
+            stop(id) => { root.tunnel_stop(id); }
+            delete(id) => { root.tunnel_delete(id); }
+        }
+
+        if root.view != 4 && root.view != 5 && root.view != 6 : ListArea {
             vertical-stretch: 1;
             view <=> root.view;
             sort_field <=> root.sort_field;

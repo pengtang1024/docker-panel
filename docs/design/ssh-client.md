@@ -3,7 +3,7 @@
 > **一句话**：把 docker-panel 的主机连接从「Docker-over-SSH 的最小参数」升级为覆盖常见 SSH 客户端能力的连接工作区——Docker 管理只是其中一个用途，终端、文件、转发与 Docker 共用同一套 SSH 配置与认证。
 >
 > **对应源码**：[src/hosts/](../../src/hosts/)、[src/host_switch/](../../src/host_switch/)、[ui/host-dialog.slint](../../ui/host-dialog.slint)｜**相关页面**：[主机添加/管理设计](host-onboarding.md)
-> **状态**：一期连接核心（0.14.0）、二期终端（0.15.0）、三期 SFTP 首版（0.16.0）已落地；端口转发与隧道按四期推进｜**范围**：SSH 连接档案、认证、主机密钥、跳板/代理、导入、终端、SFTP、端口转发/隧道
+> **状态**：四期能力已落地：连接核心（0.14.0）、终端（0.15.0）、SFTP 首版（0.16.0）、端口转发/隧道（0.17.0）｜**范围**：SSH 连接档案、认证、主机密钥、跳板/代理、导入、终端、SFTP、端口转发/隧道
 
 ## 1. 结论先行
 
@@ -167,6 +167,8 @@ Include ~/.ssh/config
 - 运行：`ssh -N -F <generated> -o ExitOnForwardFailure=yes` + `-L/-R/-D`；单独连接或共享 master；进程退出 → 状态与 stderr 摘要；应用退出/档案删除 → 回收；端口占用/绑定失败给出明确错误。
 - UI：主机工作区「隧道」页：规则列表（类型、本地绑定、目标、状态、启停）、新增/编辑弹窗、错误详情；支持 local/remote/dynamic 三种；不做 X11。
 - 限制：每规则独立进程；同一档案多条规则共享认证（ControlMaster 或各自 askpass），密码场景避免每条规则都弹窗（会话凭据缓存）。
+
+**0.17.0 实现落点**：`src/ssh/tunnel/{rules,manager,worker,process}.rs` + `ui/tunnel-{state,view}.slint`：规则存 `~/.config/docker-panel/tunnels.json`（0600，schema_version 1）；worker 线程管理 `ssh -N -F <generated> -o ExitOnForwardFailure=yes` 子进程，local/remote/dynamic 分别拼 `-L/-R/-D`，绑定主机留空默认 127.0.0.1；打开主机隧道页时自动启动 `auto_start` 规则；每条规则独立进程 + 退出监控线程（try_wait 轮询、stderr 末行进状态）；表单支持新建/编辑（点击规则行回填）/删除/启动/停止。已知取舍：暂不共享 ControlMaster，密码认证未命中缓存时每条规则会询问一次；X11 转发继续禁止。
 
 ### 4.8 UI 与信息架构
 

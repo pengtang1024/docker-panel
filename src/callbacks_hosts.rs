@@ -25,6 +25,13 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
                     crate::ssh::sftp::open(host);
                 }
             }
+            if view == Some(6) {
+                let host = crate::lock::acquire(&s, "callbacks")
+                    .and_then(|st| st.hosts.get(id.as_str()).map(|host| host.config.clone()));
+                if let Some(host) = host {
+                    crate::ssh::tunnel::open(host);
+                }
+            }
             host_switch::switch_to(s.clone(), id.to_string(), false);
         });
     }

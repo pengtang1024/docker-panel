@@ -16,6 +16,7 @@ import { HostsState } from "hosts-state.slint";
 import { SshPromptState } from "ssh-prompt-state.slint";
 import { TerminalState } from "terminal-state.slint";
 import { SftpState } from "sftp-state.slint";
+import { TunnelState } from "tunnel-state.slint";
 import { HostRail } from "host-rail.slint";
 import { MaterialTheme } from "material-theme.slint";
 import { MaterialPalette, MaterialSchemes } from "@material";
@@ -23,7 +24,7 @@ import { Palette } from "std-widgets.slint";
 import { Layout } from "layout.slint";
 // 再导出：Slint 只把「主文件导出的类型」暴露给 Rust（否则 AppActions 变成内部类型，
 // Rust 侧 ui.global::<AppActions>() 找不到符号）
-export { AppActions, UpdateState, SettingsState, UiState, HostsState, SshPromptState, TerminalState, SftpState }
+export { AppActions, UpdateState, SettingsState, UiState, HostsState, SshPromptState, TerminalState, SftpState, TunnelState }
 
 export component MainWindow inherits Window {
     title: "Docker Panel";
@@ -316,6 +317,11 @@ export component MainWindow inherits Window {
                 sftp_chmod => { AppActions.sftp_chmod(); }
                 sftp_cancel => { AppActions.sftp_cancel(); }
                 sftp_toggle_hidden(value) => { AppActions.sftp_toggle_hidden(value); }
+                tunnel_refresh => { AppActions.tunnel_refresh(); }
+                tunnel_save => { AppActions.tunnel_save(); }
+                tunnel_start(id) => { AppActions.tunnel_start(id); }
+                tunnel_stop(id) => { AppActions.tunnel_stop(id); }
+                tunnel_delete(id) => { AppActions.tunnel_delete(id); }
             }
 
             FootBar {

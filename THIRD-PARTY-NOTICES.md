@@ -87,4 +87,4 @@ Linux 目标实测：367 个 normal 依赖（不含根包；含根包 368），�
 
 ---
 
-最后更新：2026-12-28（当前版本 0.16.0；随 Cargo.lock 复核：新增 `russh-sftp` 4.0.0 直接依赖及 `dashmap` 6.2.1、`serde_bytes` 0.11.19、`jiff` / `jiff-core` / `jiff-static` 1.1.1、`gloo-timers` 0.4.1 等传递依赖，并更新 `js-sys` / `web-sys` / `wasm-bindgen` / `log` 锁定版本；锁定包 575 个，Linux normal 依赖 367 个）
+最后更新：2026-12-28（当前版本 0.17.0；随 Cargo.lock 复核：0.16.0 新增 `russh-sftp` 4.0.0 直接依赖及 `dashmap` 6.2.1、`serde_bytes` 0.11.19、`jiff` / `jiff-core` / `jiff-static` 1.1.1、`gloo-timers` 0.4.1 等传递依赖，并更新 `js-sys` / `web-sys` / `wasm-bindgen` / `log` 锁定版本；0.17.0 隧道仅用标准库 + 既有 `serde`/`ssh` 运行器，无新增依赖；锁定包 575 个，Linux normal 依赖 367 个）

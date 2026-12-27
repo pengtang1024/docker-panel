@@ -11,7 +11,7 @@ use std::path::PathBuf;
 pub struct AppConfig {
     /// 0=auto 1=light 2=dark
     pub theme: i64,
-    /// 0=containers 1=images 2=networks 3=volumes 4=terminal 5=files
+    /// 0=containers 1=images 2=networks 3=volumes 4=terminal 5=files 6=tunnels
     pub view: i64,
     /// all / running / stopped
     pub filter: String,
@@ -89,7 +89,7 @@ impl AppConfig {
             view: v
                 .get("view")
                 .and_then(|x| x.as_i64())
-                .filter(|x| (0..=5).contains(x))
+                .filter(|x| (0..=6).contains(x))
                 .unwrap_or(d.view),
             filter: v
                 .get("filter")

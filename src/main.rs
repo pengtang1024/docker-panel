@@ -43,6 +43,7 @@ mod render;
 mod signature;
 mod single_instance;
 mod slint_gen;
+mod ssh;
 mod stale;
 mod theme;
 mod ui_apply;

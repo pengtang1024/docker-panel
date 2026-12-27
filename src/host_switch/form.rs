@@ -65,6 +65,19 @@ fn normalize(form: &HostForm) -> Result<Normalized, String> {
     })
 }
 
+fn apply_normalized(ssh: &mut SshConfig, n: &Normalized) {
+    ssh.destination = n.destination.clone();
+    // 旧表单默认 22 的含义是「不覆盖 ssh config 的端口」，None 才是继承。
+    ssh.port = (n.port != 22).then_some(n.port);
+    ssh.identity_files = if n.identity_file.trim().is_empty() {
+        Vec::new()
+    } else {
+        vec![n.identity_file.clone()]
+    };
+    ssh.remote_socket = n.remote_socket.clone();
+    ssh.connect_timeout_secs = 8;
+}
+
 /// 名称为空时从目标推导一个可读名称：`deploy@10.0.0.5:2222` → `10.0.0.5`。
 fn default_label(destination: &str) -> String {
     let host = destination.rsplit('@').next().unwrap_or(destination);
@@ -153,15 +166,12 @@ fn apply_form(state: &SharedState, form: HostForm) -> Result<(String, bool), Str
                 .ok_or_else(|| t("Host not found"))?
                 .config
                 .clone();
+            // 保留表单里没有暴露的 v2 字段（user / 证书 / 跳板 / 高级指令 / 认证方式）。
+            let mut ssh = cfg.ssh.unwrap_or_else(SshConfig::default);
+            apply_normalized(&mut ssh, &n);
             cfg.label = n.label;
             cfg.kind = HostKind::Ssh;
-            cfg.ssh = Some(SshConfig {
-                destination: n.destination,
-                port: n.port,
-                identity_file: n.identity_file,
-                remote_socket: n.remote_socket,
-                connect_timeout_secs: 8,
-            });
+            cfg.ssh = Some(ssh);
             cfg.validate()?;
             let reconnect = s.hosts.update(cfg)?;
             let _ = s.hosts.save();
@@ -182,18 +192,14 @@ fn apply_form(state: &SharedState, form: HostForm) -> Result<(String, bool), Str
                 ));
             }
             let id = hosts::new_host_id(&n.label, &n.destination);
+            let mut ssh = SshConfig::default();
+            apply_normalized(&mut ssh, &n);
             let cfg = HostConfig {
                 id: id.clone(),
                 label: n.label,
                 kind: HostKind::Ssh,
                 enabled: true,
-                ssh: Some(SshConfig {
-                    destination: n.destination,
-                    port: n.port,
-                    identity_file: n.identity_file,
-                    remote_socket: n.remote_socket,
-                    connect_timeout_secs: 8,
-                }),
+                ssh: Some(ssh),
             };
             cfg.validate()?;
             s.hosts.add(cfg)?;
@@ -227,12 +233,10 @@ pub fn test_form(state: SharedState, form: HostForm) {
             label: "test".into(),
             kind: HostKind::Ssh,
             enabled: true,
-            ssh: Some(SshConfig {
-                destination: n.destination,
-                port: n.port,
-                identity_file: n.identity_file,
-                remote_socket: n.remote_socket,
-                connect_timeout_secs: 8,
+            ssh: Some({
+                let mut ssh = SshConfig::default();
+                apply_normalized(&mut ssh, &n);
+                ssh
             }),
         };
         if let Err(e) = cfg.validate() {
@@ -247,7 +251,7 @@ pub fn test_form(state: SharedState, form: HostForm) {
                 (
                     ssh.destination.clone(),
                     ssh.remote_socket.clone(),
-                    ssh.identity_file.clone(),
+                    ssh.identity_files.first().cloned().unwrap_or_default(),
                 )
             })
             .unwrap_or_default();

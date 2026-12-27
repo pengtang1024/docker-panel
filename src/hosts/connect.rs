@@ -54,20 +54,20 @@ pub async fn connect_runtime(config: &HostConfig) -> Result<ConnectedHost, Strin
                 .ssh
                 .as_ref()
                 .ok_or_else(|| t("SSH host is missing connection settings"))?;
-            let addr = ssh_url(&ssh.destination, ssh.port);
+            let addr = ssh_url(&ssh.destination, ssh.port.unwrap_or(22));
+            // per-host 覆盖项（User/Port/IdentityFile/ProxyJump/高级指令）写成
+            // 独立 config 片段，通过 `-F` 交给系统 ssh；不改写 ~/.ssh/config。
+            let config_file = crate::ssh::config::materialize(&config.id, ssh)?;
             let mut options = SshOptions::new()
                 // 严格校验 known_hosts；未知主机密钥由 UI 提示先在终端确认。
                 .with_known_hosts_check(KnownHosts::Strict)
+                .with_config_file(config_file.to_string_lossy().into_owned())
                 .with_connect_timeout(std::time::Duration::from_secs(
                     ssh.connect_timeout_secs.clamp(1, 60),
                 ))
                 .with_channel_acquire_timeout(std::time::Duration::from_secs(
                     ssh.connect_timeout_secs.clamp(1, 60) + 5,
                 ));
-            let identity = expand_tilde(&ssh.identity_file);
-            if !identity.is_empty() {
-                options = options.with_keypair_path(identity.clone());
-            }
             // 非默认 socket 才覆盖远端命令：默认路径保持上游行为不变。
             let remote_socket = ssh.remote_socket.trim();
             if !remote_socket.is_empty() && remote_socket != "/var/run/docker.sock" {
@@ -99,10 +99,11 @@ pub async fn connect_runtime(config: &HostConfig) -> Result<ConnectedHost, Strin
                 client,
                 endpoint: crate::docker::ActiveTarget::Ssh(crate::docker::SshEndpoint {
                     destination: ssh.destination.clone(),
-                    port: ssh.port,
-                    identity_file: identity,
+                    port: ssh.port.unwrap_or(22),
+                    identity_file: ssh.identity_files.first().cloned().unwrap_or_default(),
                     remote_socket: ssh.remote_socket.clone(),
                     connect_timeout_secs: ssh.connect_timeout_secs,
+                    config_file: Some(config_file),
                 }),
             })
         }

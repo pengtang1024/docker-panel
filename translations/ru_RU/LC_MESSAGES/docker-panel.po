@@ -1299,3 +1299,12 @@ msgstr "Контейнеры на этом хосте не затрагиваю�
 
 msgid "Remote Docker socket (disk sampling only)"
 msgstr "Удалённый Docker-сокет (только опрос диска)"
+
+msgid "Invalid SSH user"
+msgstr "Недопустимое имя пользователя SSH"
+
+msgid "Invalid ProxyJump target"
+msgstr "Недопустимый адрес ProxyJump"
+
+msgid "Invalid extra SSH options"
+msgstr "Недопустимые дополнительные параметры SSH"

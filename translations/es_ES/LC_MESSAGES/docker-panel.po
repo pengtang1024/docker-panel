@@ -1298,3 +1298,12 @@ msgstr "Los contenedores de ese host no se ven afectados."
 
 msgid "Remote Docker socket (disk sampling only)"
 msgstr "Socket de Docker remoto (solo muestreo de disco)"
+
+msgid "Invalid SSH user"
+msgstr "Usuario SSH no válido"
+
+msgid "Invalid ProxyJump target"
+msgstr "Destino ProxyJump no válido"
+
+msgid "Invalid extra SSH options"
+msgstr "Opciones SSH adicionales no válidas"

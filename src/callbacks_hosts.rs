@@ -62,8 +62,13 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
             hs.set_form_label(SharedString::from(label.as_str()));
             if let Some(ssh) = cfg.ssh.as_ref() {
                 hs.set_form_destination(SharedString::from(ssh.destination.as_str()));
-                hs.set_form_port(SharedString::from(ssh.port.to_string()));
-                hs.set_form_identity(SharedString::from(ssh.identity_file.as_str()));
+                let port = ssh
+                    .port
+                    .map(|port| port.to_string())
+                    .unwrap_or_else(|| "22".to_string());
+                hs.set_form_port(SharedString::from(port.as_str()));
+                let identity = ssh.identity_files.first().cloned().unwrap_or_default();
+                hs.set_form_identity(SharedString::from(identity.as_str()));
                 hs.set_form_socket(SharedString::from(ssh.remote_socket.as_str()));
             } else {
                 hs.set_form_destination(SharedString::from(""));

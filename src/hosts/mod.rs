@@ -21,6 +21,8 @@ mod store;
 #[cfg(test)]
 mod tests;
 
+#[allow(unused_imports)]
+pub use config::AuthMode;
 pub use config::{new_host_id, HostConfig, HostKind, SshConfig};
 pub use connect::{connect_runtime, probe};
 pub use discovery::{discover_hosts, DiscoveredHost};
@@ -32,5 +34,6 @@ pub use ssh_config::config_path as ssh_config_path;
 #[allow(unused_imports)]
 pub use ssh_probe::{
     probe as probe_ssh, probe_with_identity as probe_ssh_with_identity, resolve as resolve_ssh,
-    ProbeFailure, ProbeStage, RemoteInfo, ResolvedSsh,
+    resolve_with_config as resolve_ssh_with_config, ProbeFailure, ProbeStage, RemoteInfo,
+    ResolvedSsh,
 };

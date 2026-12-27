@@ -1297,3 +1297,12 @@ msgstr "该主机上的容器不受影响。"
 
 msgid "Remote Docker socket (disk sampling only)"
 msgstr "远程 Docker socket（仅磁盘采样）"
+
+msgid "Invalid SSH user"
+msgstr "无效的 SSH 用户名"
+
+msgid "Invalid ProxyJump target"
+msgstr "无效的 ProxyJump 目标"
+
+msgid "Invalid extra SSH options"
+msgstr "无效的额外 SSH 选项"

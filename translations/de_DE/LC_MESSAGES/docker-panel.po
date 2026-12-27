@@ -1299,3 +1299,12 @@ msgstr "Die Container auf diesem Host sind nicht betroffen."
 
 msgid "Remote Docker socket (disk sampling only)"
 msgstr "Remote-Docker-Socket (nur Datenträger-Sampling)"
+
+msgid "Invalid SSH user"
+msgstr "Ungültiger SSH-Benutzername"
+
+msgid "Invalid ProxyJump target"
+msgstr "Ungültiges ProxyJump-Ziel"
+
+msgid "Invalid extra SSH options"
+msgstr "Ungültige zusätzliche SSH-Optionen"

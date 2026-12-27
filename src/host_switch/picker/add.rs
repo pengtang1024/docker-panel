@@ -105,10 +105,14 @@ fn add_and_connect(state: SharedState, key: String) {
             enabled: true,
             ssh: Some(SshConfig {
                 destination: destination.clone(),
-                port: 22,
-                identity_file,
+                identity_files: if identity_file.trim().is_empty() {
+                    Vec::new()
+                } else {
+                    vec![identity_file]
+                },
                 remote_socket: DEFAULT_SOCKET.to_string(),
                 connect_timeout_secs: 8,
+                ..SshConfig::default()
             }),
         };
         if let Err(e) = cfg.validate() {

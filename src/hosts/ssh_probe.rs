@@ -83,8 +83,20 @@ pub struct ProbeFailure {
 // 预检 API 由主机接入 UI 调用，本模块先落地、暂未接线。
 #[allow(dead_code)]
 pub fn resolve(alias: &str) -> Result<ResolvedSsh, String> {
+    resolve_with_config(alias, None)
+}
+
+/// 同 [`resolve`]，但可指定 per-host ssh config（`-F`），用于展示生效值。
+pub fn resolve_with_config(
+    alias: &str,
+    config_file: Option<&std::path::Path>,
+) -> Result<ResolvedSsh, String> {
     validate_alias(alias)?;
-    let output = Command::new("ssh")
+    let mut command = Command::new("ssh");
+    if let Some(config_file) = config_file {
+        command.arg("-F").arg(config_file);
+    }
+    let output = command
         .arg("-G")
         .arg(alias)
         .stdin(Stdio::null())

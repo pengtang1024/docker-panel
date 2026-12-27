@@ -39,8 +39,12 @@ impl HostRegistry {
     }
 
     fn from_doc(doc: HostDoc) -> Self {
+        let legacy = doc.schema_version < 2;
         let mut hosts = std::collections::BTreeMap::new();
-        for cfg in doc.hosts {
+        for mut cfg in doc.hosts {
+            if legacy {
+                cfg.migrate_legacy();
+            }
             if cfg.validate().is_ok() {
                 hosts
                     .entry(cfg.id.clone())
@@ -68,7 +72,7 @@ impl HostRegistry {
             restrict_dir(dir);
         }
         let doc = HostDoc {
-            schema_version: 1,
+            schema_version: 2,
             active_id: self.active_id.clone(),
             hosts: self.configs(),
         };

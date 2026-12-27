@@ -1,6 +1,6 @@
 //! 主机配置 / 注册表的最小行为测试（不碰真实 Docker、不读写磁盘）。
 
-use super::config::{new_host_id, HostConfig, HostKind, SshConfig};
+use super::config::{new_host_id, AuthMode, HostConfig, HostKind, SshConfig};
 use super::connect::{expand_tilde, shell_quote, ssh_url};
 use super::registry::{HostRegistry, HostRuntime};
 
@@ -85,4 +85,102 @@ fn generated_host_id_is_path_safe() {
         .chars()
         .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'));
     assert!(id.len() <= 32);
+}
+
+fn ssh_host(ssh: SshConfig) -> HostConfig {
+    HostConfig {
+        id: "prod".into(),
+        label: "prod".into(),
+        kind: HostKind::Ssh,
+        enabled: true,
+        ssh: Some(ssh),
+    }
+}
+
+#[test]
+fn legacy_ssh_json_migrates_identity_and_port() {
+    let legacy = serde_json::json!({
+        "destination": "web",
+        "port": 22,
+        "identity_file": "/keys/web",
+        "remote_socket": "/var/run/docker.sock",
+        "connect_timeout_secs": 8
+    });
+    let ssh: SshConfig = serde_json::from_value(legacy).expect("旧字段可读");
+    assert_eq!(ssh.identity_files, vec!["/keys/web"]);
+    assert_eq!(ssh.port, Some(22));
+    assert_eq!(ssh.auth, AuthMode::Auto);
+
+    let mut host = HostConfig {
+        ssh: Some(ssh),
+        ..ssh_host(SshConfig::default())
+    };
+    host.migrate_legacy();
+    assert_eq!(host.ssh.expect("ssh").port, None);
+}
+
+#[test]
+fn v2_ssh_config_round_trips() {
+    let ssh = SshConfig {
+        destination: "web".into(),
+        port: Some(2222),
+        user: Some("deploy".into()),
+        identity_files: vec!["/keys/a".into(), "/keys/b".into()],
+        certificate_files: vec!["/keys/a-cert.pub".into()],
+        proxy_jump: "bastion".into(),
+        extra_options: "ServerAliveInterval 30".into(),
+        auth: AuthMode::Password,
+        remote_socket: "/run/docker.sock".into(),
+        connect_timeout_secs: 10,
+    };
+    let text = serde_json::to_string(&ssh).expect("序列化");
+    assert!(text.contains("\"identity_files\""));
+    assert!(text.contains("\"proxy_jump\""));
+    assert!(!text.contains("\"identity_file\""));
+    let back: SshConfig = serde_json::from_str(&text).expect("反序列化");
+    assert_eq!(back, ssh);
+}
+
+#[test]
+fn validates_v2_ssh_fields() {
+    let base = || SshConfig {
+        destination: "web".into(),
+        ..SshConfig::default()
+    };
+    assert!(ssh_host(SshConfig {
+        user: Some("bad user".into()),
+        ..base()
+    })
+    .validate()
+    .is_err());
+    assert!(ssh_host(SshConfig {
+        proxy_jump: "a b".into(),
+        ..base()
+    })
+    .validate()
+    .is_err());
+    assert!(ssh_host(SshConfig {
+        extra_options: "Host evil\n".into(),
+        ..base()
+    })
+    .validate()
+    .is_err());
+    assert!(ssh_host(SshConfig {
+        extra_options: "ServerAliveInterval 30\n".into(),
+        ..base()
+    })
+    .validate()
+    .is_ok());
+    assert!(ssh_host(SshConfig {
+        port: Some(0),
+        ..base()
+    })
+    .validate()
+    .is_err());
+    assert!(ssh_host(SshConfig {
+        destination: "bad*alias".into(),
+        ..base()
+    })
+    .validate()
+    .is_err());
 }

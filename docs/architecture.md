@@ -55,7 +55,7 @@
 
 ```text
 docker-panel/
-├── Cargo.toml                依赖：slint 1.18.1 / bollard 0.22（ssh）/ tokio / futures / serde / sha2；workspace 成员 `launcher`
+├── Cargo.toml                依赖：slint 1.18.1 / bollard 0.22（ssh）/ tokio / futures / serde / sha2；workspace 成员 `launcher`；`[patch.crates-io]` 指向 vendor/bollard（remote_command/envs/batch_mode）与 vendor/openssh（envs/batch_mode）
 ├── rust-toolchain.toml       stable 通道 + rustfmt / clippy（本地统一；CI 另钉 1.99.1）
 ├── build.rs                  slint_build::compile_with_config + with_bundled_translations("translations")
 │
@@ -68,8 +68,9 @@ docker-panel/
 │   ├── consumer.rs            consumer 线程：动态 recv_timeout(≤100ms) + 分批 drain（≤2048）+ 120ms UI 节流（列表刷新由 event_watch 事件驱动）
 │   ├── event_watch.rs         Docker `/events` 订阅：噪声黑名单过滤 + 400ms 双沿合并 + 断流退避重连（列表即时性来源，空闲零请求）
 │   ├── bootstrap.rs           6s stats 采样 interval（整轮一次投递） + 30s 磁盘占用采样（容器可写层 + 卷占用，`/system/df`） + 首屏四列表加载 + inspect 首容器 + 守护进程版本查询（独立任务）+ 主题监听（均在活动主机切换后启动）
-│   ├── host_switch/           主机切换编排：mod（switch_to / 启动 / 删除 / host_generation）、form（弹窗保存与测试连接）、picker（添加主机候选：ssh config 发现 / 并发 2 探测 / 添加并连接且成功才激活）、target（SSH 目标串归一：粘贴 ssh 命令 / ssh:// / :port）、probe（非活动主机 30s 低频探测，并发上限 2；菜单重探测 reprobe_host：活动主机直接 info，其余建连）
-│   ├── hosts/                 主机注册表：mod（对外 API）+ config（HostKind / SshConfig / HostConfig 与校验）+ registry（HostStatus / HostRuntime / HostRegistry）+ connect（本地 unix 与 SSH dial-stdio + probe）+ ssh_config（`~/.ssh/config` 只读解析：Include 展开 + 具体 Host 别名枚举 + HostName/User 端点与 UserKnownHostsFile）+ discovery（known_hosts 与 `<IP>_*` 私钥文件自动发现候选主机）+ ssh_probe（`ssh -G` 生效值解析 + SSH 预检 / 远端 docker info + 失败归因）+ store（`hosts.json` 原子读写）
+│   ├── host_switch/           主机切换编排：mod（switch_to / 启动 / 删除 / host_generation）、form（四页连接编辑器保存、完整连接测试与 add_ui 提示开关）、picker（添加主机候选只来自 ssh config 别名 / 并发 2 探测 / NeedsAuth 可交互添加 / 添加并连接且成功才激活）、target（SSH 目标串归一：粘贴 ssh 命令 / ssh:// / :port）、probe（非活动主机 30s 低频探测，并发上限 2；用户触发时 allow_ui=true）
+│   ├── hosts/                 主机注册表：mod（对外 API）+ config（HostKind / SshConfig v2：user/port/多私钥/证书/ProxyJump/extra_options/AuthMode + 校验与 hosts.json schema 2 迁移）+ registry（HostStatus / HostRuntime / HostRegistry）+ connect（本地 unix 与 SSH dial-stdio + probe，接入 askpass 环境、known_hosts 预检与提交/丢弃凭据）+ ssh_config（`~/.ssh/config` 只读解析：Include 展开 + 具体 Host 别名枚举）+ ssh_probe（`ssh -G` 生效值解析含 known_hosts 路径 + SSH 预检 / 远端 docker info + 失败归因）+ store（`hosts.json` 原子读写）
+│   ├── ssh/                   一期连接核心：config.rs（per-host ssh config 片段生成 + Include 系统/用户配置）、askpass.rs（broker/helper、会话凭据、commit/discard）、prompt.rs（askpass 与主机密钥确认共用应用内提示）、known_hosts.rs（ssh -G 路径、ssh-keygen -F、ssh-keyscan 指纹、首次信任 / 变更替换）
 │   ├── stale.rs               采样过期判定：连续多轮无样本 → 边沿触发状态位（stats 3 轮 ≈18s / df 2 轮 ≈60s）
 │   │
 │   ├── models.rs              纯数据结构：Msg / ContainerInfo / ImageInfo / ContainerDetail / NetworkInfo / VolumeInfo / ImageDetail / ResourceSort

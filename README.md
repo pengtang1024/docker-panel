@@ -141,19 +141,20 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 
 - 左侧主机栏列出所有已配置主机：状态点（本地 / 已连接 / 连接中 / 失败）+ 名称 + 版本或错误摘要 + `运行中/总数` 计数；本机固定在第一行且不可删除
 - 点主机行 = 切换作用域：列表 / 抽屉 / 统计 / 事件流全部指向该主机；切换过程中旧主机的后台结果按代际丢弃，不会串到新主机
-- 点行尾「···」= 主机菜单：切换到此主机 / 重新检测连接 / 编辑 / 移除（本机不可移除，移除走确认弹窗）；栏底「+ 添加主机」= 新增主机弹窗：自动列出 `~/.ssh/config` 的具体别名并并发探测（每行显示目标、Docker 版本 / 容器数或失败阶段），点「添加并连接」成功后才切到该主机；手动字段（名称 / 目标 / 端口 / socket / 私钥）收在折叠区，SSH 目标支持粘贴完整 ssh 命令，弹窗内也可直接「测试连接」
+- 点行尾「···」= 主机菜单：切换到此主机 / 重新检测连接 / 编辑 / 移除（本机不可移除，移除走确认弹窗）；栏底「+ 添加主机」= 新增主机弹窗：先列出 `~/.ssh/config` 的具体别名并并发探测（每行显示解析目标、Docker 版本 / 容器数或失败阶段），点「添加并连接」成功后才切到该主机
+- SSH 连接编辑弹窗分「导入 / 连接 / 认证 / 高级」四页：支持 User、Port、ProxyJump、多私钥、证书、认证方式、连接超时、额外 ssh_config 指令与远程 Docker socket；SSH 目标支持粘贴完整 ssh 命令。密码 / 私钥口令 / 2FA 验证码由应用内弹窗在连接时询问（不落盘，仅本次会话内存），未知主机密钥与变更密钥都在应用内显示 SHA256 指纹并确认后才继续
 - 主机配置持久化到 `~/.config/docker-panel/hosts.json`（不含任何口令）；**不需要**设置 `DOCKER_HOST` 或任何环境变量
 - 非活动主机由后台低频 `info` 探测维持状态与计数（30s 一轮、并发上限 2），失败的探测只影响该主机自己的状态
 
 > [!IMPORTANT]
-> SSH 主机的三条前置条件：本机有 `openssh-client`；登录方式必须是免交互的密钥 / ssh-agent（不支持密码输入）；目标主机上装了 `docker` CLI（bollard 走 `docker system dial-stdio`）。首次连接要求主机公钥已在 `~/.ssh/known_hosts` 里（严格校验，不自动接受新密钥）。
+> SSH 主机的前置条件：本机有 `openssh-client`；目标主机上装了 `docker` CLI（bollard 走 `docker system dial-stdio`）。认证支持 ssh-agent、私钥（含口令提示）、密码、keyboard-interactive / 2FA 与 ssh config 继承；首次连接或密钥变更时会在应用内显示 SHA256 指纹，只有用户确认后才写入 `known_hosts`。
 
 ## 3. 环境要求
 
 | 项目 | 要求 |
 |------|------|
 | **操作系统** | **Linux**（当前唯一验证与支持的平台）。源码为 Rust + Slint 纯软件渲染，理论上可交叉编译到 macOS / Windows，但未验证；自动更新与 deb 安装仅支持 Linux |
-| **Docker** | 本机已安装并运行 Docker，默认通过 unix socket `/var/run/docker.sock` 连接（`DOCKER_HOST=unix://...` 可改本机 socket 路径）。远端 Docker 在应用的**主机栏**里添加 SSH 主机即可（需本机 `openssh-client` + 免密密钥 / ssh-agent + 远端 `docker` CLI），配置持久化、不依赖环境变量。tcp / http 明文远控刻意不支持 |
+| **Docker** | 本机已安装并运行 Docker，默认通过 unix socket `/var/run/docker.sock` 连接（`DOCKER_HOST=unix://...` 可改本机 socket 路径）。远端 Docker 在应用的**主机栏**里添加 SSH 主机即可（需本机 `openssh-client` + 远端 `docker` CLI；认证见 §2.10），配置持久化、不依赖环境变量。tcp / http 明文远控刻意不支持 |
 | **运行时依赖** | 自动更新检查需要系统 `curl`；静默自替换不需要任何特权；只有系统级 deb 安装才需要 `pkexec` + polkit |
 | **构建** | Rust stable（edition 2021；MSRV **1.99**，仓库内 `rust-toolchain.toml` 固定 stable 通道） |
 | **图形** | 纯软件渲染，**不需要** GPU / Vulkan / OpenGL，deb 包不依赖 `libgl1`；Linux 桌面会话下运行（Wayland 下会设置 xdg app_id 以便面板坞识别） |
@@ -241,7 +242,8 @@ cargo check --all-targets
 | 日志窗口最多保留 2000 行 | 合并日志的多个成员共享这一个窗口；「复制日志」复制的是窗口内容，不是容器全部历史 |
 | 容器停止后不自动重连日志流 | 需重新切到日志 Tab；合并日志中某个成员停掉只会结束它自己那一路流 |
 | `DOCKER_HOST` 为 tcp / http 明文地址 | 刻意不支持（安全边界）；本机 unix 与主机栏里的 SSH 主机均可用 |
-| SSH 主机只支持密钥 / ssh-agent 认证 | 不做密码输入与键盘交互式认证（非交互进程里无法可靠驱动）；首次连接要求主机公钥已在 `known_hosts`，不自动接受新密钥 |
+| SSH 终端 / SFTP / 端口转发隧道 | 0.14.0 先交付连接核心（配置 / 认证 / 主机密钥 / 跳板）；终端、SFTP、隧道按后续版本落地 |
+| ProxyJump 跳板主机的首次主机密钥信任 | 目标主机密钥会在应用内确认；未知的跳板主机密钥仍需先存在于生效 `known_hosts`（或先在终端确认一次），后续版本补齐链式确认 |
 | SSH 主机要求远端装 `docker` CLI | bollard 的 ssh 传输在远端执行 `docker system dial-stdio`，纯 socket 转发在多数发行版默认被 sshd 禁用，因此不做端口转发备选 |
 | 自动更新只支持 Linux 的 deb / 裸二进制 | 开发构建与其它平台只提示新版本并打开下载页 |
 | deb 包本身没有 dpkg 签名（`debsig-verify`） | 但更新清单与 `checksums.txt` 都有 Ed25519 签名（公钥内置在 `packaging/release-signing.pub`），应用只装「签名清单声明且 SHA-256 匹配」的包，启动器启动前再独立复核一次；直接下载 deb 手工安装时仍只有 HTTPS + `checksums.txt` |

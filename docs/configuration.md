@@ -111,7 +111,7 @@ rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/docker-panel/config.json"
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "active_id": "local",
   "hosts": [
     {
@@ -128,8 +128,12 @@ rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/docker-panel/config.json"
       "enabled": true,
       "ssh": {
         "destination": "deploy@10.0.0.11",
-        "port": 22,
-        "identity_file": "~/.ssh/id_ed25519",
+        "port": 2222,
+        "user": "deploy",
+        "identity_files": ["~/.ssh/id_ed25519"],
+        "proxy_jump": "bastion",
+        "extra_options": "ServerAliveInterval 30",
+        "auth": "auto",
         "remote_socket": "/var/run/docker.sock",
         "connect_timeout_secs": 8
       }
@@ -140,19 +144,26 @@ rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/docker-panel/config.json"
 
 | 字段 | 说明 |
 |------|------|
-| `schema_version` | 当前固定 `1` |
+| `schema_version` | 当前 `2`；旧版 `1`（`port` 22 表示继承、单个 `identity_file`）加载时自动迁移 |
 | `active_id` | 启动时连接并展示的主机 ID；找不到则回落 `local` |
 | `hosts[].id` | `local` 或 `[A-Za-z0-9_-]{1,32}`；`local` 必须存在、不可删除 |
 | `hosts[].label` | 主机栏显示名，1–64 字符 |
 | `hosts[].kind` | `local` / `ssh` |
 | `hosts[].enabled` | 是否参与后台状态探测 |
-| `ssh.destination` | `user@host`、裸主机名或 `~/.ssh/config` 别名；不允许空格、控制字符或 `-` 开头（防参数注入） |
-| `ssh.port` | 1–65535；`22` 时**不传** `-p`，让 ssh_config 里的 `Port` 生效 |
-| `ssh.identity_file` | 可空（用 ssh-agent / ssh_config）；支持 `~` 展开；不存口令 |
+| `ssh.destination` | `user@host`、裸主机名或 `~/.ssh/config` 别名；不允许空格、控制字符、通配符或 `-` 开头（防参数注入） |
+| `ssh.port` | 可选 1–65535；省略表示继承 ssh config / 默认 22 |
+| `ssh.user` | 可选；省略表示继承 `user@host` / ssh config / 当前用户 |
+| `ssh.identity_files` | 可选字符串数组（多私钥）；旧字段 `identity_file` 读取时兼容；支持 `~` 展开 |
+| `ssh.certificate_files` | 可选字符串数组（`CertificateFile`） |
+| `ssh.proxy_jump` | 可选 `ProxyJump`（单跳 / 多跳，别名或 `user@host:port`）；空表示继承 ssh config |
+| `ssh.extra_options` | 可选多行文本（每行一条 ssh_config 指令，写入该主机的 Host 块；`Host` / `Match` / `Include` 不允许） |
+| `ssh.auth` | `auto` / `agent` / `key` / `password` / `keyboard_interactive`；映射 `PreferredAuthentications` |
 | `ssh.remote_socket` | 远端 socket 绝对路径，默认 `/var/run/docker.sock` |
 | `ssh.connect_timeout_secs` | 1–60，默认 8 |
 
-校验规则：单条主机非法（ID 字符集、空 label、缺 `ssh` 段等）只丢弃该条，其余主机照常加载；整份 JSON 损坏则回落「只有本机」。**文件里没有任何口令或密钥内容**，只记录私钥路径。
+校验规则：单条主机非法（ID 字符集、空 label、缺 `ssh` 段、非法 user/port/ProxyJump/额外指令等）只丢弃该条，其余主机照常加载；整份 JSON 损坏则回落「只有本机」。**文件里没有任何口令或密钥内容**，只记录私钥 / 证书路径；密码、私钥口令、2FA 验证码由 askpass 在连接时于应用内询问，默认只在本次会话内存中保留。
+
+应用会把这些覆盖项生成为 `~/.cache/docker-panel/ssh/<host-id>.conf`（0600），调用系统 `ssh -F` 时使用；不会改写 `~/.ssh/config`。主机密钥首次确认后写入生效的 `UserKnownHostsFile`（未配置时 `~/.ssh/known_hosts`）。
 
 ```bash
 # 重置主机清单（回到只有本机）

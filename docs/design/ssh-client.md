@@ -3,7 +3,7 @@
 > **一句话**：把 docker-panel 的主机连接从「Docker-over-SSH 的最小参数」升级为覆盖常见 SSH 客户端能力的连接工作区——Docker 管理只是其中一个用途，终端、文件、转发与 Docker 共用同一套 SSH 配置与认证。
 >
 > **对应源码**：[src/hosts/](../../src/hosts/)、[src/host_switch/](../../src/host_switch/)、[ui/host-dialog.slint](../../ui/host-dialog.slint)｜**相关页面**：[主机添加/管理设计](host-onboarding.md)
-> **状态**：S1/S2 设计稿（待评审后进入 S3）｜**范围**：SSH 连接档案、认证、主机密钥、跳板/代理、导入、终端、SFTP、端口转发/隧道
+> **状态**：一期连接核心已落地（0.14.0）；终端 / SFTP / 端口转发与隧道按二至四期推进｜**范围**：SSH 连接档案、认证、主机密钥、跳板/代理、导入、终端、SFTP、端口转发/隧道
 
 ## 1. 结论先行
 
@@ -80,10 +80,11 @@
 
 | 模块 | 职责 | 预算（正文行） |
 |------|------|----------------|
-| `profile.rs` | SSH 档案数据模型、校验、默认值与 hosts.json 迁移 | ≤220 |
+| `hosts/config.rs`（落地时并入既有模型） | SSH 档案数据模型、校验、默认值与 hosts.json 迁移 | ≤220 |
 | `config.rs` | 生成 per-host ssh config 片段（覆盖项在前，后面 Include 系统/用户 config）；`ssh -G` 取生效值；实例化 Host 名称 | ≤220 |
 | `launch.rs` | 把档案翻译成 ssh argv/env（Docker 传输、终端、SFTP、隧道共用） | ≤220 |
 | `askpass.rs` | askpass 辅助进程模式 + broker 服务端/客户端、会话凭据表 | ≤260 |
+| `prompt.rs`（实现新增） | askpass 与主机密钥确认共用的应用内提示调度（单提示互斥、超时、取消） | ≤160 |
 | `known_hosts.rs` | 生效 known_hosts 路径、keyscan、指纹计算、追加/替换/删除 | ≤240 |
 | `pty.rs` | PTY 创建、resize、子进程生命周期 | ≤200 |
 | `terminal/` | ANSI 解析、屏幕/滚动缓冲、输入编码、渲染模型 | 拆 ≤300/文件 |
@@ -128,7 +129,7 @@ Include ~/.ssh/config
    - 已信任且匹配 → 正常连接；
    - 未见过 → 应用弹窗展示 `SHA256:...` 指纹（每种密钥类型一行），用户确认后**追加**到 known_hosts；
    - 不匹配 → 阻止连接，展示旧/新指纹；仅在用户显式选择「替换」时用 `ssh-keygen -R` 删除旧条目并追加新条目。
-3. `ProxyJump` 链路上的跳板主机同样按链路逐级校验（从 `ssh -G` 取 ProxyJump 值）；冲突时给出具体跳板名称。
+3. 目标主机用 `ssh-keyscan` 在用户连接时取公钥并与 known_hosts 对比（变更时展示当前/新指纹）；未知的跳板主机密钥目前仍要求已在生效 known_hosts 中（或先在终端确认一次），链式跳板指纹确认在后续补齐（README 已列为限制）。
 4. 连接时固定 `StrictHostKeyChecking=yes`（或 openssh 的 Strict），不提供忽略选项。
 
 ### 4.4 导入与生效值

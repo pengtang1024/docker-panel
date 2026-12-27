@@ -24,6 +24,7 @@ mod callbacks_image;
 mod callbacks_netvol;
 mod callbacks_settings;
 mod callbacks_sort;
+mod callbacks_ssh;
 mod callbacks_update;
 mod cli;
 mod config;
@@ -43,6 +44,7 @@ mod render;
 mod signature;
 mod single_instance;
 mod slint_gen;
+mod ssh;
 mod stale;
 mod theme;
 mod ui_apply;
@@ -59,6 +61,12 @@ use crate::slint_gen::MainWindow;
 use crate::ui_state::AppState;
 
 fn main() {
+    // SSH askpass 辅助进程模式：ssh 调起本可执行文件时只走套接字交互，
+    // 不初始化 Slint / Docker / 单实例锁。必须在命令行解析之前。
+    if let Some(code) = ssh::askpass::helper_main() {
+        std::process::exit(code);
+    }
+
     // 命令行参数：--version / -V / --help / --status 在此直接退出，不初始化 Slint、
     // 不连 Docker、不设置 xdg app_id；未知参数按正常启动 GUI 处理。
     match cli::parse_args(std::env::args().skip(1)) {
@@ -126,6 +134,17 @@ fn main() {
     // AppState::new() 返回 (Arc<Mutex<AppState>>, Receiver<Msg>)；
     // Receiver 交给 consumer 线程独占，绝不进 Mutex（防死锁关键）。
     let (state, rx) = AppState::new();
+
+    // SSH 交互认证 broker：先于主机连接启动，让 askpass helper 有套接字可连。
+    match state.lock() {
+        Ok(s) => {
+            ssh::prompt::init(s.tx.clone());
+            if let Err(e) = ssh::askpass::init() {
+                eprintln!("docker-panel: askpass unavailable: {e}");
+            }
+        }
+        Err(_) => crate::lock::poison("askpass::init"),
+    }
 
     // 主机启动：读取 hosts.json，连接活动主机（本地/SSH），并启动后台探测。
     // 首屏列表仍由 spawn_initial_load 发出，但它必须在活动主机客户端就绪之后。

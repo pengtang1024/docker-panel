@@ -78,6 +78,16 @@ pub fn build_host_candidates(s: &AppState) -> Vec<HostCandidateRow> {
                         .map(|f| f.detail.clone())
                         .unwrap_or_default(),
                 ),
+                CandidateStatus::NeedsAuth => (
+                    with_target_prefix(
+                        &c.target,
+                        c.failure.as_ref().map(|f| t(f.summary)).unwrap_or_default(),
+                    ),
+                    c.failure
+                        .as_ref()
+                        .map(|f| f.detail.clone())
+                        .unwrap_or_default(),
+                ),
                 CandidateStatus::Added => (
                     with_target_prefix(&c.target, t("Already added")),
                     String::new(),
@@ -88,7 +98,6 @@ pub fn build_host_candidates(s: &AppState) -> Vec<HostCandidateRow> {
                 key: c.key.clone().into(),
                 alias: c.alias.clone().into(),
                 destination: c.destination.clone().into(),
-                identity_file: c.identity_file.clone().into(),
                 target: c.target.clone().into(),
                 proxy: c.proxy.clone().into(),
                 status: c.status.code(),

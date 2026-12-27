@@ -99,6 +99,8 @@ pub struct SshEndpoint {
     pub identity_file: String,
     pub remote_socket: String,
     pub connect_timeout_secs: u64,
+    /// 该主机的 per-host ssh config 片段（`ssh -F`）。
+    pub config_file: Option<PathBuf>,
 }
 
 /// 当前活动主机的传输方式。

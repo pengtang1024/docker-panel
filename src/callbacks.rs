@@ -33,6 +33,7 @@ pub fn bind_callbacks(ui: &MainWindow, state: &SharedState) {
     bind_update(ui, &actions, state);
     super::callbacks_settings::bind_settings(ui, &actions, state);
     super::callbacks_hosts::bind(ui, &actions, state);
+    super::callbacks_ssh::bind(ui, &actions);
 }
 
 /// 启动时把持久化的配置灌回 Slint 属性

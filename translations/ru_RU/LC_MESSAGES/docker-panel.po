@@ -1177,8 +1177,8 @@ msgstr "Отсутствует подпись checksums.txt выпуска"
 msgid "Pick a host from ~/.ssh/config or fill in the details"
 msgstr "Выберите хост из ~/.ssh/config или заполните поля"
 
-msgid "{0} hosts found in ~/.ssh/config, known_hosts or key files"
-msgstr "Найдено хостов в ~/.ssh/config, known_hosts или файлах ключей: {0}"
+msgid "{0} hosts found in ~/.ssh/config"
+msgstr "В ~/.ssh/config найдено хостов: {0}"
 
 msgid "Selected"
 msgstr "Выбрано"
@@ -1299,3 +1299,123 @@ msgstr "Контейнеры на этом хосте не затрагиваю�
 
 msgid "Remote Docker socket (disk sampling only)"
 msgstr "Удалённый Docker-сокет (только опрос диска)"
+
+msgid "Invalid SSH user"
+msgstr "Недопустимое имя пользователя SSH"
+
+msgid "Invalid ProxyJump target"
+msgstr "Недопустимый адрес ProxyJump"
+
+msgid "Invalid extra SSH options"
+msgstr "Недопустимые дополнительные параметры SSH"
+
+msgid "Authentication required"
+msgstr "Требуется аутентификация"
+
+msgid "Password"
+msgstr "Пароль"
+
+msgid "Key passphrase"
+msgstr "Парольная фраза ключа"
+
+msgid "Verification code"
+msgstr "Код подтверждения"
+
+msgid "Connect"
+msgstr "Подключить"
+
+msgid "Unknown host key"
+msgstr "Неизвестный ключ хоста"
+
+msgid "The authenticity of {0} cannot be established. Verify the fingerprint before connecting."
+msgstr "Не удалось установить подлинность {0}. Проверьте отпечаток перед подключением."
+
+msgid "Trust and connect"
+msgstr "Доверять и подключить"
+
+msgid "Host key not trusted"
+msgstr "Ключ хоста не доверен"
+
+msgid "Failed to read host key: {0}"
+msgstr "Не удалось прочитать ключ хоста: {0}"
+
+msgid "Failed to read host key through ProxyJump: {0}"
+msgstr "Не удалось прочитать ключ хоста через ProxyJump: {0}"
+
+msgid "Import"
+msgstr "Импорт"
+
+msgid "Connection"
+msgstr "Подключение"
+
+msgid "Auth"
+msgstr "Авторизация"
+
+msgid "Advanced"
+msgstr "Дополнительно"
+
+msgid "Manual connection"
+msgstr "Ручное подключение"
+
+msgid "User (optional)"
+msgstr "Пользователь (необязательно)"
+
+msgid "Leave empty to follow ssh config"
+msgstr "Оставьте пустым, чтобы использовать ssh config"
+
+msgid "ProxyJump (optional)"
+msgstr "ProxyJump (необязательно)"
+
+msgid "bastion or user@host:port"
+msgstr "например, bastion или user@host:port"
+
+msgid "Authentication method"
+msgstr "Способ аутентификации"
+
+msgid "Auto"
+msgstr "Авто"
+
+msgid "Agent"
+msgstr "Агент"
+
+msgid "Key"
+msgstr "Ключ"
+
+msgid "Keyboard-interactive"
+msgstr "Клавиатурный ввод"
+
+msgid "Private key paths (one per line, optional)"
+msgstr "Пути к приватным ключам (по одному в строке, необязательно)"
+
+msgid "Certificate files (one per line, optional)"
+msgstr "Файлы сертификатов (по одному в строке, необязательно)"
+
+msgid "Passwords and passphrases are requested in the app and only kept in memory for this session. Unknown host keys are confirmed in the app before connecting."
+msgstr "Пароли и парольные фразы запрашиваются в приложении и хранятся только в памяти до конца сеанса. Неизвестные ключи хостов подтверждаются в приложении перед подключением."
+
+msgid "Extra ssh_config options (one per line)"
+msgstr "Дополнительные параметры ssh_config (по одному в строке)"
+
+msgid "Connect timeout (seconds)"
+msgstr "Тайм-аут подключения (секунд)"
+
+msgid "Extra options are written inside this host's ssh_config block; Host, Match and Include are not allowed."
+msgstr "Дополнительные параметры записываются в блок ssh_config этого хоста; Host, Match и Include не допускаются."
+
+msgid "Host key changed"
+msgstr "Ключ хоста изменился"
+
+msgid "The host key for {0} has changed. This may indicate a man-in-the-middle attack. Verify the new fingerprint before continuing."
+msgstr "Ключ хоста {0} изменился. Это может означать атаку «человек посередине». Проверьте новый отпечаток перед продолжением."
+
+msgid "Replace key and connect"
+msgstr "Заменить ключ и подключить"
+
+msgid "Current host key"
+msgstr "Текущий ключ хоста"
+
+msgid "New host key"
+msgstr "Новый ключ хоста"
+
+msgid "Needs authentication"
+msgstr "Требуется аутентификация"

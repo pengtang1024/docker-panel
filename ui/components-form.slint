@@ -12,6 +12,8 @@ export component TextField inherits Rectangle {
     in-out property <bool> enabled: true;
     in-out property <string> font_family: "";
     in-out property <length> font_size: Theme.fs_md;
+    /// 密码 / 口令输入遮罩（SSH askpass 提示用）
+    in-out property <bool> mask: false;
 
     height: 38px;
     border-radius: Theme.r_md;
@@ -36,6 +38,7 @@ export component TextField inherits Rectangle {
                 color: Theme.ink;
                 font-family: root.font_family;
                 font-size: root.font_size;
+                input-type: root.mask ? InputType.password : InputType.text;
                 enabled: root.enabled;
             }
         }
@@ -58,6 +61,52 @@ export component TextField inherits Rectangle {
         text: root.error_msg;
         font-size: Theme.fs_xs;
         color: Theme.err;
+    }
+}
+
+// ============ TextArea — 多行文本输入（私钥列表 / 证书列表 / 额外 ssh_config） ============
+export component TextArea inherits Rectangle {
+    in-out property <string> text: "";
+    in-out property <string> placeholder: "";
+    in-out property <string> font_family: "";
+    in-out property <length> font_size: Theme.fs_sm;
+    in-out property <bool> enabled: true;
+    in-out property <length> area_height: 84px;
+
+    height: root.area_height;
+    border-radius: Theme.r_md;
+    background: Theme.bg;
+    border-width: 1px;
+    border-color: fs.has-focus && root.enabled ? Theme.ink : Theme.line;
+    clip: true;
+
+    fs := FocusScope {
+        width: 100%; height: 100%;
+        TextInput {
+            x: 12px;
+            y: 9px;
+            width: root.width - 24px;
+            height: root.height - 18px;
+            single-line: false;
+            wrap: word-wrap;
+            vertical-alignment: top;
+            text <=> root.text;
+            color: Theme.ink;
+            font-family: root.font_family;
+            font-size: root.font_size;
+            enabled: root.enabled;
+        }
+    }
+
+    if root.text == "" && fs.has-focus == false : VCenterText {
+        x: 12px;
+        y: 9px;
+        width: root.width - 24px;
+        text: root.placeholder;
+        color: Theme.ink_4;
+        font-family: root.font_family;
+        font-size: root.font_size;
+        wrap: word-wrap;
     }
 }
 

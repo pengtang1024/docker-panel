@@ -17,13 +17,11 @@ export struct HostRow {
 
 // 添加主机弹窗里的一条 ssh config 候选（扁平结构）。
 export struct HostCandidateRow {
-    /// 候选唯一键（自动发现为 alias:/ip: 前缀，不展示；点击动作回传它）
+    /// 候选唯一键（alias: 前缀，不展示；点击动作回传它）
     key: string,
     alias: string,
-    /// 实际 ssh 目标：ssh config 别名，或自动发现的 user@IP
+    /// 实际 ssh 目标：ssh config 别名
     destination: string,
-    /// 自动发现匹配到的私钥路径（空 = 走 ssh config / agent）
-    identity_file: string,
     target: string,
     proxy: string,
     /// 0 待检测 / 1 检测中 / 2 可用 / 3 失败 / 4 添加中 / 5 已添加
@@ -42,15 +40,22 @@ export global HostsState {
     in-out property <bool> dialog_open: false;
     in-out property <bool> editing: false;
     in-out property <bool> form_is_local: false;
-    /// 手动填写区是否展开（新增时默认收起，只露出 ssh config 候选）
-    in-out property <bool> form_advanced_open: false;
+    /// 连接编辑页：0 导入 / 1 连接 / 2 认证 / 3 高级
+    in-out property <int> form_tab: 0;
     /// ~/.ssh/config 的候选与探测状态（打开新增弹窗时由 Rust 填充）
     in-out property <[HostCandidateRow]> candidates: [];
     in-out property <string> form_id: "";
     in-out property <string> form_label: "";
     in-out property <string> form_destination: "";
     in-out property <string> form_port: "22";
+    in-out property <string> form_user: "";
     in-out property <string> form_identity: "";
+    in-out property <string> form_certificates: "";
+    in-out property <string> form_proxy_jump: "";
+    in-out property <string> form_extra_options: "";
+    /// 0 Auto / 1 Agent / 2 Key / 3 Password / 4 KeyboardInteractive
+    in-out property <int> form_auth: 0;
+    in-out property <string> form_timeout: "8";
     in-out property <string> form_socket: "/var/run/docker.sock";
     in-out property <string> form_status: "";
     /// 五步诊断链（①✓ ②✕ …；等宽字体展示）

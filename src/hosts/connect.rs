@@ -24,7 +24,13 @@ pub struct Probe {
 }
 
 /// 建立一台主机的运行期连接（本地直连 / SSH dial-stdio）。
-pub async fn connect_runtime(config: &HostConfig) -> Result<ConnectedHost, String> {
+///
+/// `allow_ui = true` 允许 askpass 在需要密码/口令/2FA 时弹应用内提示；
+/// 后台探测必须为 `false`，只使用已缓存的会话凭据，不打扰用户。
+pub async fn connect_runtime_with_prompt(
+    config: &HostConfig,
+    allow_ui: bool,
+) -> Result<ConnectedHost, String> {
     match config.kind {
         HostKind::Local => {
             let socket = crate::docker::local_socket_path();
@@ -54,19 +60,43 @@ pub async fn connect_runtime(config: &HostConfig) -> Result<ConnectedHost, Strin
                 .ssh
                 .as_ref()
                 .ok_or_else(|| t("SSH host is missing connection settings"))?;
-            let addr = ssh_url(&ssh.destination, ssh.port);
+            let addr = ssh_url(&ssh.destination, ssh.port.unwrap_or(22));
+            // per-host 覆盖项（User/Port/IdentityFile/ProxyJump/高级指令）写成
+            // 独立 config 片段，通过 `-F` 交给系统 ssh；不改写 ~/.ssh/config。
+            let config_file = crate::ssh::config::materialize(&config.id, ssh)?;
+            // 主机密钥：已有 known_hosts 条目交给 ssh Strict 校验；没有时扫描指纹，
+            // 用户确认后写入生效的 known_hosts；后台探测不允许弹窗。
+            {
+                let config_file = config_file.clone();
+                let target = ssh.destination.clone();
+                let checked = tokio::task::spawn_blocking(move || {
+                    crate::ssh::known_hosts::ensure_trusted(&config_file, &target, allow_ui)
+                })
+                .await;
+                match checked {
+                    Ok(Ok(())) => {}
+                    Ok(Err(e)) => return Err(e),
+                    Err(_) => return Err(t("Host key not trusted")),
+                }
+            }
             let mut options = SshOptions::new()
                 // 严格校验 known_hosts；未知主机密钥由 UI 提示先在终端确认。
                 .with_known_hosts_check(KnownHosts::Strict)
+                .with_config_file(config_file.to_string_lossy().into_owned())
                 .with_connect_timeout(std::time::Duration::from_secs(
                     ssh.connect_timeout_secs.clamp(1, 60),
                 ))
                 .with_channel_acquire_timeout(std::time::Duration::from_secs(
                     ssh.connect_timeout_secs.clamp(1, 60) + 5,
                 ));
-            let identity = expand_tilde(&ssh.identity_file);
-            if !identity.is_empty() {
-                options = options.with_keypair_path(identity.clone());
+            let auth_session =
+                crate::ssh::askpass::register_session(&config.id, &config.label, allow_ui);
+            if let Some(session) = auth_session.as_ref() {
+                for (key, value) in &session.envs {
+                    options = options.with_env(key.clone(), value.clone());
+                }
+                // 有 askpass helper 才允许交互认证；未知主机密钥仍由 Strict 拒绝。
+                options = options.with_batch_mode(false);
             }
             // 非默认 socket 才覆盖远端命令：默认路径保持上游行为不变。
             let remote_socket = ssh.remote_socket.trim();
@@ -82,27 +112,52 @@ pub async fn connect_runtime(config: &HostConfig) -> Result<ConnectedHost, Strin
                     "dial-stdio".to_string(),
                 ]);
             }
-            let client =
-                Docker::connect_with_ssh_options(&addr, 10, bollard::API_DEFAULT_VERSION, options)
-                    .map_err(|e| trf("Failed to create SSH Docker client: {0}", &[&e.to_string()]))?
-                    .negotiate_version()
-                    .await
-                    .map_err(|e| {
-                        trf(
-                    "SSH connection failed (check key/known_hosts and the remote docker CLI): {0}",
-                    &[&e.to_string()],
+            let outcome = async {
+                let client = Docker::connect_with_ssh_options(
+                    &addr,
+                    10,
+                    bollard::API_DEFAULT_VERSION,
+                    options,
                 )
-                    })?;
-            // dial-stdio 需要远端 docker CLI；用一次 info 验证权限与守护进程状态。
-            probe(&client).await?;
+                .map_err(|e| {
+                    trf("Failed to create SSH Docker client: {0}", &[&e.to_string()])
+                })?
+                .negotiate_version()
+                .await
+                .map_err(|e| {
+                    trf(
+                        "SSH connection failed (check key/known_hosts and the remote docker CLI): {0}",
+                        &[&e.to_string()],
+                    )
+                })?;
+                // dial-stdio 需要远端 docker CLI；用一次 info 验证权限与守护进程状态。
+                probe(&client).await?;
+                Ok::<Docker, String>(client)
+            }
+            .await;
+            let client = match outcome {
+                Ok(client) => {
+                    if let Some(session) = auth_session.as_ref() {
+                        crate::ssh::askpass::commit_session(&session.token);
+                    }
+                    client
+                }
+                Err(e) => {
+                    if let Some(session) = auth_session.as_ref() {
+                        crate::ssh::askpass::discard_session(&session.token);
+                    }
+                    return Err(e);
+                }
+            };
             Ok(ConnectedHost {
                 client,
                 endpoint: crate::docker::ActiveTarget::Ssh(crate::docker::SshEndpoint {
                     destination: ssh.destination.clone(),
-                    port: ssh.port,
-                    identity_file: identity,
+                    port: ssh.port.unwrap_or(22),
+                    identity_file: ssh.identity_files.first().cloned().unwrap_or_default(),
                     remote_socket: ssh.remote_socket.clone(),
                     connect_timeout_secs: ssh.connect_timeout_secs,
+                    config_file: Some(config_file),
                 }),
             })
         }

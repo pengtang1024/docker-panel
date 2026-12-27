@@ -22,12 +22,18 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
             hs.set_editing(false);
             hs.set_dialog_open(true);
             hs.set_form_is_local(false);
-            hs.set_form_advanced_open(false);
+            hs.set_form_tab(0);
             hs.set_form_id(SharedString::from(""));
             hs.set_form_label(SharedString::from(""));
             hs.set_form_destination(SharedString::from(""));
             hs.set_form_port(SharedString::from("22"));
+            hs.set_form_user(SharedString::from(""));
             hs.set_form_identity(SharedString::from(""));
+            hs.set_form_certificates(SharedString::from(""));
+            hs.set_form_proxy_jump(SharedString::from(""));
+            hs.set_form_extra_options(SharedString::from(""));
+            hs.set_form_auth(0);
+            hs.set_form_timeout(SharedString::from("8"));
             hs.set_form_socket(SharedString::from("/var/run/docker.sock"));
             hs.set_form_status(SharedString::from(""));
             hs.set_form_steps(SharedString::from(""));
@@ -50,8 +56,8 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
             hs.set_editing(true);
             hs.set_dialog_open(true);
             hs.set_form_is_local(cfg.kind == crate::hosts::HostKind::Local);
-            // 编辑已有主机时直接展开手动字段：隐藏用户当初填过的值没有意义。
-            hs.set_form_advanced_open(cfg.kind != crate::hosts::HostKind::Local);
+            // 编辑已有主机直接落在「连接」页：隐藏用户当初填过的值没有意义。
+            hs.set_form_tab(1);
             host_switch::cancel_picker(&s);
             hs.set_form_id(SharedString::from(cfg.id.as_str()));
             let label = if cfg.kind == crate::hosts::HostKind::Local {
@@ -62,13 +68,35 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
             hs.set_form_label(SharedString::from(label.as_str()));
             if let Some(ssh) = cfg.ssh.as_ref() {
                 hs.set_form_destination(SharedString::from(ssh.destination.as_str()));
-                hs.set_form_port(SharedString::from(ssh.port.to_string()));
-                hs.set_form_identity(SharedString::from(ssh.identity_file.as_str()));
+                let port = ssh
+                    .port
+                    .map(|port| port.to_string())
+                    .unwrap_or_else(|| "22".to_string());
+                hs.set_form_port(SharedString::from(port.as_str()));
+                hs.set_form_user(SharedString::from(
+                    ssh.user.clone().unwrap_or_default().as_str(),
+                ));
+                let identity = ssh.identity_files.join("\n");
+                hs.set_form_identity(SharedString::from(identity.as_str()));
+                let certs = ssh.certificate_files.join("\n");
+                hs.set_form_certificates(SharedString::from(certs.as_str()));
+                hs.set_form_proxy_jump(SharedString::from(ssh.proxy_jump.as_str()));
+                hs.set_form_extra_options(SharedString::from(ssh.extra_options.as_str()));
+                hs.set_form_auth(ssh.auth.code());
+                hs.set_form_timeout(SharedString::from(
+                    ssh.connect_timeout_secs.to_string().as_str(),
+                ));
                 hs.set_form_socket(SharedString::from(ssh.remote_socket.as_str()));
             } else {
                 hs.set_form_destination(SharedString::from(""));
                 hs.set_form_port(SharedString::from("22"));
+                hs.set_form_user(SharedString::from(""));
                 hs.set_form_identity(SharedString::from(""));
+                hs.set_form_certificates(SharedString::from(""));
+                hs.set_form_proxy_jump(SharedString::from(""));
+                hs.set_form_extra_options(SharedString::from(""));
+                hs.set_form_auth(0);
+                hs.set_form_timeout(SharedString::from("8"));
                 hs.set_form_socket(SharedString::from("/var/run/docker.sock"));
             }
             hs.set_form_status(SharedString::from(""));
@@ -169,7 +197,13 @@ fn read_form(ui: &MainWindow) -> HostForm {
         label: hs.get_form_label().to_string(),
         destination: hs.get_form_destination().to_string(),
         port: hs.get_form_port().to_string(),
+        user: hs.get_form_user().to_string(),
         identity_file: hs.get_form_identity().to_string(),
+        certificate_files: hs.get_form_certificates().to_string(),
+        proxy_jump: hs.get_form_proxy_jump().to_string(),
+        extra_options: hs.get_form_extra_options().to_string(),
+        auth: crate::hosts::AuthMode::from_code(hs.get_form_auth()),
+        timeout: hs.get_form_timeout().to_string(),
         remote_socket: hs.get_form_socket().to_string(),
     }
 }

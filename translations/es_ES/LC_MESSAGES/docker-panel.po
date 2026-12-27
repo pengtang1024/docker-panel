@@ -1176,8 +1176,8 @@ msgstr "Falta la firma de checksums.txt en la versión"
 msgid "Pick a host from ~/.ssh/config or fill in the details"
 msgstr "Elige un host de ~/.ssh/config o rellena los datos"
 
-msgid "{0} hosts found in ~/.ssh/config, known_hosts or key files"
-msgstr "Se encontraron {0} hosts en ~/.ssh/config, known_hosts o archivos de clave"
+msgid "{0} hosts found in ~/.ssh/config"
+msgstr "{0} hosts encontrados en ~/.ssh/config"
 
 msgid "Selected"
 msgstr "Seleccionado"
@@ -1298,3 +1298,123 @@ msgstr "Los contenedores de ese host no se ven afectados."
 
 msgid "Remote Docker socket (disk sampling only)"
 msgstr "Socket de Docker remoto (solo muestreo de disco)"
+
+msgid "Invalid SSH user"
+msgstr "Usuario SSH no válido"
+
+msgid "Invalid ProxyJump target"
+msgstr "Destino ProxyJump no válido"
+
+msgid "Invalid extra SSH options"
+msgstr "Opciones SSH adicionales no válidas"
+
+msgid "Authentication required"
+msgstr "Se requiere autenticación"
+
+msgid "Password"
+msgstr "Contraseña"
+
+msgid "Key passphrase"
+msgstr "Frase de contraseña de la clave"
+
+msgid "Verification code"
+msgstr "Código de verificación"
+
+msgid "Connect"
+msgstr "Conectar"
+
+msgid "Unknown host key"
+msgstr "Clave de host desconocida"
+
+msgid "The authenticity of {0} cannot be established. Verify the fingerprint before connecting."
+msgstr "No se puede establecer la autenticidad de {0}. Verifica la huella antes de conectar."
+
+msgid "Trust and connect"
+msgstr "Confiar y conectar"
+
+msgid "Host key not trusted"
+msgstr "Clave de host no confiable"
+
+msgid "Failed to read host key: {0}"
+msgstr "No se pudo leer la clave de host: {0}"
+
+msgid "Failed to read host key through ProxyJump: {0}"
+msgstr "No se pudo leer la clave de host a través de ProxyJump: {0}"
+
+msgid "Import"
+msgstr "Importar"
+
+msgid "Connection"
+msgstr "Conexión"
+
+msgid "Auth"
+msgstr "Autenticación"
+
+msgid "Advanced"
+msgstr "Avanzado"
+
+msgid "Manual connection"
+msgstr "Conexión manual"
+
+msgid "User (optional)"
+msgstr "Usuario (opcional)"
+
+msgid "Leave empty to follow ssh config"
+msgstr "Déjelo vacío para seguir la configuración ssh"
+
+msgid "ProxyJump (optional)"
+msgstr "ProxyJump (opcional)"
+
+msgid "bastion or user@host:port"
+msgstr "p. ej. bastion o user@host:port"
+
+msgid "Authentication method"
+msgstr "Método de autenticación"
+
+msgid "Auto"
+msgstr "Automático"
+
+msgid "Agent"
+msgstr "Agente"
+
+msgid "Key"
+msgstr "Clave"
+
+msgid "Keyboard-interactive"
+msgstr "Interactivo por teclado"
+
+msgid "Private key paths (one per line, optional)"
+msgstr "Rutas de claves privadas (una por línea, opcional)"
+
+msgid "Certificate files (one per line, optional)"
+msgstr "Archivos de certificado (uno por línea, opcional)"
+
+msgid "Passwords and passphrases are requested in the app and only kept in memory for this session. Unknown host keys are confirmed in the app before connecting."
+msgstr "Las contraseñas y frases de contraseña se solicitan en la aplicación y solo se mantienen en memoria durante esta sesión. Las claves de host desconocidas se confirman en la aplicación antes de conectar."
+
+msgid "Extra ssh_config options (one per line)"
+msgstr "Opciones ssh_config adicionales (una por línea)"
+
+msgid "Connect timeout (seconds)"
+msgstr "Tiempo de conexión (segundos)"
+
+msgid "Extra options are written inside this host's ssh_config block; Host, Match and Include are not allowed."
+msgstr "Las opciones adicionales se escriben dentro del bloque ssh_config de este host; no se permiten Host, Match ni Include."
+
+msgid "Host key changed"
+msgstr "La clave de host ha cambiado"
+
+msgid "The host key for {0} has changed. This may indicate a man-in-the-middle attack. Verify the new fingerprint before continuing."
+msgstr "La clave de host de {0} ha cambiado. Esto puede indicar un ataque de intermediario. Verifica la nueva huella antes de continuar."
+
+msgid "Replace key and connect"
+msgstr "Sustituir clave y conectar"
+
+msgid "Current host key"
+msgstr "Clave de host actual"
+
+msgid "New host key"
+msgstr "Nueva clave de host"
+
+msgid "Needs authentication"
+msgstr "Requiere autenticación"

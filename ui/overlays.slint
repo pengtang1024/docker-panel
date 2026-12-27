@@ -22,6 +22,7 @@ import { SettingsDialog } from "settings-dialog.slint";
 import { UpdateState } from "update-state.slint";
 import { SettingsState } from "settings-state.slint";
 import { HostDialog } from "host-dialog.slint";
+import { SshPromptDialog } from "ssh-prompt.slint";
 
 export component Overlays inherits Rectangle {
     // —— 排序菜单 ——
@@ -99,6 +100,8 @@ export component Overlays inherits Rectangle {
     callback host_menu_edit(string);
     callback host_menu_remove(string);
     callback host_candidates_refresh();
+    callback ssh_prompt_confirm();
+    callback ssh_prompt_cancel();
     // —— 确认弹窗动作（app.slint 注入 AppActions）——
     callback confirm_confirm();
     callback confirm_cancel();
@@ -232,6 +235,11 @@ export component Overlays inherits Rectangle {
         delete => { root.host_delete(); }
         candidate_action(alias) => { root.host_candidate_action(alias); }
         candidates_refresh => { root.host_candidates_refresh(); }
+    }
+
+    SshPromptDialog {
+        confirm => { root.ssh_prompt_confirm(); }
+        cancel => { root.ssh_prompt_cancel(); }
     }
 
     ConfirmDialog {

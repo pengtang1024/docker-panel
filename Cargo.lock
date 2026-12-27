@@ -930,7 +930,7 @@ dependencies = [
 
 [[package]]
 name = "docker-panel"
-version = "0.13.3"
+version = "0.14.0"
 dependencies = [
  "anyhow",
  "arboard",
@@ -949,7 +949,7 @@ dependencies = [
 
 [[package]]
 name = "docker-panel-launcher"
-version = "0.13.3"
+version = "0.14.0"
 dependencies = [
  "base64",
  "ed25519-dalek",
@@ -3118,8 +3118,6 @@ dependencies = [
 [[package]]
 name = "openssh"
 version = "0.11.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d534c4bfecb0ed71dea4db444a5922a294d15cf40e700548f27295e1feb0ef18"
 dependencies = [
  "libc",
  "once_cell",

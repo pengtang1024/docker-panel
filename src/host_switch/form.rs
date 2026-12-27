@@ -4,7 +4,7 @@
 //! SSH 目标先经 [`parse_ssh_target`] 归一（粘贴整条 ssh 命令也能用），
 //! 校验失败只回写弹窗状态，不落盘、不影响已有主机。
 
-use crate::hosts::{self, HostConfig, HostKind, ProbeFailure, ProbeStage, SshConfig};
+use crate::hosts::{self, AuthMode, HostConfig, HostKind, SshConfig};
 use crate::i18n::{t, trf};
 use crate::models::Msg;
 use crate::ui_state::SharedState;
@@ -19,8 +19,22 @@ struct Normalized {
     label: String,
     destination: String,
     port: u16,
-    identity_file: String,
+    user: Option<String>,
+    identity_files: Vec<String>,
+    certificate_files: Vec<String>,
+    proxy_jump: String,
+    extra_options: String,
+    auth: AuthMode,
+    timeout_secs: u64,
     remote_socket: String,
+}
+
+fn split_lines(raw: &str) -> Vec<String> {
+    raw.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
 /// 把表单里的原始字符串归一成可校验的 SSH 参数。
@@ -38,11 +52,29 @@ fn normalize(form: &HostForm) -> Result<Normalized, String> {
         "" => 22,
         raw => raw.parse().map_err(|_| t("SSH port must be a number"))?,
     };
-    let identity_file = if form.identity_file.trim().is_empty() {
-        parsed.identity.unwrap_or_default()
-    } else {
-        form.identity_file.trim().to_string()
+    let mut identity_files = split_lines(&form.identity_file);
+    if identity_files.is_empty() {
+        if let Some(identity) = parsed.identity {
+            let identity = identity.trim();
+            if !identity.is_empty() {
+                identity_files.push(identity.to_string());
+            }
+        }
+    }
+    let user = form.user.trim();
+    let user = (!user.is_empty()).then(|| user.to_string());
+    let certificate_files = split_lines(&form.certificate_files);
+    let proxy_jump = form.proxy_jump.trim().to_string();
+    let extra_options = form.extra_options.trim().to_string();
+    let timeout_secs: u64 = match form.timeout.trim() {
+        "" => 8,
+        raw => raw
+            .parse()
+            .map_err(|_| t("Connection timeout must be between 1 and 60 seconds"))?,
     };
+    if !(1..=60).contains(&timeout_secs) {
+        return Err(t("Connection timeout must be between 1 and 60 seconds"));
+    }
     let remote_socket = if form.remote_socket.trim().is_empty() {
         "/var/run/docker.sock".to_string()
     } else {
@@ -60,9 +92,29 @@ fn normalize(form: &HostForm) -> Result<Normalized, String> {
         label,
         destination,
         port,
-        identity_file,
+        user,
+        identity_files,
+        certificate_files,
+        proxy_jump,
+        extra_options,
+        auth: form.auth,
+        timeout_secs,
         remote_socket,
     })
+}
+
+fn apply_normalized(ssh: &mut SshConfig, n: &Normalized) {
+    ssh.destination = n.destination.clone();
+    // 旧表单默认 22 的含义是「不覆盖 ssh config 的端口」，None 才是继承。
+    ssh.port = (n.port != 22).then_some(n.port);
+    ssh.user = n.user.clone();
+    ssh.identity_files = n.identity_files.clone();
+    ssh.certificate_files = n.certificate_files.clone();
+    ssh.proxy_jump = n.proxy_jump.clone();
+    ssh.extra_options = n.extra_options.clone();
+    ssh.auth = n.auth;
+    ssh.connect_timeout_secs = n.timeout_secs;
+    ssh.remote_socket = n.remote_socket.clone();
 }
 
 /// 名称为空时从目标推导一个可读名称：`deploy@10.0.0.5:2222` → `10.0.0.5`。
@@ -104,7 +156,7 @@ pub fn save_host(state: SharedState, form: HostForm) {
                 let state_s = state.clone();
                 if let Ok(s) = state.lock() {
                     s.rt.spawn(async move {
-                        let _ = connect_and_update(&state_s, &id).await;
+                        let _ = connect_and_update(&state_s, &id, true).await;
                     });
                 }
             }
@@ -153,15 +205,12 @@ fn apply_form(state: &SharedState, form: HostForm) -> Result<(String, bool), Str
                 .ok_or_else(|| t("Host not found"))?
                 .config
                 .clone();
+            // 保留表单里没有暴露的 v2 字段（user / 证书 / 跳板 / 高级指令 / 认证方式）。
+            let mut ssh = cfg.ssh.unwrap_or_else(SshConfig::default);
+            apply_normalized(&mut ssh, &n);
             cfg.label = n.label;
             cfg.kind = HostKind::Ssh;
-            cfg.ssh = Some(SshConfig {
-                destination: n.destination,
-                port: n.port,
-                identity_file: n.identity_file,
-                remote_socket: n.remote_socket,
-                connect_timeout_secs: 8,
-            });
+            cfg.ssh = Some(ssh);
             cfg.validate()?;
             let reconnect = s.hosts.update(cfg)?;
             let _ = s.hosts.save();
@@ -182,18 +231,14 @@ fn apply_form(state: &SharedState, form: HostForm) -> Result<(String, bool), Str
                 ));
             }
             let id = hosts::new_host_id(&n.label, &n.destination);
+            let mut ssh = SshConfig::default();
+            apply_normalized(&mut ssh, &n);
             let cfg = HostConfig {
                 id: id.clone(),
                 label: n.label,
                 kind: HostKind::Ssh,
                 enabled: true,
-                ssh: Some(SshConfig {
-                    destination: n.destination,
-                    port: n.port,
-                    identity_file: n.identity_file,
-                    remote_socket: n.remote_socket,
-                    connect_timeout_secs: 8,
-                }),
+                ssh: Some(ssh),
             };
             cfg.validate()?;
             s.hosts.add(cfg)?;
@@ -227,55 +272,21 @@ pub fn test_form(state: SharedState, form: HostForm) {
             label: "test".into(),
             kind: HostKind::Ssh,
             enabled: true,
-            ssh: Some(SshConfig {
-                destination: n.destination,
-                port: n.port,
-                identity_file: n.identity_file,
-                remote_socket: n.remote_socket,
-                connect_timeout_secs: 8,
+            ssh: Some({
+                let mut ssh = SshConfig::default();
+                apply_normalized(&mut ssh, &n);
+                ssh
             }),
         };
         if let Err(e) = cfg.validate() {
             finish_form(&state, e);
             return;
         }
-        // ①-④ 先用系统 ssh 预检（能拿到 stderr 做归因），⑤ 再由 bollard 真正建连。
-        let (dest, socket, identity) = cfg
-            .ssh
-            .as_ref()
-            .map(|ssh| {
-                (
-                    ssh.destination.clone(),
-                    ssh.remote_socket.clone(),
-                    ssh.identity_file.clone(),
-                )
-            })
-            .unwrap_or_default();
-        let preflight = tokio::task::spawn_blocking(move || {
-            hosts::probe_ssh_with_identity(&dest, &socket, &identity)
-        })
-        .await;
-        match preflight {
-            Ok(Ok(_)) => {}
-            Ok(Err(failure)) => {
-                finish_steps(&state, steps_failed(failure_step(&failure)));
-                let text = if failure.detail.is_empty() {
-                    t(failure.summary)
-                } else {
-                    format!("{} · {}", t(failure.summary), failure.detail)
-                };
-                finish_form(&state, text);
-                return;
-            }
-            Err(_) => {
-                finish_steps(&state, steps_failed(1));
-                finish_form(&state, t("Application connection failed"));
-                return;
-            }
-        }
-        finish_steps(&state, steps_pending());
+        // 直接走完整连接（含主机密钥确认 / askpass / Docker 探测）。不再单独
+        // 用 BatchMode 预检：密码、口令与 2FA 主机必须能在测试连接里交互。
+        finish_steps(&state, steps_connecting());
         let _guard = CONNECT_LOCK.lock().await;
-        match hosts::connect_runtime(&cfg).await {
+        match hosts::connect_runtime_with_prompt(&cfg, true).await {
             Ok(connected) => {
                 let probe = hosts::probe(&connected.client).await;
                 match probe {
@@ -304,7 +315,7 @@ pub fn test_form(state: SharedState, form: HostForm) {
                 }
             }
             Err(e) => {
-                finish_steps(&state, steps_failed(5));
+                finish_steps(&state, steps_failed(connect_failure_step(&e)));
                 finish_form(&state, trf("Connection failed: {0}", &[&e]));
             }
         }
@@ -331,8 +342,8 @@ fn steps_line(marks: [&str; 5]) -> String {
         .join(" ")
 }
 
-fn steps_pending() -> String {
-    steps_line(["✓", "✓", "✓", "✓", "…"])
+fn steps_connecting() -> String {
+    steps_line(["…", "…", "…", "…", "…"])
 }
 
 fn steps_ok() -> String {
@@ -353,18 +364,36 @@ fn steps_failed(step: usize) -> String {
     steps_line(marks)
 }
 
-fn failure_step(failure: &ProbeFailure) -> usize {
-    // 参数层错误（socket 白名单不通过）落在第④步，而不是「SSH 不可达」。
-    if failure.summary == "Invalid Docker socket" {
+/// 从完整连接错误文案粗略归因到五步链（连接本身已由 bollard/askpass 完成）。
+fn connect_failure_step(err: &str) -> usize {
+    let lower = err.to_ascii_lowercase();
+    if lower.contains("docker") && (lower.contains("socket") || lower.contains("daemon")) {
         return 4;
     }
-    match failure.stage {
-        ProbeStage::Ssh => 1,
-        ProbeStage::Auth | ProbeStage::HostKey => 2,
-        ProbeStage::DockerCli => 3,
-        ProbeStage::Socket | ProbeStage::Permission => 4,
-        ProbeStage::App => 5,
+    if lower.contains("docker")
+        && (lower.contains("not found")
+            || lower.contains("dial-stdio")
+            || lower.contains("executable")
+            || lower.contains("command"))
+    {
+        return 3;
     }
+    if [
+        "host key",
+        "unknown host key",
+        "not trusted",
+        "authentication",
+        "permission denied",
+        "password",
+        "askpass",
+        "publickey",
+    ]
+    .iter()
+    .any(|needle| lower.contains(needle))
+    {
+        return 2;
+    }
+    5
 }
 
 #[cfg(test)]

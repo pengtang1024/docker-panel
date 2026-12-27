@@ -7,6 +7,26 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.14.0] - 2026-12-27
+
+### 新增
+
+- **SSH 连接编辑弹窗重做**：改为「导入 / 连接 / 认证 / 高级」四页。导入页只列 `~/.ssh/config` 的具体别名并显示解析后的目标与跳板；连接页支持名称、目标、User、Port、ProxyJump；认证页支持多私钥（每行一把）、证书、认证方式（自动 / Agent / 密钥 / 密码 / 键盘交互）；高级页支持远程 Docker socket、连接超时（1–60s）和额外 `ssh_config` 指令。
+- **SSH 档案 v2**：`hosts.json` 升至 `schema_version: 2`，新增 `user`、可选 `port`（省略即继承 ssh config）、`identity_files`、`certificate_files`、`proxy_jump`、`extra_options`、`auth`；旧版单 `identity_file` 与 `port: 22` 自动迁移，旧配置仍可读取。
+- **应用内交互认证（askpass）**：通过 broker + 辅助进程模式支持密码、私钥口令、keyboard-interactive / 2FA；在应用内弹窗输入，默认只在本次会话内存中保留，连接成功后才提交主机缓存（失败/取消丢弃，输错可重试）；后台探测不弹窗，候选行显示「需要认证」并允许直接「添加并连接」。
+- **主机密钥确认与变更替换**：首次连接在应用内展示 SHA256 指纹，确认后写入生效 known_hosts；连接时对已知主机重新核对，密钥变更时展示当前/新指纹并阻止连接，只有用户明确「替换密钥并连接」才用 `ssh-keygen -R` 后追加新密钥。
+- **测试连接走完整链路**：不再使用非交互预检，密码 / 口令 / 2FA / 主机密钥确认都可在测试连接时交互；失败仍按 ①-⑤ 诊断链归因（粗略匹配认证、docker CLI、socket 等）。
+- **SSH 传输补丁**：vendor `openssh` 允许关闭硬编码 `BatchMode=yes` 并向初始 `ssh` 进程注入 askpass 环境；bollard 透传 `envs` / `batch_mode`；Docker-over-SSH 连接通过 per-host `ssh -F` 片段（0600，`~/.cache/docker-panel/ssh/`）使用档案覆盖项，不改写 `~/.ssh/config`。
+
+### 变更
+
+- **移除 0.13.3 的启发式自动发现**：不再按 `~/.ssh/<IP>_*` 私钥文件名、known_hosts 明文 IP、默认 root、同 host key 复用私钥来猜主机；候选只来自 `~/.ssh/config` 的别名，known_hosts 仅用于主机密钥校验。弹窗标题只统计 `~/.ssh/config` 主机数。
+- 删除 `src/hosts/discovery.rs` 及其测试；`ssh_config` 解析器精简为只收集别名。
+
+### 文档
+
+- 新增 [SSH 全能力设计（配置 / 认证 / 终端 / SFTP / 隧道）](docs/design/ssh-client.md)；更新 [主机添加/管理交互设计](docs/design/host-onboarding.md)、[架构](docs/architecture.md)、[配置手册](docs/configuration.md) 与 README；同步六种语言的新增界面文案。
+
 ## [0.13.3] - 2026-12-27
 
 ### 新增
@@ -720,6 +740,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.14.0]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...0.14.0
 [0.13.3]: https://github.com/pengtang1024/docker-panel/compare/0.13.2...0.13.3
 [0.13.2]: https://github.com/pengtang1024/docker-panel/compare/0.13.1...0.13.2
 [0.13.1]: https://github.com/pengtang1024/docker-panel/compare/0.13.0...0.13.1

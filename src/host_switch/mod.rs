@@ -39,7 +39,13 @@ pub struct HostForm {
     pub label: String,
     pub destination: String,
     pub port: String,
+    pub user: String,
     pub identity_file: String,
+    pub certificate_files: String,
+    pub proxy_jump: String,
+    pub extra_options: String,
+    pub auth: crate::hosts::AuthMode,
+    pub timeout: String,
     pub remote_socket: String,
 }
 
@@ -99,7 +105,7 @@ pub fn switch_to(state: SharedState, id: String, force: bool) {
             return;
         };
         let _guard = CONNECT_LOCK.lock().await;
-        let res = hosts::connect_runtime(&config).await;
+        let res = hosts::connect_runtime_with_prompt(&config, true).await;
         let Ok(mut s) = state_t.lock() else {
             crate::lock::poison("host_switch::switch_to::apply");
             return;
@@ -167,6 +173,7 @@ pub fn delete_host(state: SharedState, id: String) {
     if !removed {
         return;
     }
+    crate::ssh::askpass::clear_host_credentials(&id);
     send_msg(&state, Msg::HostsChanged);
     send_msg(&state, Msg::HostDialogClose);
     if was_active {

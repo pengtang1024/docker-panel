@@ -72,6 +72,9 @@ fn get_over_dial_stdio(ssh: &crate::docker::SshEndpoint, path: &str) -> Result<V
     use std::process::{Command, Stdio};
 
     let mut cmd = Command::new("ssh");
+    if let Some(config) = ssh.config_file.as_ref() {
+        cmd.arg("-F").arg(config);
+    }
     cmd.arg("-o")
         .arg("BatchMode=yes")
         .arg("-o")

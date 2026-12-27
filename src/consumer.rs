@@ -225,6 +225,24 @@ fn apply_ui(state: &SharedState, ui_weak: &Weak<MainWindow>, pending: &mut Drain
         if let Some(v) = res.host_dialog_open {
             hs.set_dialog_open(v);
         }
+        if let Some(view) = res.ssh_prompt.as_ref() {
+            let ps = ui.global::<SshPromptState>();
+            ps.set_title(SharedString::from(view.title.as_str()));
+            ps.set_message(SharedString::from(view.message.as_str()));
+            ps.set_detail(SharedString::from(view.detail.as_str()));
+            ps.set_input_label(SharedString::from(view.input_label.as_str()));
+            ps.set_confirm_label(SharedString::from(view.confirm_label.as_str()));
+            ps.set_cancel_label(SharedString::from(view.cancel_label.as_str()));
+            ps.set_show_input(view.show_input);
+            ps.set_mask_input(view.mask_input);
+            ps.set_input(SharedString::from(""));
+            ps.set_open(true);
+        }
+        if res.ssh_prompt_close == Some(true) {
+            let ps = ui.global::<SshPromptState>();
+            ps.set_open(false);
+            ps.set_input(SharedString::from(""));
+        }
         if res.is_set(UiFlag::CloseDrawer) {
             ui.set_drawer_open(false);
             ui.set_log_rows(crate::render::clear_logs());

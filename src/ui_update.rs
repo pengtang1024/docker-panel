@@ -336,6 +336,10 @@ impl AppState {
             Msg::HostFormStatus(text) => res.host_form_status = Some(text),
             Msg::HostFormSteps(text) => res.host_form_steps = Some(text),
             Msg::HostDialogClose => res.host_dialog_open = Some(false),
+            Msg::SshPrompt(prompt) => match prompt {
+                Some(view) => res.ssh_prompt = Some(view),
+                None => res.ssh_prompt_close = Some(true),
+            },
             // 已在函数开头提前分派到 apply_update_msg
             Msg::UpdateCheckDone(..) | Msg::UpdateProgress(..) | Msg::UpdateDone(..) => {
                 unreachable!("update messages are dispatched before the main match")

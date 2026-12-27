@@ -1362,6 +1362,14 @@ pub struct SshOptions {
     /// Defaults to `docker system dial-stdio`. Override it for rootless Docker
     /// or a non-default remote socket.
     pub remote_command: Option<Vec<String>>,
+
+    /// Environment variables passed to the initial `ssh` master process.
+    /// Used for the docker-panel askpass helper configuration.
+    pub envs: Vec<(String, String)>,
+
+    /// Explicit `BatchMode` setting for the initial `ssh` process.
+    /// `None` keeps upstream's `BatchMode=yes`.
+    pub batch_mode: Option<bool>,
 }
 
 #[cfg(feature = "ssh")]
@@ -1425,6 +1433,18 @@ impl SshOptions {
     /// socket pass e.g. `vec!["env".into(), "DOCKER_HOST=unix:///run/user/1000/docker.sock".into(), "docker".into(), "system".into(), "dial-stdio".into()]`.
     pub fn with_remote_command(mut self, command: Vec<String>) -> Self {
         self.remote_command = Some(command);
+        self
+    }
+
+    /// Add an environment variable to the initial `ssh` process.
+    pub fn with_env(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
+        self.envs.push((key.into(), value.into()));
+        self
+    }
+
+    /// Override OpenSSH `BatchMode` for interactive authentication.
+    pub fn with_batch_mode(mut self, enabled: bool) -> Self {
+        self.batch_mode = Some(enabled);
         self
     }
 }

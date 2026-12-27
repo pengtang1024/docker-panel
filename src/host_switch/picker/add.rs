@@ -33,7 +33,7 @@ pub fn candidate_action(state: SharedState, key: String) {
         CandidateStatus::Failed if host_id.is_some() => {
             retry_connect(state, key, host_id.unwrap_or_default())
         }
-        CandidateStatus::Ready => add_and_connect(state, key),
+        CandidateStatus::Ready | CandidateStatus::NeedsAuth => add_and_connect(state, key),
         CandidateStatus::Idle | CandidateStatus::Failed => super::probe::reprobe(state, &key),
         CandidateStatus::Probing | CandidateStatus::Adding => {}
     }
@@ -62,18 +62,12 @@ fn add_and_connect(state: SharedState, key: String) {
         }
         // 先落到局部变量：否则迭代器的临时借用会活到 if 块末尾，
         // 块内的可变借用 / drop(s) / 移动 state 都会被拒绝。
-        let Some((alias, destination, identity_file)) = s
+        let Some((alias, destination)) = s
             .host_picker
             .entries
             .iter()
             .find(|c| c.key == key)
-            .map(|c| {
-                (
-                    c.alias.clone(),
-                    c.destination.clone(),
-                    c.identity_file.clone(),
-                )
-            })
+            .map(|c| (c.alias.clone(), c.destination.clone()))
         else {
             return;
         };
@@ -105,10 +99,9 @@ fn add_and_connect(state: SharedState, key: String) {
             enabled: true,
             ssh: Some(SshConfig {
                 destination: destination.clone(),
-                port: 22,
-                identity_file,
                 remote_socket: DEFAULT_SOCKET.to_string(),
                 connect_timeout_secs: 8,
+                ..SshConfig::default()
             }),
         };
         if let Err(e) = cfg.validate() {
@@ -160,7 +153,7 @@ fn spawn_connect(state: SharedState, key: String, id: String, generation: u64) {
         Err(_) => return,
     };
     rt.spawn(async move {
-        match super::super::probe::connect_and_update(&state, &id).await {
+        match super::super::probe::connect_and_update(&state, &id, true).await {
             Ok(()) => {
                 let still_open = state
                     .lock()

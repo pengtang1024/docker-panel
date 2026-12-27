@@ -12,7 +12,6 @@
 
 mod config;
 mod connect;
-mod discovery;
 mod registry;
 mod ssh_config;
 mod ssh_probe;
@@ -21,16 +20,17 @@ mod store;
 #[cfg(test)]
 mod tests;
 
-pub use config::{new_host_id, HostConfig, HostKind, SshConfig};
-pub use connect::{connect_runtime, probe};
-pub use discovery::{discover_hosts, DiscoveredHost};
-pub use registry::{HostRegistry, HostStatus};
-// ssh_config_path 是约定的默认路径入口（候选探测缓存的 mtime 判定用）。
 #[allow(unused_imports)]
-pub use ssh_config::config_path as ssh_config_path;
+pub use config::AuthMode;
+pub use config::{new_host_id, HostConfig, HostKind, SshConfig};
+pub use connect::{connect_runtime_with_prompt, probe};
+pub use registry::{HostRegistry, HostStatus};
+// 候选列表只从 ~/.ssh/config 枚举具体别名；不再做私钥文件名 / known_hosts 主机猜测。
+pub use ssh_config::{config_aliases as ssh_config_aliases, config_path as ssh_config_path};
 // 主机接入 UI 后由弹窗调用：probe_ssh 做预检，resolve_ssh 解析 ssh -G 生效值。
 #[allow(unused_imports)]
 pub use ssh_probe::{
     probe as probe_ssh, probe_with_identity as probe_ssh_with_identity, resolve as resolve_ssh,
-    ProbeFailure, ProbeStage, RemoteInfo, ResolvedSsh,
+    resolve_with_config as resolve_ssh_with_config, ProbeFailure, ProbeStage, RemoteInfo,
+    ResolvedSsh,
 };

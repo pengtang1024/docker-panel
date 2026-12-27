@@ -1177,8 +1177,8 @@ msgstr "Falta a assinatura do checksums.txt do lançamento"
 msgid "Pick a host from ~/.ssh/config or fill in the details"
 msgstr "Escolha um host de ~/.ssh/config ou preencha os campos"
 
-msgid "{0} hosts found in ~/.ssh/config, known_hosts or key files"
-msgstr "{0} hosts encontrados em ~/.ssh/config, known_hosts ou arquivos de chave"
+msgid "{0} hosts found in ~/.ssh/config"
+msgstr "{0} hosts encontrados em ~/.ssh/config"
 
 msgid "Selected"
 msgstr "Selecionado"
@@ -1299,3 +1299,123 @@ msgstr "Os contentores desse host não são afetados."
 
 msgid "Remote Docker socket (disk sampling only)"
 msgstr "Socket do Docker remoto (apenas amostragem de disco)"
+
+msgid "Invalid SSH user"
+msgstr "Utilizador SSH inválido"
+
+msgid "Invalid ProxyJump target"
+msgstr "Destino ProxyJump inválido"
+
+msgid "Invalid extra SSH options"
+msgstr "Opções SSH adicionais inválidas"
+
+msgid "Authentication required"
+msgstr "Autenticação necessária"
+
+msgid "Password"
+msgstr "Palavra-passe"
+
+msgid "Key passphrase"
+msgstr "Frase-passe da chave"
+
+msgid "Verification code"
+msgstr "Código de verificação"
+
+msgid "Connect"
+msgstr "Ligar"
+
+msgid "Unknown host key"
+msgstr "Chave do host desconhecida"
+
+msgid "The authenticity of {0} cannot be established. Verify the fingerprint before connecting."
+msgstr "Não é possível estabelecer a autenticidade de {0}. Verifique a impressão digital antes de ligar."
+
+msgid "Trust and connect"
+msgstr "Confiar e ligar"
+
+msgid "Host key not trusted"
+msgstr "Chave do host não confiável"
+
+msgid "Failed to read host key: {0}"
+msgstr "Falha ao ler a chave do host: {0}"
+
+msgid "Failed to read host key through ProxyJump: {0}"
+msgstr "Falha ao ler a chave do host via ProxyJump: {0}"
+
+msgid "Import"
+msgstr "Importar"
+
+msgid "Connection"
+msgstr "Ligação"
+
+msgid "Auth"
+msgstr "Autenticação"
+
+msgid "Advanced"
+msgstr "Avançado"
+
+msgid "Manual connection"
+msgstr "Ligação manual"
+
+msgid "User (optional)"
+msgstr "Utilizador (opcional)"
+
+msgid "Leave empty to follow ssh config"
+msgstr "Deixe vazio para seguir a configuração ssh"
+
+msgid "ProxyJump (optional)"
+msgstr "ProxyJump (opcional)"
+
+msgid "bastion or user@host:port"
+msgstr "p. ex. bastion ou user@host:port"
+
+msgid "Authentication method"
+msgstr "Método de autenticação"
+
+msgid "Auto"
+msgstr "Automático"
+
+msgid "Agent"
+msgstr "Agente"
+
+msgid "Key"
+msgstr "Chave"
+
+msgid "Keyboard-interactive"
+msgstr "Interativo por teclado"
+
+msgid "Private key paths (one per line, optional)"
+msgstr "Caminhos de chaves privadas (um por linha, opcional)"
+
+msgid "Certificate files (one per line, optional)"
+msgstr "Ficheiros de certificado (um por linha, opcional)"
+
+msgid "Passwords and passphrases are requested in the app and only kept in memory for this session. Unknown host keys are confirmed in the app before connecting."
+msgstr "As palavras-passe e frases-passe são pedidas na aplicação e mantidas apenas em memória durante esta sessão. Chaves de host desconhecidas são confirmadas na aplicação antes de ligar."
+
+msgid "Extra ssh_config options (one per line)"
+msgstr "Opções ssh_config adicionais (uma por linha)"
+
+msgid "Connect timeout (seconds)"
+msgstr "Tempo de ligação (segundos)"
+
+msgid "Extra options are written inside this host's ssh_config block; Host, Match and Include are not allowed."
+msgstr "As opções adicionais são escritas no bloco ssh_config deste host; Host, Match e Include não são permitidos."
+
+msgid "Host key changed"
+msgstr "A chave do host foi alterada"
+
+msgid "The host key for {0} has changed. This may indicate a man-in-the-middle attack. Verify the new fingerprint before continuing."
+msgstr "A chave do host {0} foi alterada. Isto pode indicar um ataque de homem no meio. Verifique a nova impressão digital antes de continuar."
+
+msgid "Replace key and connect"
+msgstr "Substituir chave e ligar"
+
+msgid "Current host key"
+msgstr "Chave do host atual"
+
+msgid "New host key"
+msgstr "Nova chave do host"
+
+msgid "Needs authentication"
+msgstr "Requer autenticação"

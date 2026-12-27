@@ -1177,8 +1177,8 @@ msgstr "La signature de checksums.txt de la version est manquante"
 msgid "Pick a host from ~/.ssh/config or fill in the details"
 msgstr "Choisissez un hôte dans ~/.ssh/config ou remplissez les champs"
 
-msgid "{0} hosts found in ~/.ssh/config, known_hosts or key files"
-msgstr "{0} hôtes trouvés dans ~/.ssh/config, known_hosts ou fichiers de clé"
+msgid "{0} hosts found in ~/.ssh/config"
+msgstr "{0} hôtes trouvés dans ~/.ssh/config"
 
 msgid "Selected"
 msgstr "Sélectionné"
@@ -1299,3 +1299,123 @@ msgstr "Les conteneurs de cet hôte ne sont pas affectés."
 
 msgid "Remote Docker socket (disk sampling only)"
 msgstr "Socket Docker distant (échantillonnage disque uniquement)"
+
+msgid "Invalid SSH user"
+msgstr "Nom d'utilisateur SSH invalide"
+
+msgid "Invalid ProxyJump target"
+msgstr "Cible ProxyJump invalide"
+
+msgid "Invalid extra SSH options"
+msgstr "Options SSH supplémentaires invalides"
+
+msgid "Authentication required"
+msgstr "Authentification requise"
+
+msgid "Password"
+msgstr "Mot de passe"
+
+msgid "Key passphrase"
+msgstr "Phrase secrète de la clé"
+
+msgid "Verification code"
+msgstr "Code de vérification"
+
+msgid "Connect"
+msgstr "Se connecter"
+
+msgid "Unknown host key"
+msgstr "Clé d'hôte inconnue"
+
+msgid "The authenticity of {0} cannot be established. Verify the fingerprint before connecting."
+msgstr "L'authenticité de {0} ne peut pas être établie. Vérifiez l'empreinte avant de vous connecter."
+
+msgid "Trust and connect"
+msgstr "Faire confiance et se connecter"
+
+msgid "Host key not trusted"
+msgstr "Clé d'hôte non fiable"
+
+msgid "Failed to read host key: {0}"
+msgstr "Impossible de lire la clé d'hôte : {0}"
+
+msgid "Failed to read host key through ProxyJump: {0}"
+msgstr "Impossible de lire la clé d'hôte via ProxyJump : {0}"
+
+msgid "Import"
+msgstr "Importer"
+
+msgid "Connection"
+msgstr "Connexion"
+
+msgid "Auth"
+msgstr "Auth"
+
+msgid "Advanced"
+msgstr "Avancé"
+
+msgid "Manual connection"
+msgstr "Connexion manuelle"
+
+msgid "User (optional)"
+msgstr "Utilisateur (facultatif)"
+
+msgid "Leave empty to follow ssh config"
+msgstr "Laisser vide pour suivre la configuration ssh"
+
+msgid "ProxyJump (optional)"
+msgstr "ProxyJump (facultatif)"
+
+msgid "bastion or user@host:port"
+msgstr "ex. bastion ou user@host:port"
+
+msgid "Authentication method"
+msgstr "Méthode d'authentification"
+
+msgid "Auto"
+msgstr "Automatique"
+
+msgid "Agent"
+msgstr "Agent"
+
+msgid "Key"
+msgstr "Clé"
+
+msgid "Keyboard-interactive"
+msgstr "Clavier interactif"
+
+msgid "Private key paths (one per line, optional)"
+msgstr "Chemins de clés privées (un par ligne, facultatif)"
+
+msgid "Certificate files (one per line, optional)"
+msgstr "Fichiers de certificat (un par ligne, facultatif)"
+
+msgid "Passwords and passphrases are requested in the app and only kept in memory for this session. Unknown host keys are confirmed in the app before connecting."
+msgstr "Les mots de passe et phrases secrètes sont demandés dans l'application et conservés uniquement en mémoire pour cette session. Les clés d'hôte inconnues sont confirmées dans l'application avant la connexion."
+
+msgid "Extra ssh_config options (one per line)"
+msgstr "Options ssh_config supplémentaires (une par ligne)"
+
+msgid "Connect timeout (seconds)"
+msgstr "Délai de connexion (secondes)"
+
+msgid "Extra options are written inside this host's ssh_config block; Host, Match and Include are not allowed."
+msgstr "Les options supplémentaires sont écrites dans le bloc ssh_config de cet hôte ; Host, Match et Include ne sont pas autorisés."
+
+msgid "Host key changed"
+msgstr "La clé d'hôte a changé"
+
+msgid "The host key for {0} has changed. This may indicate a man-in-the-middle attack. Verify the new fingerprint before continuing."
+msgstr "La clé d'hôte de {0} a changé. Cela peut indiquer une attaque de l'homme du milieu. Vérifiez la nouvelle empreinte avant de continuer."
+
+msgid "Replace key and connect"
+msgstr "Remplacer la clé et se connecter"
+
+msgid "Current host key"
+msgstr "Clé d'hôte actuelle"
+
+msgid "New host key"
+msgstr "Nouvelle clé d'hôte"
+
+msgid "Needs authentication"
+msgstr "Authentification requise"

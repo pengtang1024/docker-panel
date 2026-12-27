@@ -1,17 +1,17 @@
-// host-dialog.slint — 新增 / 编辑 SSH 主机
+// host-dialog.slint — 新增 / 编辑 SSH 连接
 //
-// 新增时默认只做一件事：从 ~/.ssh/config 里点一个别名。手动字段收进
-// 「手动填写」折叠区，只有 ssh config 覆盖不到时才展开；编辑模式直接展开。
+// 新增时默认「导入」页：从 ~/.ssh/config 里点一个别名；也可切到「连接 / 认证 /
+// 高级」手动配置。编辑已有主机时从「连接」页开始。所有字段都是 SshConfig v2 的
+// 持久化字段（密码 / 口令不会出现在这里，由 askpass 在连接时询问）。
 import { Theme } from "theme.slint";
-import { Layout } from "layout.slint";
 import { HostCandidateRow, HostsState } from "hosts-state.slint";
 import { VCenterText } from "components-align.slint";
-import { TextField } from "components-form.slint";
+import { TextField, TextArea } from "components-form.slint";
 import { IconBtn, TextButton } from "components-interact.slint";
 import { DialogShell } from "components-dialog.slint";
 import { ScrollView } from "@material";
 
-// 候选行：点行把别名填进表单，右侧按钮按状态做「检测 / 添加并连接 / 重试 / 打开」。
+// 候选行：点行把别名填进表单并跳到「连接」页，右侧按钮按状态做「检测 / 添加并连接 / 重试 / 打开」。
 // TouchArea 必须声明在内容布局之前，否则会盖住布局内的按钮热区（规范 #19）。
 component CandidateRow inherits Rectangle {
     in property <HostCandidateRow> candidate;
@@ -24,22 +24,23 @@ component CandidateRow inherits Rectangle {
 
     property <color> status_color: root.candidate.status == 2 || root.candidate.status == 5 ? Theme.ok
         : root.candidate.status == 3 ? Theme.err
-        : root.candidate.status == 1 || root.candidate.status == 4 ? Theme.warn
+        : root.candidate.status == 1 || root.candidate.status == 4 || root.candidate.status == 6 ? Theme.warn
         : Theme.ink_4;
     property <string> state_text: root.candidate.status == 1 ? @tr("Checking…")
         : root.candidate.status == 2 ? @tr("Ready")
         : root.candidate.status == 3 ? @tr("Failed")
         : root.candidate.status == 4 ? @tr("Adding…")
         : root.candidate.status == 5 ? @tr("Added")
+        : root.candidate.status == 6 ? @tr("Needs authentication")
         : @tr("Waiting");
     property <string> sub_text: root.candidate.status == 2 || root.candidate.status == 5 ? root.candidate.summary
-        : root.candidate.status == 3 ? (root.candidate.detail == "" ? root.candidate.summary : root.candidate.summary + " · " + root.candidate.detail)
+        : root.candidate.status == 3 || root.candidate.status == 6 ? (root.candidate.detail == "" ? root.candidate.summary : root.candidate.summary + " · " + root.candidate.detail)
         : root.candidate.target == "" ? root.candidate.alias
         : root.candidate.proxy == "" ? root.candidate.target
         : root.candidate.target + " · " + root.candidate.proxy;
     property <string> action_text: root.candidate.status == 5 ? @tr("Open")
         : root.candidate.status == 4 ? @tr("Adding…")
-        : root.candidate.status == 2 ? @tr("Add & Connect")
+        : root.candidate.status == 2 || root.candidate.status == 6 ? @tr("Add & Connect")
         : root.candidate.status == 3 ? @tr("Retry")
         : root.candidate.status == 1 ? @tr("Checking…")
         : @tr("Check");
@@ -52,7 +53,7 @@ component CandidateRow inherits Rectangle {
             if (root.candidate.status != 5) {
                 HostsState.form_destination = root.candidate.destination;
                 HostsState.form_label = root.candidate.alias;
-                HostsState.form_identity = root.candidate.identity_file;
+                HostsState.form_tab = 1;
                 HostsState.form_status = "";
             }
         }
@@ -101,18 +102,47 @@ component CandidateRow inherits Rectangle {
 
         TextButton {
             label: root.action_text;
-            filled: root.candidate.status == 2;
-            outline: root.candidate.status != 2;
+            filled: root.candidate.status == 2 || root.candidate.status == 6;
+            outline: root.candidate.status != 2 && root.candidate.status != 6;
             enabled: root.candidate.status != 1 && root.candidate.status != 4;
             clicked => { root.action(); }
         }
     }
 }
 
+// 轻量选择瓦片：用于表单页签与认证方式。选中态用主文字色反白，保持页面克制。
+component ChoiceTile inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected: false;
+    callback clicked();
+
+    height: 32px;
+    border-radius: Theme.r_sm;
+    background: root.selected ? Theme.ink : touch.has-hover ? Theme.row_hover : Theme.bg;
+    border-width: 1px;
+    border-color: root.selected ? Theme.ink : Theme.line;
+
+    touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.clicked(); }
+    }
+
+    VCenterText {
+        width: 100%;
+        height: root.height;
+        text: root.label;
+        horizontal-alignment: center;
+        color: root.selected ? Theme.card : Theme.ink_2;
+        font-size: Theme.fs_sm;
+        font-weight: root.selected ? 600 : 500;
+    }
+}
+
 export component HostDialog inherits DialogShell {
     open: HostsState.dialog_open;
-    card_width: 460px;
-    card_height: 600px;
+    card_width: 520px;
+    card_height: 620px;
     close => { root.cancel(); }
 
     callback cancel();
@@ -123,8 +153,9 @@ export component HostDialog inherits DialogShell {
     callback candidates_refresh();
 
     // 保存 / 测试的最低门槛：本机可保存，SSH 主机必须填了目标。
-    // 更深一层的格式校验仍在 Rust 侧（保存时回写状态文案）。
     property <bool> can_submit: HostsState.form_is_local || HostsState.form_destination != "";
+    // 编辑时不存在「导入」页（下标 0）；兼容调用方偶发的 0，统一落到「连接」。
+    property <int> tab: HostsState.editing && HostsState.form_tab == 0 ? 1 : HostsState.form_tab;
 
     VerticalLayout {
         width: 100%;
@@ -168,16 +199,55 @@ export component HostDialog inherits DialogShell {
         VerticalLayout {
             vertical-stretch: 1;
             padding: 20px;
-            spacing: 10px;
+            spacing: 12px;
 
-            // ---- 快速选择：~/.ssh/config 候选 + 探测状态（仅新增）----
-            if HostsState.editing == false && HostsState.form_advanced_open == false && HostsState.candidates.length > 0 : Rectangle {
-                height: 24px;
+            // 页签（本机主机只有名称，不需要页签）
+            if HostsState.form_is_local == false : HorizontalLayout {
+                spacing: 4px;
+                if HostsState.editing == false : ChoiceTile {
+                    label: @tr("Import");
+                    selected: root.tab == 0;
+                    horizontal-stretch: 1;
+                    clicked => { HostsState.form_tab = 0; }
+                }
+                ChoiceTile {
+                    label: @tr("Connection");
+                    selected: root.tab == 1;
+                    horizontal-stretch: 1;
+                    clicked => { HostsState.form_tab = 1; }
+                }
+                ChoiceTile {
+                    label: @tr("Auth");
+                    selected: root.tab == 2;
+                    horizontal-stretch: 1;
+                    clicked => { HostsState.form_tab = 2; }
+                }
+                ChoiceTile {
+                    label: @tr("Advanced");
+                    selected: root.tab == 3;
+                    horizontal-stretch: 1;
+                    clicked => { HostsState.form_tab = 3; }
+                }
+            }
+
+            // 本机：只有名称
+            if HostsState.form_is_local : VerticalLayout {
+                spacing: 6px;
+                VCenterText { text: @tr("Host name"); font-size: Theme.fs; color: Theme.ink_2; }
+                TextField {
+                    text <=> HostsState.form_label;
+                    placeholder: @tr("Local");
+                }
+            }
+
+            // 导入页（仅新增）
+            if HostsState.form_is_local == false && HostsState.editing == false && root.tab == 0 : VerticalLayout {
+                spacing: 10px;
                 HorizontalLayout {
                     spacing: 6px;
                     cross-axis-alignment: center;
                     VCenterText {
-                        text: @tr("{0} hosts found in ~/.ssh/config, known_hosts or key files", HostsState.candidates.length);
+                        text: @tr("{0} hosts found in ~/.ssh/config", HostsState.candidates.length);
                         font-size: Theme.fs;
                         font-weight: 600;
                         color: Theme.ink_2;
@@ -192,73 +262,74 @@ export component HostDialog inherits DialogShell {
                         clicked => { root.candidates_refresh(); }
                     }
                 }
-            }
 
-            if HostsState.editing == false && HostsState.form_advanced_open == false && HostsState.candidates.length > 0 : Rectangle {
-                height: 144px;
-                border-radius: Theme.r_md;
-                background: Theme.bg;
-                border-width: 1px;
-                border-color: Theme.line;
-                clip: true;
+                if HostsState.candidates.length > 0 : Rectangle {
+                    height: 192px;
+                    border-radius: Theme.r_md;
+                    background: Theme.bg;
+                    border-width: 1px;
+                    border-color: Theme.line;
+                    clip: true;
 
-                sv := ScrollView {
-                    width: 100%;
-                    height: 100%;
-                    vertical-scrollbar-policy: as-needed;
-                    horizontal-scrollbar-policy: always-off;
-                    // Material ScrollView 的 Flickable 不约束子元素宽度：
-                    // 必须显式回填 visible_width / content_height（见 update-dialog 的坑条）。
-                    content_width: self.visible_width;
-                    content_height: HostsState.candidates.length * 48px;
-                    mouse_drag_pan_enabled: false;
+                    sv := ScrollView {
+                        width: 100%;
+                        height: 100%;
+                        vertical-scrollbar-policy: as-needed;
+                        horizontal-scrollbar-policy: always-off;
+                        content_width: self.visible_width;
+                        content_height: HostsState.candidates.length * 48px;
+                        mouse_drag_pan_enabled: false;
 
-                    VerticalLayout {
-                        width: sv.visible_width;
-                        for cand in HostsState.candidates : CandidateRow {
-                            width: parent.width;
-                            candidate: cand;
-                            selected: HostsState.form_destination == cand.destination;
-                            action => { root.candidate_action(cand.key); }
+                        VerticalLayout {
+                            width: sv.visible_width;
+                            for cand in HostsState.candidates : CandidateRow {
+                                width: parent.width;
+                                candidate: cand;
+                                selected: HostsState.form_destination == cand.destination;
+                                action => { root.candidate_action(cand.key); }
+                            }
                         }
                     }
                 }
+
+                if HostsState.candidates.length == 0 : VCenterText {
+                    text: @tr("No host aliases found in ~/.ssh/config. Fill in the details below.");
+                    font-size: Theme.fs_sm;
+                    color: Theme.ink_3;
+                    wrap: word-wrap;
+                }
+
+                TextButton {
+                    label: @tr("Manual connection");
+                    ghost: true;
+                    clicked => { HostsState.form_tab = 1; }
+                }
             }
 
-            if HostsState.editing == false && HostsState.form_advanced_open == false && HostsState.candidates.length == 0 : VCenterText {
-                text: @tr("No host aliases found in ~/.ssh/config. Fill in the details below.");
-                font-size: Theme.fs_sm;
-                color: Theme.ink_3;
-                wrap: word-wrap;
-            }
-
-            if HostsState.editing == false : TextButton {
-                label: HostsState.form_advanced_open ? @tr("Hide manual fields") : @tr("Manual setup");
-                ghost: true;
-                clicked => { HostsState.form_advanced_open = HostsState.form_advanced_open == false; }
-            }
-
-            // ---- 名称 ----
-            VCenterText { text: @tr("Host name"); font-size: Theme.fs; color: Theme.ink_2; }
-            TextField {
-                text <=> HostsState.form_label;
-                placeholder: @tr("Leave empty to use the SSH target");
-            }
-
-            // ---- SSH 目标 + 高级字段 ----
-            if HostsState.form_is_local == false : VerticalLayout {
-                spacing: 6px;
+            // 连接页
+            if HostsState.form_is_local == false && root.tab == 1 : VerticalLayout {
+                spacing: 8px;
+                VCenterText { text: @tr("Host name"); font-size: Theme.fs; color: Theme.ink_2; }
+                TextField {
+                    text <=> HostsState.form_label;
+                    placeholder: @tr("Leave empty to use the SSH target");
+                }
                 VCenterText { text: @tr("SSH target"); font-size: Theme.fs; color: Theme.ink_2; }
                 TextField {
                     text <=> HostsState.form_destination;
                     placeholder: @tr("user@host, ~/.ssh/config alias, or a pasted ssh command");
                 }
-            }
-
-            if HostsState.form_is_local == false && HostsState.form_advanced_open : VerticalLayout {
-                spacing: 10px;
                 HorizontalLayout {
                     spacing: 10px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 6px;
+                        VCenterText { text: @tr("User (optional)"); font-size: Theme.fs; color: Theme.ink_2; }
+                        TextField {
+                            text <=> HostsState.form_user;
+                            placeholder: @tr("Leave empty to follow ssh config");
+                        }
+                    }
                     VerticalLayout {
                         horizontal-stretch: 1;
                         spacing: 6px;
@@ -268,39 +339,117 @@ export component HostDialog inherits DialogShell {
                             placeholder: "22";
                         }
                     }
-                    VerticalLayout {
-                        horizontal-stretch: 2;
-                        spacing: 6px;
-                        VCenterText { text: @tr("Remote Docker socket"); font-size: Theme.fs; color: Theme.ink_2; }
-                        TextField {
-                            text <=> HostsState.form_socket;
-                            placeholder: "/var/run/docker.sock";
-                            font_family: Theme.mono;
-                        }
-                    }
                 }
-
-                VerticalLayout {
-                    spacing: 6px;
-                    VCenterText { text: @tr("Private key path (optional; leave empty to use ssh-agent / ssh config)"); font-size: Theme.fs; color: Theme.ink_2; }
-                    TextField {
-                        text <=> HostsState.form_identity;
-                        placeholder: "~/.ssh/id_ed25519";
-                        font_family: Theme.mono;
-                    }
-                }
-
-                VCenterText {
-                    text: @tr("Only key / ssh-agent / ssh config are supported; passwords are never stored. For unknown host keys, complete one ssh login in a terminal first.");
-                    font-size: Theme.fs_xs;
-                    color: Theme.ink_3;
-                    wrap: word-wrap;
-                    height: 28px;
+                VCenterText { text: @tr("ProxyJump (optional)"); font-size: Theme.fs; color: Theme.ink_2; }
+                TextField {
+                    text <=> HostsState.form_proxy_jump;
+                    placeholder: @tr("bastion or user@host:port");
                 }
             }
 
+            // 认证页
+            if HostsState.form_is_local == false && root.tab == 2 : VerticalLayout {
+                spacing: 8px;
+                VCenterText { text: @tr("Authentication method"); font-size: Theme.fs; color: Theme.ink_2; }
+                HorizontalLayout {
+                    spacing: 6px;
+                    ChoiceTile {
+                        label: @tr("Auto");
+                        selected: HostsState.form_auth == 0;
+                        horizontal-stretch: 1;
+                        clicked => { HostsState.form_auth = 0; }
+                    }
+                    ChoiceTile {
+                        label: @tr("Agent");
+                        selected: HostsState.form_auth == 1;
+                        horizontal-stretch: 1;
+                        clicked => { HostsState.form_auth = 1; }
+                    }
+                    ChoiceTile {
+                        label: @tr("Key");
+                        selected: HostsState.form_auth == 2;
+                        horizontal-stretch: 1;
+                        clicked => { HostsState.form_auth = 2; }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    ChoiceTile {
+                        label: @tr("Password");
+                        selected: HostsState.form_auth == 3;
+                        horizontal-stretch: 1;
+                        clicked => { HostsState.form_auth = 3; }
+                    }
+                    ChoiceTile {
+                        label: @tr("Keyboard-interactive");
+                        selected: HostsState.form_auth == 4;
+                        horizontal-stretch: 1;
+                        clicked => { HostsState.form_auth = 4; }
+                    }
+                }
+                VCenterText { text: @tr("Private key paths (one per line, optional)"); font-size: Theme.fs; color: Theme.ink_2; }
+                TextArea {
+                    text <=> HostsState.form_identity;
+                    placeholder: "~/.ssh/id_ed25519";
+                    font_family: Theme.mono;
+                    area_height: 76px;
+                }
+                VCenterText { text: @tr("Certificate files (one per line, optional)"); font-size: Theme.fs; color: Theme.ink_2; }
+                TextArea {
+                    text <=> HostsState.form_certificates;
+                    placeholder: "~/.ssh/id_ed25519-cert.pub";
+                    font_family: Theme.mono;
+                    area_height: 52px;
+                }
+                VCenterText {
+                    text: @tr("Passwords and passphrases are requested in the app and only kept in memory for this session. Unknown host keys are confirmed in the app before connecting.");
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_3;
+                    wrap: word-wrap;
+                }
+            }
+
+            // 高级页
+            if HostsState.form_is_local == false && root.tab == 3 : VerticalLayout {
+                spacing: 8px;
+                VCenterText { text: @tr("Remote Docker socket"); font-size: Theme.fs; color: Theme.ink_2; }
+                TextField {
+                    text <=> HostsState.form_socket;
+                    placeholder: "/var/run/docker.sock";
+                    font_family: Theme.mono;
+                }
+                VCenterText { text: @tr("Extra ssh_config options (one per line)"); font-size: Theme.fs; color: Theme.ink_2; }
+                TextArea {
+                    text <=> HostsState.form_extra_options;
+                    placeholder: "ServerAliveInterval 30\nCompression yes";
+                    font_family: Theme.mono;
+                    area_height: 124px;
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 6px;
+                        VCenterText { text: @tr("Connect timeout (seconds)"); font-size: Theme.fs; color: Theme.ink_2; }
+                        TextField {
+                            text <=> HostsState.form_timeout;
+                            placeholder: "8";
+                        }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+                VCenterText {
+                    text: @tr("Extra options are written inside this host's ssh_config block; Host, Match and Include are not allowed.");
+                    font-size: Theme.fs_xs;
+                    color: Theme.ink_3;
+                    wrap: word-wrap;
+                }
+            }
+
+            // 占位：把页脚固定在弹窗底部（旧布局同样依赖这个 spacer）
             Rectangle { vertical-stretch: 1; }
 
+            // 诊断 / 结果（始终可见）
             if HostsState.form_steps != "" : VCenterText {
                 text: HostsState.form_steps;
                 font-size: Theme.fs_xs;
@@ -309,8 +458,7 @@ export component HostDialog inherits DialogShell {
                 height: 16px;
                 overflow: elide;
             }
-
-            VCenterText {
+            if HostsState.form_status != "" : VCenterText {
                 text: HostsState.form_status;
                 font-size: Theme.fs;
                 color: Theme.ink_2;

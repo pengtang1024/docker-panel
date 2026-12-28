@@ -55,7 +55,7 @@
 
 ```text
 docker-panel/
-├── Cargo.toml                依赖：slint 1.19.1 / bollard 0.22（ssh）/ tokio / futures / serde / sha2 / portable-pty / vte / ab_glyph / fontdb / unicode-width / russh-sftp；workspace 成员 `launcher`；`[patch.crates-io]` 指向 vendor/bollard（remote_command/envs/batch_mode）与 vendor/openssh（envs/batch_mode）
+├── Cargo.toml                依赖：slint 1.19.1 / bollard 0.22（ssh）/ tokio / futures / serde / sha2 / portable-pty / vte / ab_glyph / fontdb / unicode-width / russh-sftp；workspace 成员 `launcher`；`[patch.crates-io]` 指向 vendor/bollard（remote_command/envs/batch_mode）、vendor/openssh（envs/batch_mode）与 vendor/i-slint-backend-winit（zbus 6.9 适配）
 ├── rust-toolchain.toml       stable 通道 + rustfmt / clippy（本地统一；CI 另钉 1.99.1）
 ├── build.rs                  slint_build::compile_with_config + with_bundled_translations("translations")
 │

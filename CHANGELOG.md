@@ -7,6 +7,17 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.18.1] - 2026-12-28
+
+### 变更
+
+- 合并 dependabot Rust 依赖更新：`ab_glyph` 0.2.33、`libc` 0.2.192、`mio` 1.2.6、`owned_ttf_parser` 0.25.3、`tokio` 1.55.0、`unicode-width` 0.2.3；`tokio` 在 Windows 目标改用新增的 `windows-link` 0.101.0；`Cargo.lock` 同步。
+- `deny.toml` 登记 `RUSTSEC-2026-0724`（zbus 在未知 header 字段时停止读取 D-Bus 连接，可被本地对端造成拒绝服务；修复仅 zbus >= 6.9.0）。当前 Slint 1.18.1 锁定 `zbus ^5.14.0`，无法单独升级；本应用仅经 Slint/winit 使用会话总线，不暴露系统总线服务，待 Slint 2.0 / zbus 6 升级时重审。
+
+### 文档
+
+- 更新第三方许可证通知中的依赖版本与非 Linux 依赖说明。
+
 ## [0.18.0] - 2026-12-28
 
 ### 新增
@@ -829,6 +840,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.18.1]: https://github.com/pengtang1024/docker-panel/compare/0.18.0...0.18.1
 [0.18.0]: https://github.com/pengtang1024/docker-panel/compare/0.17.0...0.18.0
 [0.17.0]: https://github.com/pengtang1024/docker-panel/compare/0.16.0...0.17.0
 [0.16.0]: https://github.com/pengtang1024/docker-panel/compare/0.15.0...0.16.0

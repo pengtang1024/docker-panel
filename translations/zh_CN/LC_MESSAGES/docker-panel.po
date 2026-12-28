@@ -1623,3 +1623,20 @@ msgstr "清除已完成"
 # ===== SSH 跳板机 =====
 msgid "Too many ProxyJump hops"
 msgstr "ProxyJump 跳数过多"
+
+# ===== 0.20 隧道 =====
+msgid "Rules"
+msgstr "规则"
+
+msgid "New tunnel"
+msgstr "新建隧道"
+
+msgid "Edit tunnel"
+msgstr "编辑隧道"
+
+# ===== 0.20 UI =====
+msgid "SSH Workspace"
+msgstr "SSH 工作区"
+
+msgid "Open a shell on the selected SSH host"
+msgstr "在选中的 SSH 主机上打开 shell"

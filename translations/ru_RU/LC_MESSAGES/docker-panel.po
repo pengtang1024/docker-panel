@@ -1625,3 +1625,20 @@ msgstr "Очистить завершённые"
 # ===== SSH 跳板机 =====
 msgid "Too many ProxyJump hops"
 msgstr "Слишком много переходов ProxyJump"
+
+# ===== 0.20 隧道 =====
+msgid "Rules"
+msgstr "Правила"
+
+msgid "New tunnel"
+msgstr "Новый туннель"
+
+msgid "Edit tunnel"
+msgstr "Редактировать туннель"
+
+# ===== 0.20 UI =====
+msgid "SSH Workspace"
+msgstr "SSH-пространство"
+
+msgid "Open a shell on the selected SSH host"
+msgstr "Открыть оболочку на выбранном SSH-хосте"

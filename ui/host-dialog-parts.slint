@@ -1,0 +1,131 @@
+// host-dialog-parts.slint — 添加主机弹窗的候选行与选择瓦片。
+import { Theme } from "theme.slint";
+import { HostCandidateRow, HostsState } from "hosts-state.slint";
+import { VCenterText } from "components-align.slint";
+import { TextButton } from "components-interact.slint";
+
+export component CandidateRow inherits Rectangle {
+    in property <HostCandidateRow> candidate;
+    in property <bool> selected;
+    callback action();
+
+    height: 60px;
+    border-radius: Theme.r_sm;
+    background: root.selected ? Theme.accent_soft : touch.has-hover ? Theme.row_hover : transparent;
+
+    property <color> status_color: root.candidate.status == 2 || root.candidate.status == 5 ? Theme.ok
+        : root.candidate.status == 3 ? Theme.err
+        : root.candidate.status == 1 || root.candidate.status == 4 || root.candidate.status == 6 ? Theme.warn
+        : Theme.ink_4;
+    property <string> state_text: root.candidate.status == 1 ? @tr("Checking…")
+        : root.candidate.status == 2 ? @tr("Ready")
+        : root.candidate.status == 3 ? @tr("Failed")
+        : root.candidate.status == 4 ? @tr("Adding…")
+        : root.candidate.status == 5 ? @tr("Added")
+        : root.candidate.status == 6 ? @tr("Needs authentication")
+        : @tr("Waiting");
+    property <string> sub_text: root.candidate.status == 2 || root.candidate.status == 5 ? root.candidate.summary
+        : root.candidate.status == 3 || root.candidate.status == 6 ? (root.candidate.detail == "" ? root.candidate.summary : root.candidate.summary + " · " + root.candidate.detail)
+        : root.candidate.target == "" ? root.candidate.alias
+        : root.candidate.proxy == "" ? root.candidate.target
+        : root.candidate.target + " · " + root.candidate.proxy;
+    property <string> action_text: root.candidate.status == 5 ? @tr("Open")
+        : root.candidate.status == 4 ? @tr("Adding…")
+        : root.candidate.status == 2 || root.candidate.status == 6 ? @tr("Add & Connect")
+        : root.candidate.status == 3 ? @tr("Retry")
+        : root.candidate.status == 1 ? @tr("Checking…")
+        : @tr("Check");
+
+    touch := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        // 已添加的行不再回填表单：主操作是右侧的「打开」。
+        clicked => {
+            if (root.candidate.status != 5) {
+                HostsState.form_destination = root.candidate.destination;
+                HostsState.form_label = root.candidate.alias;
+                HostsState.form_tab = 1;
+                HostsState.form_status = "";
+            }
+        }
+    }
+
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 10px;
+        padding-right: 8px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            HorizontalLayout {
+                spacing: 6px;
+                VCenterText {
+                    text: root.candidate.alias;
+                    font-size: Theme.fs_md;
+                    font-weight: 600;
+                    color: Theme.ink;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                Rectangle {
+                    width: 6px;
+                    height: 6px;
+                    border-radius: 3px;
+                    background: root.status_color;
+                }
+                VCenterText {
+                    text: root.state_text;
+                    font-size: Theme.fs_xs;
+                    color: root.status_color;
+                }
+            }
+            VCenterText {
+                text: root.sub_text;
+                font-size: Theme.fs_xs;
+                color: root.candidate.status == 3 ? Theme.err : Theme.ink_3;
+                wrap: word-wrap;
+            }
+        }
+
+        TextButton {
+            label: root.action_text;
+            filled: root.candidate.status == 2 || root.candidate.status == 6;
+            outline: root.candidate.status != 2 && root.candidate.status != 6;
+            enabled: root.candidate.status != 1 && root.candidate.status != 4;
+            clicked => { root.action(); }
+        }
+    }
+}
+
+// 轻量选择瓦片：用于表单页签与认证方式。选中态用主文字色反白，保持页面克制。
+export component ChoiceTile inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected: false;
+    callback clicked();
+
+    height: 34px;
+    border-radius: Theme.r_sm;
+    background: root.selected ? Theme.accent_soft : touch.has-hover ? Theme.row_hover : Theme.surface_2;
+    border-width: 1px;
+    border-color: root.selected ? Theme.accent : Theme.line;
+
+    touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.clicked(); }
+    }
+
+    VCenterText {
+        width: 100%;
+        height: root.height;
+        text: root.label;
+        horizontal-alignment: center;
+        color: root.selected ? Theme.accent : Theme.ink_2;
+        font-size: Theme.fs_sm;
+        font-weight: root.selected ? 600 : 500;
+    }
+}

@@ -1,0 +1,150 @@
+// sidebar-parts.slint — 侧栏条目组件：导航项与主机行。
+import { Theme } from "theme.slint";
+import { VCenterText } from "components-align.slint";
+import { IconBtn, Dot } from "components-interact.slint";
+
+export component NavItem inherits Rectangle {
+    in property <string> label: "";
+    in property <string> icon_path: "";
+    in property <int> count: -1;
+    in property <int> idx: 0;
+    in property <bool> active: false;
+    in property <bool> compact: false;
+    callback clicked(int);
+
+    height: 38px;
+    border-radius: Theme.r_sm;
+    background: root.active ? Theme.accent_soft : touch.has-hover ? Theme.row_hover : transparent;
+
+    touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.clicked(root.idx); }
+    }
+
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: root.compact ? 0px : 10px;
+        padding-right: root.compact ? 0px : 8px;
+        spacing: 10px;
+        alignment: root.compact ? center : start;
+        cross-axis-alignment: center;
+
+        Rectangle {
+            width: 16px;
+            height: 16px;
+            background: transparent;
+            Path {
+                width: 16px;
+                height: 16px;
+                commands: root.icon_path;
+                viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+                stroke: root.active ? Theme.accent : Theme.ink_3;
+                stroke-width: 1.6px;
+                stroke-line-cap: round;
+                stroke-line-join: round;
+                fill: transparent;
+            }
+        }
+        if root.compact == false : VCenterText {
+            horizontal-stretch: 1;
+            text: root.label;
+            font-size: Theme.fs;
+            font-weight: root.active ? 600 : 500;
+            color: root.active ? Theme.accent : Theme.ink_2;
+            overflow: elide;
+        }
+        if root.compact == false && root.count >= 0 : VCenterText {
+            text: root.count;
+            font-size: Theme.fs_xs;
+            font-family: Theme.mono;
+            color: root.active ? Theme.accent : Theme.ink_3;
+        }
+    }
+}
+
+export component HostItem inherits Rectangle {
+    in property <string> label: "";
+    in property <int> kind: 0;
+    in property <int> status: 0;
+    in property <string> target: "";
+    in property <int> running: 0;
+    in property <int> total: 0;
+    in property <string> err: "";
+    in property <bool> active: false;
+    in property <bool> compact: false;
+    callback select();
+    callback menu(length, length);
+
+    height: root.compact ? 36px : 44px;
+    border-radius: Theme.r_sm;
+    background: root.active ? Theme.accent_soft : touch.has-hover ? Theme.row_hover : transparent;
+
+    touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.select(); }
+    }
+
+    if root.compact : Rectangle {
+        width: 8px;
+        height: 8px;
+        x: (parent.width - 8px) / 2;
+        y: (parent.height - 8px) / 2;
+        border-radius: 4px;
+        background: root.status == 0 || root.status == 1 ? Theme.ok
+            : root.status == 2 ? Theme.warn
+            : root.status == 3 ? Theme.err
+            : Theme.stop;
+    }
+
+    if root.compact == false : HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 10px;
+        padding-right: 6px;
+        spacing: 9px;
+        cross-axis-alignment: center;
+
+        Dot {
+            on: root.status == 0 || root.status == 1;
+            alert: root.status == 2 || root.status == 3;
+            dot_size: 8px;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 1px;
+            VCenterText {
+                text: root.label;
+                font-size: Theme.fs;
+                font-weight: root.active ? 600 : 500;
+                color: root.active ? Theme.ink : Theme.ink_2;
+                overflow: elide;
+            }
+            VCenterText {
+                text: root.err != "" ? root.err
+                    : root.status == 2 ? @tr("Connecting…")
+                    : root.status == 3 ? @tr("Connection failed")
+                    : root.total > 0 ? @tr("{0}/{1} containers", root.running, root.total)
+                    : root.target;
+                font-size: Theme.fs_xs;
+                color: root.err != "" || root.status == 3 ? Theme.err : Theme.ink_3;
+                overflow: elide;
+            }
+        }
+        more := IconBtn {
+            hidden: touch.has-hover == false && root.active == false;
+            flat: true;
+            icon_name: "more";
+            size: 24px;
+            icon_size: 13px;
+            tip: @tr("More");
+            clicked => {
+                root.menu(
+                    more.absolute-position.x + more.width,
+                    more.absolute-position.y);
+            }
+        }
+    }
+}

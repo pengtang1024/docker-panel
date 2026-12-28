@@ -138,24 +138,24 @@ docker-panel/
     ├── app.slint              MainWindow：根级 global-shortcuts FocusScope（快捷键）+ 布局组装 + M3 色板接线
     ├── overlays.slint         窗口级浮层：排序菜单 / 卡片与分组菜单 / 弹窗 / 全局 TipLayer（声明在内容之后 → 最上层）
     ├── app-actions.slint      AppActions global：UI → Rust 的唯一回调入口
-    ├── theme.slint            浅/深双套色板（31 个颜色令牌）+ theme_mode 三态（is_dark 为 out）
+    ├── theme.slint            浅/深双套色板（石墨分层 + 钴蓝强调，surface/field/accent 等令牌）+ theme_mode 三态（is_dark 为 out）
     ├── material-theme.slint   M3 色板映射：Theme.* → MaterialScheme（49 角色全覆盖）
     ├── models.slint           ContainerRow / ImageRow / NetworkRow / VolumeRow / DetailPair / LogRow / LedgerSummary struct
     ├── hosts-state.slint      HostsState global：主机行数组 / 活动主机 / 切换中 + 新增编辑弹窗表单字段
-    ├── host-rail.slint        左侧主机栏（MACHINES）：状态点 + 名称 + 版本/计数 + 齿轮编辑 + 「+ 添加主机」
+    ├── sidebar.slint          统一侧栏：品牌/连接 + 主机区 + 资源/SSH 工作台导航 + 底部工具入口；窄屏 64px 图标轨
     ├── host-dialog.slint      主机新增 / 编辑弹窗：导入 / 连接 / 认证 / 高级四页 + 测试连接与保存
-    ├── top-bar.slint          TopBar：logo + 连接状态 + 搜索框 + 主题/刷新/清理/更新/拉取按钮
-    ├── sub-bar.slint          SubBar：筛选 chips + 排序 + 7 视图 tabs（容器/镜像/网络/卷/终端/文件/隧道；chips/排序/多选仅容器视图）
+    ├── page-header.slint      页面头部：标题/当前主机上下文 + 搜索(Ctrl+K) + 多选/刷新/拉取动作
+    ├── sub-bar.slint          容器筛选/排序条：状态分段 chips + 排序（仅容器视图；视图导航已移至侧栏）
     ├── list-area.slint        资源列表区：容器视图走台账，镜像/网络/卷走表格列表（含空状态 + 背景点击层）
-    ├── main-area.slint        主列表工作区：SubBar + BatchBar + ListArea / SshTerminal / SftpView / TunnelView 组装（视图切换的唯一入口）
-    ├── ssh-terminal.slint     SSH 终端工作区：多会话标签条 + 工具栏（复制/粘贴/清屏/字号/关闭/新标签页）+ 空态 + 焦点 + 帧显示
+    ├── main-area.slint        页面容器：PageHeader + 容器筛选/批量条 + ListArea / SshTerminal / SftpView / TunnelView
+    ├── ssh-terminal.slint     SSH 终端工作区：标签/动作合一工具条 + 圆角终端卡片 + 空态 + 焦点 + 帧显示
     ├── terminal-state.slint   TerminalState global：终端帧/标签模型/活动会话/状态/焦点请求
-    ├── sftp-view.slint        SFTP 文件页：路径/本地路径/操作名输入 + 工具栏 + 状态/进度 + 文件表格列表 + 底部传输队列（取消/清空）
+    ├── sftp-view.slint        SFTP 文件页：远端/本地路径工具条 + 文件操作条 + 状态/进度 + 36px 文件表格 + 底部传输队列卡片
     ├── sftp-state.slint       SftpState global：连接/忙碌/路径/状态/进度/本地路径/选择/隐藏文件/文件行模型/传输任务模型
-    ├── tunnel-view.slint      SSH 隧道页：规则表单（类型/绑定/目标/自动启动）+ 规则列表（启动/停止/删除/点击编辑）
+    ├── tunnel-view.slint      SSH 隧道页：两栏 = 规则列表（类型/绑定/目标/状态/启停）+ 规则编辑卡片（类型/绑定/目标/自动启动）
     ├── tunnel-state.slint     TunnelState global：规则列表 + 表单字段 + 状态
     ├── ledger.slint           容器台账区：列宽统一计算 + 表头（可点击排序）+ @material ListView 虚拟化行
-    ├── ledger-row.slint       台账行 delegate（30px）：状态轨 / 勾选框 / 微条 / 行内操作
+    ├── ledger-row.slint       台账行 delegate（34px）：状态轨 / 勾选框 / 微条 / 行内操作
     ├── ledger-tree-row.slint  台账内联树分组带 delegate（项目带/服务带：箭头 + 色点 + 计数 + 组内资源汇总 + 组操作按钮，通栏）
     ├── ledger-band.slint      台账概览带：4 个计数 + CPU 占用 TOP4
     ├── ledger-cols.slint      台账列宽契约 global（表头与行共用同一组列宽）+ row_h 台账行高令牌
@@ -175,8 +175,8 @@ docker-panel/
     ├── dialogs.slint          PullDialog + CleanupDialog 弹窗（继承 DialogShell）
     ├── update-dialog.slint    自动更新弹窗：版本对比 / 更新说明 / 进度 / 开关 / 安装与重启
     ├── settings-dialog.slint  设置弹窗：外观三选 + 自动更新三个开关（check/install/restart）
-    ├── update-state.slint     自动更新 UI 状态 global（TopBar / UpdateDialog / Rust 共享）
-    ├── ui-state.slint         显示态 global（TopBar / FootBar / MainArea / ListArea 与 Rust 共享）
+    ├── update-state.slint     自动更新 UI 状态 global（Sidebar / UpdateDialog / Rust 共享）
+    ├── ui-state.slint         显示态 global（Sidebar / PageHeader / FootBar / MainArea / ListArea 与 Rust 共享）
     ├── menu-layers.slint      浮动菜单层：排序菜单 + 行「···」菜单（须在列表区之后渲染，否则被列表 clip 裁掉）
     └── components-*.slint     原子组件库按职能拆分：interact / nav / form / chip / align / state / empty / feedback / dialog
 ```

@@ -53,7 +53,7 @@ models.slint struct               Rust consumer 构造
 
 #### 显示态走 ui-state global（不经根属性转发）
 
-连接 / 采样状态位、计数与汇总、行模型、资源列表排序都由 Rust 单写入方写 `UiState`，TopBar / SubBar / BatchBar / ListArea / FootBar 直接读 global（`UiState.chip_total` 等），省掉 app.slint → MainArea → 子组件三层 `<=>` 转发。用户操作态（view / filter / sort_field / sort_desc / search_q）仍留在根属性，保持规范 #18 的单一写入方语义。
+连接 / 采样状态位、计数与汇总、行模型、资源列表排序都由 Rust 单写入方写 `UiState`，Sidebar / PageHeader / SubBar / BatchBar / ListArea / FootBar 直接读 global（`UiState.chip_total` 等），省掉 app.slint → MainArea → 子组件三层 `<=>` 转发。用户操作态（view / filter / sort_field / sort_desc / search_q）仍留在根属性，保持规范 #18 的单一写入方语义。
 
 #### 抽屉：条件渲染 + 自绘 Tab
 
@@ -72,9 +72,9 @@ models.slint struct               Rust consumer 构造
 | `theme.slint` | 97 | 浅/深双主题语义色 + 字号/间距令牌，theme_mode 三态（`is_dark` 为 out，供 material-theme 消费） | 无 |
 | `material-theme.slint` | 89 | M3 色板映射：Theme.* → MaterialScheme（49 个角色全覆盖） | theme / @material |
 | `models.slint` | 105 | ContainerRow / ImageRow / NetworkRow / VolumeRow / DetailPair / LogRow / LedgerSummary | 无 |
-| `top-bar.slint` | 196 | TopBar（搜索框 + 5 按钮 + focus_search + 更新徽标） | theme / components-align / components-interact / update-state / ui-state |
+| `sidebar.slint` + `page-header.slint` | — | 侧栏（主机 + 资源/SSH 导航 + 工具）与页面头部（标题/搜索/多选/刷新/拉取） | theme / layout / hosts-state / ui-state / components-interact |
 | `sub-bar.slint` | 194 | 状态筛选 chips + 排序 + 4 视图 tabs | theme / components-* / models / ui-state |
-| `main-area.slint` | 125 | 主列表工作区：SubBar + BatchBar + ListArea（含分组操作回调冒泡） | theme / sub-bar / batch-bar / list-area / ui-state |
+| `main-area.slint` | — | 页面容器：PageHeader + 容器筛选/批量条 + ListArea / SSH 工作区（含分组操作回调冒泡） | theme / page-header / sub-bar / batch-bar / list-area / ui-state |
 | `list-area.slint` | 167 | 资源列表区：容器视图走台账，镜像/网络/卷走表格列表 + 空状态 + 背景点击层 | theme / ledger / image-list / network-list / volume-list / skel / components-* / ui-state |
 | `ledger.slint` | 290 | 容器台账区：列宽统一计算 + 表头（可点击排序）+ @material ListView 虚拟化行 | theme / ledger-row / ledger-tree-row / ledger-band / ledger-cols / models / components-* |
 | `ledger-row.slint` | 226 | 台账行 delegate（30px）：状态轨 / 勾选框 / 微条 / 行内操作 | theme / ledger-cols / models / components-* |
@@ -95,7 +95,7 @@ models.slint struct               Rust consumer 构造
 | `settings-dialog.slint` | 139 | 设置弹窗：外观三选 + 自动更新三开关（check / install / restart） | theme / components-* / settings-state |
 | `settings-state.slint` | 7 | 设置弹窗开关 global（Rust 单写入方） | 无 |
 | `update-dialog.slint` | 160 | 自动更新弹窗：版本对比 / 更新说明 / 进度 / 安装与重启 | theme / components-* / @material（ScrollView） / update-state |
-| `update-state.slint` | 21 | 自动更新 UI 状态 global（供 TopBar / UpdateDialog / Rust 共享） | 无 |
+| `update-state.slint` | 21 | 自动更新 UI 状态 global（供 Sidebar / UpdateDialog / Rust 共享） | 无 |
 | `ui-state.slint` | 58 | 显示态 global（连接/采样状态 + 计数汇总 + 行模型 + 资源列表排序，Rust 单写入方） | models |
 | `menu-layers.slint` | 161 | 排序菜单 + 行「···」菜单（容器/镜像/网络/卷）+ 分组菜单（kind=4：停止全部 / 重启全部 / 合并日志 / 删除全部） | theme / models |
 | `components-interact.slint` | 352 | IconBtn / StateArea / TouchArea / Dropdown 等 | theme |
@@ -133,7 +133,7 @@ Slint 按**声明顺序**做命中测试：后声明的兄弟节点画在上面�
 > [!WARNING]
 > 踩过的坑：排序按钮的外层 TouchArea 声明在布局之后 → 方向箭头的 `set_sort_dir()` 永远不触发，点箭头只会开菜单、方向翻不动。
 
-本项目的写法约定（`Chip` / `ViewTab` / 排序按钮统一）：热区在前、内容在后。
+本项目的写法约定（`Chip` / 导航项 / 排序按钮统一）：热区在前、内容在后。
 
 ```slint
 component Chip inherits Rectangle {

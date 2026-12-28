@@ -9,19 +9,19 @@ export global LedgerCols {
     // 间距 / 内边距跟随 Layout 档位（micro·mini 4/8px、tight·compact 6/10px、
     // standard 及以上 10/14px）→ 窄窗口自动压缩；表头 / 行 / 分组带共享同一组值（规范 #20）。
     out property <length> gap: Layout.gap;
-    out property <length> pad_x: Layout.pad-x;
+    out property <length> pad_x: Layout.narrow ? 16px : 24px;
     out property <length> dot_w: 18px;    // 状态点 / 勾选框
     /// 台账行高，与 ListCols.row_h 对齐
-    out property <length> row_h: 30px;
-    out property <length> cpu_bar_w: 52px;
+    out property <length> row_h: 34px;
+    out property <length> cpu_bar_w: 64px;
     out property <length> cpu_val_w: 52px;
-    out property <length> mem_bar_w: 62px;
+    out property <length> mem_bar_w: 74px;
     out property <length> mem_val_w: 52px;
     out property <length> disk_w: 60px;
-    out property <length> ports_w: 118px;
+    out property <length> ports_w: 130px;
     /// 内联树的层级缩进步长（项目带下的容器行 / 服务带各缩进一级）
     out property <length> indent: 18px;
-    out property <length> act_w: 84px;    // 操作区（3 个 22px 按钮 + 2 个 2px 间距）
+    out property <length> act_w: 96px;    // 操作区（3 个 22px 按钮 + 间距）
     /// 滚动条槽宽（@material ScrollView 的 scroll_bar_size = 8px）
     ///
     /// 表头在滚动区**之外**、行在滚动区**之内**（行宽 = 视口宽 = 区域宽 - 8px）。

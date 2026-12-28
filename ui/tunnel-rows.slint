@@ -1,0 +1,127 @@
+// tunnel-rows.slint — 隧道列表行、类型分段按钮与字段标签。
+import { Theme } from "theme.slint";
+import { VCenterText } from "components-align.slint";
+import { IconBtn, TextButton } from "components-interact.slint";
+
+export component KindButton inherits Rectangle {
+    in property <string> label: "";
+    in property <string> kind: "";
+    in property <bool> active: false;
+    callback clicked(string);
+
+    height: 34px;
+    horizontal-stretch: 1;
+    border-radius: Theme.r_sm;
+    background: root.active ? Theme.accent_soft : touch.has-hover ? Theme.row_hover : Theme.surface_2;
+
+    touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.clicked(root.kind); }
+    }
+
+    VCenterText {
+        width: 100%;
+        height: 100%;
+        horizontal-alignment: center;
+        text: root.label;
+        font-size: Theme.fs_sm;
+        font-weight: root.active ? 600 : 500;
+        color: root.active ? Theme.accent : Theme.ink_2;
+    }
+}
+
+export component FieldLabel inherits VCenterText {
+    font-size: Theme.fs_xs;
+    font-weight: 600;
+    color: Theme.ink_3;
+}
+
+export component TunnelRowView inherits Rectangle {
+    in property <string> rule_id: "";
+    in property <string> kind: "local";
+    in property <string> bind_text: "";
+    in property <string> target_text: "";
+    in property <bool> running: false;
+    in property <string> status_text: "";
+    in property <bool> editing: false;
+    callback select();
+    callback start();
+    callback stop();
+    callback delete();
+
+    height: 50px;
+    background: root.editing ? Theme.accent_soft : touch.has-hover ? Theme.row_hover : transparent;
+
+    touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.select(); }
+    }
+
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 16px;
+        padding-right: 10px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+
+        Rectangle {
+            width: 7px;
+            height: 7px;
+            border-radius: 3.5px;
+            background: root.running ? Theme.ok : Theme.stop;
+        }
+        VCenterText {
+            width: 56px;
+            text: root.kind == "local" ? @tr("Local") : root.kind == "remote" ? @tr("Remote") : @tr("Dynamic");
+            font-size: Theme.fs_sm;
+            font-weight: 600;
+            color: root.editing ? Theme.accent : Theme.ink_2;
+        }
+        VCenterText {
+            width: 130px;
+            text: root.bind_text;
+            font-size: Theme.fs_sm;
+            font-family: Theme.mono;
+            color: Theme.ink;
+            overflow: elide;
+        }
+        VCenterText {
+            width: 130px;
+            text: root.target_text;
+            font-size: Theme.fs_sm;
+            font-family: Theme.mono;
+            color: Theme.ink_2;
+            overflow: elide;
+        }
+        VCenterText {
+            horizontal-stretch: 1;
+            text: root.status_text;
+            font-size: Theme.fs_sm;
+            color: Theme.ink_3;
+            overflow: elide;
+        }
+        TextButton {
+            label: root.running ? @tr("Stop") : @tr("Start");
+            ghost: true;
+            clicked => {
+                if root.running {
+                    root.stop();
+                } else {
+                    root.start();
+                }
+            }
+        }
+        IconBtn {
+            icon_name: "trash";
+            flat: true;
+            danger: true;
+            size: 30px;
+            icon_size: 14px;
+            tip: @tr("Delete");
+            clicked => { root.delete(); }
+        }
+    }
+}

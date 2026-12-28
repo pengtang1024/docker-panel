@@ -1,113 +1,61 @@
-// sub-bar.slint — 筛选栏
+// sub-bar.slint — 容器页筛选/排序工具条（视图导航已移至侧栏）。
 import { Theme } from "theme.slint";
 import { VCenterText } from "components-align.slint";
-import { Dropdown, MenuItem, IconBtn } from "components-interact.slint";
 import { StateArea } from "components-state.slint";
 import { UiState } from "ui-state.slint";
 import { IconPaths } from "icon-paths.slint";
 import { Layout } from "layout.slint";
 
-// ============ Chip（严格对齐 prototype .chip{height:28px;padding:0 12px;border-radius:14px;font-size:12px;font-weight:600}）============
+// 筛选分段：选中用强调色软底 + 强调色文字，未选中透明，hover 提亮。
 component Chip inherits Rectangle {
     in property <string> label: "";
     in property <int> n: 0;
     in property <bool> active: false;
     in property <string> key: "";
     callback clicked(string);
-    height: 28px;
-    border-radius: 14px;
-    background: root.active ? Theme.ink : Theme.line_2;
-    // 响应式 padding：roomy 12px / standard 10px / narrow 8px / 插件态 6px
-    property <length> pad: Layout.roomy ? 12px : Layout.narrow == false ? 10px : (Layout.mini || Layout.micro) == false ? 8px : 6px;
-    // 品牌标签：<640（mini/micro）隐去，只留数字；≥640 保留短标签
-    property <bool> show-label: (Layout.mini || Layout.micro) == false;
+
+    height: 32px;
+    border-radius: Theme.r_sm;
+    background: root.active ? Theme.accent_soft : area.has-hover ? Theme.row_hover : transparent;
+
     area := StateArea {
-        // 统一到 M3 state layer（Theme.ink）：原先用 row_hover，其 dark 值
-        // 与本组件背景 line_2 几乎同色，8% 叠加实测 Δ≈-1 完全看不见。
+        width: 100%;
+        height: 100%;
         layer_color: Theme.ink;
-        layer_radius: root.border-radius;
+        layer_radius: Theme.r_sm;
         clicked => { root.clicked(root.key); }
     }
-    HorizontalLayout {
-        width: 100%; height: 100%;
-        spacing: 5px; padding-left: root.pad; padding-right: root.pad;
-        if root.show-label : VCenterText { text: root.label; font-size: Theme.fs; font-weight: 600; color: root.active ? Theme.card : Theme.ink_2; }
-        VCenterText { text: root.n; font-size: Theme.fs_sm; font-family: Theme.mono; color: root.active ? Theme.card : Theme.ink_3; }
-    }
-}
 
-// ============ ViewTab（严格对齐 prototype .view-tab{height:30px;padding:0 13px;font-size:12px;font-weight:600}）============
-component ViewTab inherits Rectangle {
-    in property <string> label: "";
-    in property <int> n: 0;
-    in property <bool> active: false;
-    in property <int> idx: 0;
-    in property <string> icon-name: "";
-    callback clicked(int);
-    height: 100%;
-    border-radius: Theme.r_sm;
-    background: root.active ? Theme.card : transparent;
-    // compact/tight（640–879）与插件态（<640）：隐数字
-    property <bool> show-count: Layout.narrow == false && root.n >= 0;
-    // micro/mini（<640）：只留图标
-    property <bool> plugin-mode: Layout.mini || Layout.micro;
-    property <string> icon-path: root.icon-name == "image" ? IconPaths.image
-        : root.icon-name == "network" ? IconPaths.network
-        : root.icon-name == "volume" ? IconPaths.volume
-        : root.icon-name == "terminal" ? IconPaths.terminal
-        : root.icon-name == "file_text" ? IconPaths.file_text
-        : IconPaths.container;
-    area := StateArea {
-        // 统一到 Theme.ink：row_hover #232327 叠在透明背景（下层 bg #0c0c0e）上几乎无变化
-        layer_color: Theme.ink;
-        layer_radius: root.border-radius;
-        clicked => { root.clicked(root.idx); }
-    }
     HorizontalLayout {
-        width: 100%; height: 100%;
-        padding-left: root.plugin-mode ? 8px : 13px; padding-right: root.plugin-mode ? 8px : 13px;
-        spacing: 4px; alignment: center;
-        // 插件态图标（14x14），非插件态不渲染
-        if root.plugin-mode && root.icon-name != "" : Rectangle {
-            width: 14px; height: 14px;
-            Path {
-                width: 14px; height: 14px;
-                commands: root.icon-path;
-                viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
-                stroke: root.active ? Theme.ink : Theme.ink_3;
-                stroke-width: 1.5px;
-                stroke-line-cap: round;
-                stroke-line-join: round;
-                fill: transparent;
-            }
+        width: 100%;
+        height: 100%;
+        spacing: 6px;
+        padding-left: 12px;
+        padding-right: 12px;
+        cross-axis-alignment: center;
+        VCenterText {
+            text: root.label;
+            font-size: Theme.fs;
+            font-weight: 600;
+            color: root.active ? Theme.accent : Theme.ink_2;
         }
-        // 插件态只留图标，隐文字；其余档位保留完整文字
-        if root.plugin-mode == false : VCenterText {
-            text: root.label; font-size: Theme.fs; font-weight: 600; color: root.active ? Theme.ink : Theme.ink_3;
+        VCenterText {
+            text: root.n;
+            font-size: Theme.fs_sm;
+            font-family: Theme.mono;
+            color: root.active ? Theme.accent : Theme.ink_3;
         }
-        if root.show-count : VCenterText { text: root.n; font-size: Theme.fs_xs; font-family: Theme.mono; color: root.active ? Theme.ink : Theme.ink_3; }
     }
 }
 
 export component SubBar inherits Rectangle {
     height: Theme.sub_h;
-    background: Theme.card;
-    Rectangle {
-        y: parent.height - 1px;
-        width: 100%;
-        height: 1px;
-        background: Theme.line;
-    }
+    background: Theme.bg;
 
-    // 视图 / 筛选 / 排序是用户操作态，仍由 MainArea 转发（规范 #18）；
-    // 计数与多选模式是显示态，直接读 UiState
     in-out property <int> view: 0;
     in-out property <string> filter: "all";
     in-out property <int> sort_field: 0;
     in-out property <bool> sort_desc: true;
-
-    // 排序菜单锚点：写在本组件内（点排序按钮时），读方是 app.slint 的 SortMenu 浮层。
-    // 必须声明为 in-out —— 上层 MainArea 要把它透传出去（out 属性不可被外部赋值）。
     in-out property <bool> sort_open: false;
     in-out property <length> menu_x: 0;
     in-out property <length> menu_y: 0;
@@ -121,111 +69,85 @@ export component SubBar inherits Rectangle {
     HorizontalLayout {
         width: 100%;
         height: 100%;
-        spacing: Layout.gap;
-        padding-left: Layout.pad-x;
-        padding-right: Layout.pad-x;
+        spacing: 8px;
+        padding-left: Layout.narrow ? 16px : 24px;
+        padding-right: Layout.narrow ? 16px : 24px;
         cross-axis-alignment: center;
 
-        // —— 容器视图专属：状态芯片 + 排序菜单 + 多选 ——
-        // 芯片计数口径 = **可见容器集合**（内联树展开后实际渲染成行的那些容器），
-        // 与台账行数同源；其它三个视图各有自己的表头排序，这些控件对它们无意义。
-        // Chip/ViewTab 内部按 Layout 断点自行切换形态（<640 只数字/图标，<880 隐数字）。
-        if root.view == 0 : Chip { label: @tr("All"); n: UiState.chip_total; active: root.filter == "all"; key: "all"; clicked(k) => { root.set_filter(k); } }
-        if root.view == 0 : Chip { label: @tr("Running"); n: UiState.chip_running; active: root.filter == "running"; key: "running"; clicked(k) => { root.set_filter(k); } }
-        if root.view == 0 : Chip { label: @tr("Stopped"); n: UiState.chip_total - UiState.chip_running; active: root.filter == "stopped"; key: "stopped"; clicked(k) => { root.set_filter(k); } }
+        Chip { label: @tr("All"); n: UiState.chip_total; active: root.filter == "all"; key: "all"; clicked(k) => { root.set_filter(k); } }
+        Chip { label: @tr("Running"); n: UiState.chip_running; active: root.filter == "running"; key: "running"; clicked(k) => { root.set_filter(k); } }
+        Chip { label: @tr("Stopped"); n: UiState.chip_total - UiState.chip_running; active: root.filter == "stopped"; key: "stopped"; clicked(k) => { root.set_filter(k); } }
 
         Rectangle { horizontal-stretch: 1; }
 
         sort_btn := Rectangle {
-            visible: root.view == 0;
             horizontal-stretch: 0;
-            height: 28px;
-            border-radius: Theme.r_sm;
-            background: root.sort_open ? Theme.bg : Theme.card;
+            height: 34px;
+            border-radius: Theme.r_md;
+            background: root.sort_open ? Theme.row_hover : Theme.surface_2;
             border-width: 1px;
-            border-color: root.sort_open ? Theme.ink_4 : Theme.line;
-            // ⚠️ 按钮热区必须声明在 HorizontalLayout **之前**（同 Chip / ViewTab 的
-            // StateArea 写法）：Slint 按声明顺序做命中测试，声明在后面会盖住布局内
-            // 箭头自己的 TouchArea —— 点箭头只会开菜单，方向永远翻不动。
-            TouchArea { clicked => {
-                root.sort_open = root.sort_open == false;
-                root.menu_x = sort_btn.absolute-position.x;
-                root.menu_y = sort_btn.absolute-position.y + sort_btn.height + 4px;
-            } }
+            border-color: root.sort_open ? Theme.accent : Theme.line;
+
+            TouchArea {
+                clicked => {
+                    root.sort_open = root.sort_open == false;
+                    root.menu_x = sort_btn.absolute-position.x;
+                    root.menu_y = sort_btn.absolute-position.y + sort_btn.height + 4px;
+                }
+            }
+
             HorizontalLayout {
                 width: 100%;
                 height: 100%;
                 alignment: center;
-                spacing: 6px;
-                padding-left: 10px;
-                padding-right: 10px;
-                // 前置 sort 类型图标（固定 arrow-up-down），Rectangle 包裹实现垂直居中
+                spacing: 7px;
+                padding-left: 11px;
+                padding-right: 11px;
+                cross-axis-alignment: center;
+
                 Rectangle {
-                    width: 12px;
-                    height: 100%;
+                    width: 14px;
+                    height: 14px;
+                    background: transparent;
                     Path {
-                        width: 12px; height: 12px;
+                        width: 14px;
+                        height: 14px;
                         commands: IconPaths.arrow_up_down;
                         viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
                         stroke: Theme.ink_3;
-                        stroke-width: 1.5px;
+                        stroke-width: 1.6px;
                         stroke-line-cap: round;
                         stroke-line-join: round;
                         fill: transparent;
-                        x: (parent.width - self.width) / 2;
-                        y: (parent.height - self.height) / 2;
                     }
                 }
                 VCenterText {
-                    text: [@tr("Name"),@tr("CPU"),@tr("Memory"),@tr("Disk"),@tr("Status")][root.sort_field];
+                    text: [@tr("Name"), @tr("CPU"), @tr("Memory"), @tr("Disk"), @tr("Status")][root.sort_field];
                     font-size: Theme.fs;
+                    font-weight: 500;
                     color: Theme.ink_2;
                 }
                 Rectangle {
                     width: 14px;
-                    height: 100%;
+                    height: 14px;
+                    background: transparent;
                     Path {
-                        width: 11px; height: 11px;
+                        width: 12px;
+                        height: 12px;
                         commands: root.sort_desc ? IconPaths.arrow_down : IconPaths.arrow_up;
                         viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
-                        stroke: Theme.ink_3;
-                        stroke-width: 1.5px;
+                        stroke: Theme.ink_2;
+                        stroke-width: 1.6px;
                         stroke-line-cap: round;
                         stroke-line-join: round;
                         fill: transparent;
-                        x: (parent.width - self.width) / 2;
-                        y: (parent.height - self.height) / 2;
                     }
-                    TouchArea { clicked => { root.set_sort_dir(); } }
+                    TouchArea {
+                        width: 100%;
+                        height: 100%;
+                        clicked => { root.set_sort_dir(); }
+                    }
                 }
-            }
-        }
-
-        // —— 多选模式切换：四个视图都支持（容器/镜像/网络/卷的 sel_mode 开关统一入口）——
-        IconBtn {
-            size: 28px;
-            icon_size: 14px;
-            active: UiState.sel_mode;
-            icon_name: UiState.sel_mode ? "x" : "check-square";
-            tip: UiState.sel_mode ? @tr("Exit select") : @tr("Select");
-            clicked => { root.sel_toggle(); }
-        }
-
-        // ViewTabs pill 容器（严格对齐 prototype .view-tabs{gap:2px;padding:2px;background:var(--bg);border-radius:var(--r-md)}）
-        Rectangle {
-            height: 34px;
-            border-radius: Theme.r_md;
-            background: Theme.bg;
-            HorizontalLayout {
-                width: 100%; height: 100%;
-                spacing: 2px; padding: 2px; alignment: center;
-                ViewTab { label: @tr("Containers"); icon-name: "container"; n: UiState.total_containers; active: root.view == 0; idx: 0; clicked(i) => { root.set_view(i); } }
-                ViewTab { label: @tr("Images"); icon-name: "image"; n: UiState.total_images; active: root.view == 1; idx: 1; clicked(i) => { root.set_view(i); } }
-                ViewTab { label: @tr("Networks"); icon-name: "network"; n: UiState.total_networks; active: root.view == 2; idx: 2; clicked(i) => { root.set_view(i); } }
-                ViewTab { label: @tr("Volumes"); icon-name: "volume"; n: UiState.total_volumes; active: root.view == 3; idx: 3; clicked(i) => { root.set_view(i); } }
-                ViewTab { label: @tr("Terminal"); icon-name: "terminal"; n: -1; active: root.view == 4; idx: 4; clicked(i) => { root.set_view(i); } }
-                ViewTab { label: @tr("Files"); icon-name: "file_text"; n: -1; active: root.view == 5; idx: 5; clicked(i) => { root.set_view(i); } }
-                ViewTab { label: @tr("Tunnels"); icon-name: "network"; n: -1; active: root.view == 6; idx: 6; clicked(i) => { root.set_view(i); } }
             }
         }
     }

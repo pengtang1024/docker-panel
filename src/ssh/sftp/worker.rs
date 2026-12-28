@@ -11,6 +11,7 @@ use crate::models::{Msg, SftpEntry, SftpUpdate};
 
 use super::client::{self, Connection};
 use super::manager::Command;
+use super::queue;
 
 pub(super) fn run(receiver: Receiver<Command>, tx: std::sync::mpsc::Sender<Msg>) {
     let Ok(rt) = tokio::runtime::Builder::new_current_thread()
@@ -44,6 +45,10 @@ pub(super) struct Worker {
 }
 
 impl Worker {
+    pub(super) fn send_jobs(&self) {
+        let _ = self.tx.send(Msg::SftpJobs(queue::snapshot()));
+    }
+
     pub(super) fn send(&self, update: SftpUpdate) {
         let _ = self.tx.send(Msg::Sftp(update));
     }

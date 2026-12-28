@@ -7,6 +7,14 @@ export struct SftpEntryRow {
     is_dir: bool,
 }
 
+export struct SftpJobRow {
+    id: int,
+    label: string,
+    state: string,
+    progress: int,
+    cancellable: bool,
+}
+
 export global SftpState {
     in-out property <bool> connected: false;
     in-out property <bool> busy: false;
@@ -19,4 +27,5 @@ export global SftpState {
     in-out property <string> action_name: "";
     in-out property <bool> show_hidden: false;
     in-out property <[SftpEntryRow]> entries: [];
+    in-out property <[SftpJobRow]> jobs: [];
 }

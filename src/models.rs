@@ -300,6 +300,8 @@ pub enum Msg {
     Terminal(TerminalUpdate),
     /// SFTP 目录/传输状态更新。
     Sftp(SftpUpdate),
+    /// SFTP 传输队列快照。
+    SftpJobs(Vec<SftpJobInfo>),
     /// 隧道规则/进程状态更新。
     Tunnel(TunnelUpdate),
 }
@@ -356,6 +358,16 @@ pub struct SftpUpdate {
     pub entries: Option<Vec<SftpEntry>>,
     pub progress: i32,
     pub local_path: Option<String>,
+}
+
+/// SFTP 传输队列中的任务。
+#[derive(Debug, Clone, Default)]
+pub struct SftpJobInfo {
+    pub id: u64,
+    pub label: String,
+    pub state: String,
+    pub progress: i32,
+    pub cancellable: bool,
 }
 
 /// 隧道规则显示行。

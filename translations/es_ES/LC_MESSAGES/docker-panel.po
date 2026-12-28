@@ -1607,3 +1607,16 @@ msgstr "No se pudo iniciar el túnel"
 
 msgid "Tunnel stopped"
 msgstr "Túnel detenido"
+
+# ===== SFTP 队列 =====
+msgid "Queued"
+msgstr "En cola"
+
+msgid "Transfers"
+msgstr "Transferencias"
+
+msgid "Local path must be a directory"
+msgstr "La ruta local debe ser un directorio"
+
+msgid "Clear finished"
+msgstr "Limpiar completados"

@@ -1,25 +1,7 @@
-//! SFTP 路径与进度辅助函数。
+//! SFTP 路径辅助函数。
 
 use crate::i18n::t;
-use crate::models::{Msg, SftpUpdate};
 use std::path::PathBuf;
-
-pub(super) fn send_progress(
-    tx: &std::sync::mpsc::Sender<Msg>,
-    path: &str,
-    status: &str,
-    percent: i32,
-) {
-    let _ = tx.send(Msg::Sftp(SftpUpdate {
-        connected: true,
-        busy: true,
-        path: path.to_string(),
-        status: status.to_string(),
-        entries: None,
-        progress: percent,
-        local_path: None,
-    }));
-}
 
 pub(super) fn join_remote(base: &str, name: &str) -> String {
     if name.starts_with('/') {
@@ -45,8 +27,8 @@ pub(super) fn local_destination(local_dir: &str, name: &str) -> Result<String, S
         return Err(t("Enter a local path first"));
     }
     let base = PathBuf::from(local_dir);
-    if base.is_file() {
-        return Ok(base.to_string_lossy().to_string());
+    if base.exists() && !base.is_dir() {
+        return Err(t("Local path must be a directory"));
     }
     if !base.exists() {
         std::fs::create_dir_all(&base).map_err(|e| format!("{local_dir}: {e}"))?;

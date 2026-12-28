@@ -3,11 +3,12 @@
 mod client;
 mod manager;
 mod ops;
+mod queue;
 mod transfer;
 mod util;
 mod worker;
 
 pub use manager::{
-    cancel, chmod, download, enter, init, list, mkdir, open, remove, rename, toggle_hidden, up,
-    upload,
+    cancel, cancel_job, chmod, clear_jobs, download, enter, init, list, mkdir, open, remove,
+    rename, toggle_hidden, up, upload,
 };

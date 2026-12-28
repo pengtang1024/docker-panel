@@ -259,6 +259,8 @@ drain_result! {
         terminal: crate::models::TerminalUpdate;
         /// SFTP 目录/传输状态
         sftp: crate::models::SftpUpdate;
+        /// SFTP 传输队列
+        sftp_jobs: Vec<crate::models::SftpJobInfo>;
         /// 隧道规则/进程状态
         tunnel: crate::models::TunnelUpdate;
     }

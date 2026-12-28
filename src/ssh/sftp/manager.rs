@@ -1,6 +1,5 @@
 //! SFTP 管理器：全局 worker 通道与对外操作入口。
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::OnceLock;
 
@@ -8,6 +7,7 @@ use crate::hosts::{HostConfig, HostKind};
 use crate::i18n::t;
 use crate::models::{Msg, SftpUpdate};
 
+use super::queue;
 use super::worker;
 
 pub(super) enum Command {
@@ -26,17 +26,7 @@ pub(super) enum Command {
         host: HostConfig,
         show_hidden: bool,
     },
-    Upload {
-        host: HostConfig,
-        local: String,
-        show_hidden: bool,
-    },
-    Download {
-        host: HostConfig,
-        name: String,
-        local_dir: String,
-        show_hidden: bool,
-    },
+    Kick,
     Mkdir {
         host: HostConfig,
         name: String,
@@ -67,7 +57,6 @@ pub(super) enum Command {
 
 static TX: OnceLock<Sender<Msg>> = OnceLock::new();
 static WORKER: OnceLock<Sender<Command>> = OnceLock::new();
-static CANCEL: AtomicBool = AtomicBool::new(false);
 
 /// 由 `main` 在 AppState 创建后调用一次。
 pub fn init(tx: Sender<Msg>) {
@@ -75,21 +64,22 @@ pub fn init(tx: Sender<Msg>) {
 }
 
 fn send(host: HostConfig, command: impl FnOnce(HostConfig) -> Command) {
-    let Some(tx) = TX.get().cloned() else {
-        return;
-    };
-    let Some(worker) = WORKER.get() else {
-        let (commands, receiver) = mpsc::channel();
-        let _ = WORKER.set(commands.clone());
-        let _ = std::thread::Builder::new()
-            .name("ssh-sftp".to_string())
-            .spawn(move || worker::run(receiver, tx.clone()));
-        if let Some(sender) = WORKER.get() {
-            let _ = sender.send(command(host));
-        }
-        return;
-    };
-    let _ = worker.send(command(host));
+    if let Some(worker) = ensure_worker() {
+        let _ = worker.send(command(host));
+    }
+}
+
+fn ensure_worker() -> Option<Sender<Command>> {
+    if let Some(worker) = WORKER.get() {
+        return Some(worker.clone());
+    }
+    let tx = TX.get()?.clone();
+    let (commands, receiver) = mpsc::channel();
+    let _ = WORKER.set(commands.clone());
+    let _ = std::thread::Builder::new()
+        .name("ssh-sftp".to_string())
+        .spawn(move || worker::run(receiver, tx));
+    Some(commands)
 }
 
 fn local_is_ssh(host: &HostConfig) -> bool {
@@ -138,24 +128,19 @@ pub fn up(host: HostConfig, show_hidden: bool) {
     }
 }
 
-pub fn upload(host: HostConfig, local: String, show_hidden: bool) {
+pub fn upload(host: HostConfig, local: String, remote_dir: String) {
     if local_is_ssh(&host) {
-        send(host, |host| Command::Upload {
-            host,
-            local,
-            show_hidden,
-        });
+        queue::enqueue_upload(host, local, remote_dir);
+        send_jobs();
+        send_kick();
     }
 }
 
-pub fn download(host: HostConfig, name: String, local_dir: String, show_hidden: bool) {
+pub fn download(host: HostConfig, name: String, remote_dir: String, local_dir: String) {
     if local_is_ssh(&host) {
-        send(host, |host| Command::Download {
-            host,
-            name,
-            local_dir,
-            show_hidden,
-        });
+        queue::enqueue_download(host, name, remote_dir, local_dir);
+        send_jobs();
+        send_kick();
     }
 }
 
@@ -205,13 +190,30 @@ pub fn toggle_hidden(host: HostConfig, show_hidden: bool) {
 
 /// 取消当前传输（worker 在下一个分块处停止）。
 pub fn cancel() {
-    CANCEL.store(true, Ordering::Relaxed);
+    queue::cancel_running();
+    send_jobs();
 }
 
-pub(super) fn take_cancel() -> bool {
-    CANCEL.swap(false, Ordering::Relaxed)
+pub fn cancel_job(id: i32) {
+    if let Ok(id) = u64::try_from(id) {
+        queue::cancel(id);
+        send_jobs();
+    }
 }
 
-pub(super) fn is_cancelled() -> bool {
-    CANCEL.load(Ordering::Relaxed)
+pub fn clear_jobs() {
+    queue::clear_finished();
+    send_jobs();
+}
+
+fn send_jobs() {
+    if let Some(tx) = TX.get() {
+        let _ = tx.send(Msg::SftpJobs(queue::snapshot()));
+    }
+}
+
+fn send_kick() {
+    if let Some(worker) = ensure_worker() {
+        let _ = worker.send(Command::Kick);
+    }
 }

@@ -316,6 +316,8 @@ export component MainWindow inherits Window {
                 sftp_remove => { AppActions.sftp_remove(); }
                 sftp_chmod => { AppActions.sftp_chmod(); }
                 sftp_cancel => { AppActions.sftp_cancel(); }
+                sftp_cancel_job(id) => { AppActions.sftp_cancel_job(id); }
+                sftp_clear_jobs => { AppActions.sftp_clear_jobs(); }
                 sftp_toggle_hidden(value) => { AppActions.sftp_toggle_hidden(value); }
                 tunnel_refresh => { AppActions.tunnel_refresh(); }
                 tunnel_save => { AppActions.tunnel_save(); }

@@ -70,7 +70,7 @@ docker-panel/
 │   ├── bootstrap.rs           6s stats 采样 interval（整轮一次投递） + 30s 磁盘占用采样（容器可写层 + 卷占用，`/system/df`） + 首屏四列表加载 + inspect 首容器 + 守护进程版本查询（独立任务）+ 主题监听（均在活动主机切换后启动）
 │   ├── host_switch/           主机切换编排：mod（switch_to / 启动 / 删除 / host_generation）、form（四页连接编辑器保存、完整连接测试与 add_ui 提示开关）、picker（添加主机候选只来自 ssh config 别名 / 并发 2 探测 / NeedsAuth 可交互添加 / 添加并连接且成功才激活）、target（SSH 目标串归一：粘贴 ssh 命令 / ssh:// / :port）、probe（非活动主机 30s 低频探测，并发上限 2；用户触发时 allow_ui=true）
 │   ├── hosts/                 主机注册表：mod（对外 API）+ config（HostKind / SshConfig v2：user/port/多私钥/证书/ProxyJump/extra_options/AuthMode + 校验与 hosts.json schema 2 迁移）+ registry（HostStatus / HostRuntime / HostRegistry）+ connect（本地 unix 与 SSH dial-stdio + probe，接入 askpass 环境、known_hosts 预检与提交/丢弃凭据）+ ssh_config（`~/.ssh/config` 只读解析：Include 展开 + 具体 Host 别名枚举）+ ssh_probe（`ssh -G` 生效值解析含 known_hosts 路径 + SSH 预检 / 远端 docker info + 失败归因）+ store（`hosts.json` 原子读写）
-│   ├── ssh/                   连接核心 + 终端 + SFTP + 隧道：config.rs（per-host ssh config 片段生成 + Include 系统/用户配置）、askpass.rs（broker/helper、会话凭据、commit/discard）、prompt.rs（askpass 与主机密钥确认共用应用内提示）、known_hosts.rs（ssh -G 路径、ssh-keygen -F、ssh-keyscan 指纹、首次信任 / 变更替换）、terminal/（mod 入口 + manager 多标签注册表 + session 单会话线程/PTY + screen/ansi/sgr/input 屏幕与键盘 + render ab_glyph/fontdb 等宽 RGBA 帧）、sftp/（manager 全局队列 + worker 线程/current-thread runtime + ops 命令处理 + client 连接 + transfer 分块传输 + util 路径/进度）、tunnel/（rules 持久化 + manager 通道 + worker 规则/状态 + process 进程启动/退出监控）
+│   ├── ssh/                   连接核心 + 终端 + SFTP + 隧道：config.rs（per-host ssh config 片段生成 + Include 系统/用户配置）、askpass.rs（broker/helper、会话凭据、commit/discard）、prompt.rs（askpass 与主机密钥确认共用应用内提示）、known_hosts.rs（ssh -G 路径、ssh-keygen -F、ssh-keyscan 指纹、首次信任 / 变更替换）、terminal/（mod 入口 + manager 多标签注册表 + session 单会话线程/PTY + screen/ansi/sgr/input 屏幕与键盘 + render ab_glyph/fontdb 等宽 RGBA 帧）、sftp/（manager 全局入口 + worker 线程/current-thread runtime + ops 命令处理 + queue 共享传输队列 + client 连接 + transfer 分块/目录递归传输 + util 路径）、tunnel/（rules 持久化 + manager 通道 + worker 规则/状态 + process 进程启动/退出监控）
 │   ├── stale.rs               采样过期判定：连续多轮无样本 → 边沿触发状态位（stats 3 轮 ≈18s / df 2 轮 ≈60s）
 │   │
 │   ├── models.rs              纯数据结构：Msg / ContainerInfo / ImageInfo / ContainerDetail / NetworkInfo / VolumeInfo / ImageDetail / ResourceSort
@@ -150,8 +150,8 @@ docker-panel/
     ├── main-area.slint        主列表工作区：SubBar + BatchBar + ListArea / SshTerminal / SftpView / TunnelView 组装（视图切换的唯一入口）
     ├── ssh-terminal.slint     SSH 终端工作区：多会话标签条 + 工具栏（复制/粘贴/清屏/字号/关闭/新标签页）+ 空态 + 焦点 + 帧显示
     ├── terminal-state.slint   TerminalState global：终端帧/标签模型/活动会话/状态/焦点请求
-    ├── sftp-view.slint        SFTP 文件页：路径/本地路径/操作名输入 + 工具栏 + 状态/进度 + 文件表格列表
-    ├── sftp-state.slint       SftpState global：连接/忙碌/路径/状态/进度/本地路径/选择/隐藏文件/文件行模型
+    ├── sftp-view.slint        SFTP 文件页：路径/本地路径/操作名输入 + 工具栏 + 状态/进度 + 文件表格列表 + 底部传输队列（取消/清空）
+    ├── sftp-state.slint       SftpState global：连接/忙碌/路径/状态/进度/本地路径/选择/隐藏文件/文件行模型/传输任务模型
     ├── tunnel-view.slint      SSH 隧道页：规则表单（类型/绑定/目标/自动启动）+ 规则列表（启动/停止/删除/点击编辑）
     ├── tunnel-state.slint     TunnelState global：规则列表 + 表单字段 + 状态
     ├── ledger.slint           容器台账区：列宽统一计算 + 表头（可点击排序）+ @material ListView 虚拟化行

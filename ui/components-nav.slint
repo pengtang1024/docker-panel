@@ -44,7 +44,7 @@ export component TabItem inherits Rectangle {
             Path {
                 width: 14px; height: 14px;
                 commands: icon_commands;
-                stroke: root.active ? Theme.ink : Theme.ink_3;
+                stroke: root.active ? Theme.accent : Theme.ink_3;
                 stroke-width: 1.5px;
                 stroke-line-cap: round;
                 stroke-line-join: round;
@@ -63,7 +63,7 @@ export component TabItem inherits Rectangle {
             text: root.label;
             font-size: Theme.fs;
             font-weight: 600;
-            color: root.active ? Theme.ink : Theme.ink_3;
+            color: root.active ? Theme.accent : Theme.ink_3;
         }
 
         if root.badge != "" : VCenterText {
@@ -76,7 +76,7 @@ export component TabItem inherits Rectangle {
     Rectangle {
         y: parent.height - 2px;
         width: 100%; height: 2px;
-        background: root.active ? Theme.ink : transparent;
+        background: root.active ? Theme.accent : transparent;
     }
 }
 

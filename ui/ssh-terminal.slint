@@ -149,7 +149,8 @@ export component SshTerminal inherits Rectangle {
                     }
 
                     if TerminalState.has_session : Image {
-                        x: 0;
+                        // 首列字形留 2px 余量：部分等宽字体 W 的左侧 bearing 为负，贴边会被裁。
+                        x: 2px;
                         y: 0;
                         width: TerminalState.image_width * 1px;
                         height: TerminalState.image_height * 1px;

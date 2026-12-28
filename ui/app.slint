@@ -1,8 +1,7 @@
 // app.slint — 主窗口骨架
-// 布局：VerticalLayout(TopBar, SubBar, BatchBar?, GridArea, FootBar) + Drawer
+// 布局：HorizontalLayout(Sidebar, VerticalLayout(PageHeader, 页面内容, FootBar)) + Drawer
 import { Theme } from "theme.slint";
 import { CardMenu } from "components-align.slint";
-import { TopBar } from "top-bar.slint";
 import { MainArea } from "main-area.slint";
 import { FootBar } from "foot-bar.slint";
 import { DrawerLayer } from "drawer-layer.slint";
@@ -17,7 +16,7 @@ import { SshPromptState } from "ssh-prompt-state.slint";
 import { TerminalState } from "terminal-state.slint";
 import { SftpState } from "sftp-state.slint";
 import { TunnelState } from "tunnel-state.slint";
-import { HostRail } from "host-rail.slint";
+import { Sidebar } from "sidebar.slint";
 import { MaterialTheme } from "material-theme.slint";
 import { MaterialPalette, MaterialSchemes } from "@material";
 import { Palette } from "std-widgets.slint";
@@ -168,7 +167,7 @@ export component MainWindow inherits Window {
                 reject
             } else if (e.modifiers.control) {
                 if (e.text == "k") {
-                    top-bar.focus_search();
+                    main-area.focus_tick = main-area.focus_tick + 1;
                     accept
                 } else if (e.text == "r") {
                     AppActions.refresh();
@@ -185,7 +184,7 @@ export component MainWindow inherits Window {
                 }
             } else if (e.text == "/") {
                 // spec 3.5：`/` 直接聚焦搜索框（已在搜索框内输入时由 TextInput 先消费）
-                top-bar.focus_search();
+                main-area.focus_tick = main-area.focus_tick + 1;
                 accept
             } else if (e.text == Key.Escape) {
                 main-area.sort_open = false;
@@ -218,8 +217,9 @@ export component MainWindow inherits Window {
         width: 100%; height: 100%;
         spacing: 0px;
 
-        // 左侧主机导航：本地 + 多台 SSH 主机的一等入口
-        HostRail {
+        // 统一侧栏：主机 + 资源/SSH 导航 + 全局工具入口
+        Sidebar {
+            view: root.view;
             host_select(id) => { CardMenu.close(); AppActions.host_select(id); }
             host_add => { AppActions.host_add_open(); }
             host_menu(id, active, local, mx, my) => {
@@ -231,10 +231,14 @@ export component MainWindow inherits Window {
                     CardMenu.host_local = local;
                     CardMenu.mx = mx;
                     CardMenu.my = my;
-                    // id 必须最后写：先写 id 会让菜单带着旧锚点渲染一帧
                     CardMenu.id = id;
                 }
             }
+            set_view(v) => { AppActions.set_view(v); }
+            theme_click => { AppActions.toggle_theme(); }
+            settings_click => { AppActions.settings_open(); }
+            update_click => { AppActions.update_check(); }
+            cleanup_click => { AppActions.cleanup(); }
         }
 
         content-column := VerticalLayout {
@@ -243,18 +247,7 @@ export component MainWindow inherits Window {
             min-width: 0px;
             spacing: 0px;
 
-            top-bar := TopBar {
-                search_q <=> root.search_q;
-                theme_click => { AppActions.toggle_theme(); }
-                settings_click => { AppActions.settings_open(); }
-                refresh_click => { AppActions.refresh(); }
-                cleanup_click => { AppActions.cleanup(); }
-                update_click => { AppActions.update_check(); }
-                pull_click => { AppActions.pull(); }
-                search(val) => { AppActions.search(val); }
-            }
-
-            // 列表工作区：SubBar + BatchBar + 资源列表区 收在 main-area.slint
+            // 页面内容：PageHeader + 容器筛选/批量条 + 资源/SSH 工作区收在 main-area.slint
             main-area := MainArea {
                 horizontal-stretch: 1;
                 min-width: 0px;
@@ -262,7 +255,11 @@ export component MainWindow inherits Window {
                 filter <=> root.filter;
                 sort_field <=> root.sort_field;
                 sort_desc <=> root.sort_desc;
+                search_q <=> root.search_q;
                 set_view(v) => { AppActions.set_view(v); }
+                search(val) => { AppActions.search(val); }
+                refresh_all => { AppActions.refresh(); }
+                pull_click => { AppActions.pull(); }
                 set_filter(f) => { AppActions.set_filter(f); }
                 set_sort(f) => { AppActions.set_sort(f); }
                 set_sort_dir() => { AppActions.set_sort_dir(); }

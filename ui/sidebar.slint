@@ -1,0 +1,245 @@
+// sidebar.slint — 统一侧栏：主机、主导航与全局工具入口。
+// 宽屏 236px；<880px 收成 64px 图标栏。取代旧的 HostRail + TopBar 导航。
+import { Theme } from "theme.slint";
+import { Layout } from "layout.slint";
+import { HostsState } from "hosts-state.slint";
+import { UiState } from "ui-state.slint";
+import { UpdateState } from "update-state.slint";
+import { IconPaths } from "icon-paths.slint";
+import { IconBtn, TextButton, Dot } from "components-interact.slint";
+import { VCenterText } from "components-align.slint";
+import { NavItem, HostItem } from "sidebar-parts.slint";
+
+export component Sidebar inherits Rectangle {
+    in-out property <int> view: 0;
+
+    callback host_select(string);
+    callback host_add();
+    callback host_menu(string, bool, bool, length, length);
+    callback set_view(int);
+    callback theme_click();
+    callback settings_click();
+    callback update_click();
+    callback cleanup_click();
+
+    width: Layout.narrow ? 64px : 236px;
+    height: 100%;
+    background: Theme.card;
+
+    Rectangle {
+        x: parent.width - 1px;
+        width: 1px;
+        height: 100%;
+        background: Theme.line;
+    }
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-top: 12px;
+        padding-bottom: 10px;
+        spacing: 2px;
+
+        // 品牌 / 连接
+        Rectangle {
+            height: 52px;
+            HorizontalLayout {
+                width: 100%;
+                height: 100%;
+                padding-left: 4px;
+                padding-right: 4px;
+                spacing: 10px;
+                alignment: Layout.narrow ? center : start;
+                cross-axis-alignment: center;
+                Rectangle {
+                    width: 30px;
+                    height: 30px;
+                    border-radius: Theme.r_md;
+                    background: Theme.accent;
+                    Path {
+                        width: 18px;
+                        height: 18px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        commands: IconPaths.container;
+                        viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+                        stroke: Theme.accent_ink;
+                        stroke-width: 1.6px;
+                        stroke-line-cap: round;
+                        stroke-line-join: round;
+                        fill: transparent;
+                    }
+                }
+                if Layout.narrow == false : VerticalLayout {
+                    spacing: 2px;
+                    VCenterText {
+                        text: "Docker Panel";
+                        font-size: Theme.fs_md;
+                        font-weight: 700;
+                        color: Theme.ink;
+                    }
+                    HorizontalLayout {
+                        spacing: 5px;
+                        cross-axis-alignment: center;
+                        Dot { on: UiState.docker_ok; dot_size: 6px; }
+                        VCenterText {
+                            text: UiState.docker_ok ? @tr("Connected") : @tr("Disconnected");
+                            font-size: Theme.fs_xs;
+                            font-weight: 600;
+                            color: Theme.ink_3;
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle { height: 8px; }
+
+        if Layout.narrow == false : HorizontalLayout {
+            height: 26px;
+            padding-left: 10px;
+            VCenterText {
+                text: @tr("Machines");
+                font-size: Theme.fs_xs;
+                font-weight: 700;
+                color: Theme.ink_3;
+                horizontal-stretch: 1;
+            }
+        }
+
+        for h in HostsState.hosts : HostItem {
+            label: h.label;
+            kind: h.kind;
+            status: h.status;
+            target: h.target;
+            running: h.running;
+            total: h.total;
+            err: h.err;
+            active: h.active;
+            compact: Layout.narrow;
+            select => { root.host_select(h.id); }
+            menu(mx, my) => { root.host_menu(h.id, h.active, h.kind == 0, mx, my); }
+        }
+
+        if Layout.narrow == false : HorizontalLayout {
+            width: 100%;
+            height: 34px;
+            padding-left: 2px;
+            alignment: start;
+            TextButton {
+                label: @tr("Add Host");
+                ghost: true;
+                clicked => { root.host_add(); }
+            }
+        }
+        if Layout.narrow : IconBtn {
+            icon_name: "plus";
+            size: 30px;
+            icon_size: 14px;
+            flat: true;
+            tip: @tr("Add Host");
+            clicked => { root.host_add(); }
+        }
+
+        Rectangle { height: 12px; }
+
+        if Layout.narrow == false : HorizontalLayout {
+            height: 26px;
+            padding-left: 10px;
+            VCenterText {
+                text: @tr("Resources");
+                font-size: Theme.fs_xs;
+                font-weight: 700;
+                color: Theme.ink_3;
+                horizontal-stretch: 1;
+            }
+        }
+        NavItem { label: @tr("Containers"); icon_path: IconPaths.container; count: UiState.total_containers; idx: 0; active: root.view == 0; compact: Layout.narrow; clicked(i) => { root.set_view(i); } }
+        NavItem { label: @tr("Images"); icon_path: IconPaths.image; count: UiState.total_images; idx: 1; active: root.view == 1; compact: Layout.narrow; clicked(i) => { root.set_view(i); } }
+        NavItem { label: @tr("Networks"); icon_path: IconPaths.network; count: UiState.total_networks; idx: 2; active: root.view == 2; compact: Layout.narrow; clicked(i) => { root.set_view(i); } }
+        NavItem { label: @tr("Volumes"); icon_path: IconPaths.volume; count: UiState.total_volumes; idx: 3; active: root.view == 3; compact: Layout.narrow; clicked(i) => { root.set_view(i); } }
+
+        Rectangle { height: 12px; }
+
+        if Layout.narrow == false : HorizontalLayout {
+            height: 26px;
+            padding-left: 10px;
+            VCenterText {
+                text: @tr("SSH Workspace");
+                font-size: Theme.fs_xs;
+                font-weight: 700;
+                color: Theme.ink_3;
+                horizontal-stretch: 1;
+            }
+        }
+        NavItem { label: @tr("Terminal"); icon_path: IconPaths.terminal; idx: 4; active: root.view == 4; compact: Layout.narrow; clicked(i) => { root.set_view(i); } }
+        NavItem { label: @tr("Files"); icon_path: IconPaths.file_text; idx: 5; active: root.view == 5; compact: Layout.narrow; clicked(i) => { root.set_view(i); } }
+        NavItem { label: @tr("Tunnels"); icon_path: IconPaths.globe; idx: 6; active: root.view == 6; compact: Layout.narrow; clicked(i) => { root.set_view(i); } }
+
+        Rectangle { vertical-stretch: 1; }
+
+        if Layout.narrow : VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            IconBtn { icon_name: Theme.theme_mode == 1 ? "sun" : Theme.theme_mode == 2 ? "moon" : "monitor"; size: 30px; icon_size: 15px; flat: true; tip: @tr("Theme"); clicked => { root.theme_click(); } }
+            IconBtn { icon_name: "settings"; size: 30px; icon_size: 15px; flat: true; tip: @tr("Settings"); clicked => { root.settings_click(); } }
+            Rectangle {
+                width: 30px;
+                height: 30px;
+                IconBtn {
+                    icon_name: "box";
+                    size: 30px;
+                    icon_size: 15px;
+                    flat: true;
+                    tip: UpdateState.restart_needed ? @tr("Restart to apply update")
+                        : UpdateState.available ? @tr("Update available")
+                        : @tr("Check for updates");
+                    clicked => { root.update_click(); }
+                }
+                if UpdateState.available || UpdateState.restart_needed : Dot {
+                    x: 20px;
+                    y: 3px;
+                    dot_size: 6px;
+                    on: UpdateState.available;
+                    alert: UpdateState.restart_needed;
+                }
+            }
+            IconBtn { icon_name: "trash"; size: 30px; icon_size: 15px; flat: true; tip: @tr("Cleanup"); clicked => { root.cleanup_click(); } }
+        }
+        if Layout.narrow == false : HorizontalLayout {
+            width: 100%;
+            height: 36px;
+            padding-left: 2px;
+            padding-right: 2px;
+            spacing: 4px;
+            alignment: start;
+            cross-axis-alignment: center;
+            IconBtn { icon_name: Theme.theme_mode == 1 ? "sun" : Theme.theme_mode == 2 ? "moon" : "monitor"; size: 30px; icon_size: 15px; flat: true; tip: @tr("Theme"); clicked => { root.theme_click(); } }
+            IconBtn { icon_name: "settings"; size: 30px; icon_size: 15px; flat: true; tip: @tr("Settings"); clicked => { root.settings_click(); } }
+            Rectangle {
+                width: 30px;
+                height: 30px;
+                IconBtn {
+                    icon_name: "box";
+                    size: 30px;
+                    icon_size: 15px;
+                    flat: true;
+                    tip: UpdateState.restart_needed ? @tr("Restart to apply update")
+                        : UpdateState.available ? @tr("Update available")
+                        : @tr("Check for updates");
+                    clicked => { root.update_click(); }
+                }
+                if UpdateState.available || UpdateState.restart_needed : Dot {
+                    x: 20px;
+                    y: 3px;
+                    dot_size: 6px;
+                    on: UpdateState.available;
+                    alert: UpdateState.restart_needed;
+                }
+            }
+            IconBtn { icon_name: "trash"; size: 30px; icon_size: 15px; flat: true; tip: @tr("Cleanup"); clicked => { root.cleanup_click(); } }
+        }
+    }
+}

@@ -17,10 +17,10 @@ export component TextField inherits Rectangle {
 
     height: 38px;
     border-radius: Theme.r_md;
-    background: Theme.bg;
+    background: Theme.field_bg;
     border-width: 1px;
     // 边框三态：focus → ink，error → err，default → line
-    border-color: fs.has-focus && root.enabled ? Theme.ink
+    border-color: fs.has-focus && root.enabled ? Theme.accent
         : root.error_msg != "" ? Theme.err
         : Theme.line;
 
@@ -75,9 +75,9 @@ export component TextArea inherits Rectangle {
 
     height: root.area_height;
     border-radius: Theme.r_md;
-    background: Theme.bg;
+    background: Theme.field_bg;
     border-width: 1px;
-    border-color: fs.has-focus && root.enabled ? Theme.ink : Theme.line;
+    border-color: fs.has-focus && root.enabled ? Theme.accent : Theme.line;
     clip: true;
 
     fs := FocusScope {
@@ -122,11 +122,11 @@ export component Switch inherits Rectangle {
     border-radius: 10px;
 
     // Track background：default / hover / checked
-    property <color> track_bg: root.checked ? Theme.ink : (area.has_hover ? Theme.ink_4 : Theme.line);
+    property <color> track_bg: root.checked ? Theme.accent : (area.has_hover ? Theme.ink_4 : Theme.line);
 
     area := StateArea {
         width: 100%; height: 100%;
-        layer_color: root.checked ? Theme.ink : Theme.ink_4;
+        layer_color: root.checked ? Theme.accent : Theme.ink_4;
         layer_radius: 10px;
         area_enabled: root.enabled;
         clicked => { root.checked = root.checked == false; root.toggled(); }

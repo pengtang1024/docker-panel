@@ -7,6 +7,29 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.20.0] - 2026-12-28
+
+### 新增
+
+- **界面与组件系统重设计**：石墨分层表面 + 钴蓝强调色新令牌（`surface_2` / `field_bg` / `accent` / `accent_soft`）；正文 12–14px、控件 32–36px、统一 8/10/16px 圆角与间距。
+- **统一侧栏**：品牌与连接状态、主机区、资源导航（容器/镜像/网络/卷，含计数）、SSH 工作台（终端/文件/隧道）、底部工具（主题/设置/更新/清理）；<880px 收成 64px 图标轨。
+- **页面头部**：页面标题 + 当前主机上下文 + 搜索（Ctrl+K）+ 多选/刷新/拉取动作；移除顶部重复品牌栏与 7 个拥挤页签。
+- **终端**：标签与动作合一工具条（标签 chip / 新建 / 复制粘贴清屏 / 字号 / 关闭），终端视口收进圆角卡片，空态重做。
+- **SFTP**：远端路径 / 本地路径 / 文件操作三段工具条，36px 文件行与图标，状态行与传输队列卡片重排。
+- **隧道**：两栏布局——规则列表 + 新建/编辑卡片（类型分段、带标签的字段、自动启动、取消/保存）；空态修正为「新建隧道」。
+- **弹窗**：主机编辑器加宽、候选行支持换行、页签选中改强调色；设置弹窗底部右对齐；按钮/输入/勾选/开关/菜单/工具栏统一新规格。
+
+### 变更
+
+- 移除 `TopBar`、`HostRail` 与 `SubBar` 视图页签；容器筛选/排序条保留于页面头部下方，只服务容器视图。
+- 容器台账行高 30→34px、表头 28→32px、左右内边距 14→24px；1280 宽度下隐藏镜像列（≥1320px 显示）避免容器名截断；CPU TOP 标签加宽不再裁切。
+- 镜像/网络/卷表格行高 30→34px、表头 28→32px。
+- 新增 5 条六语言文案（`Rules` / `New tunnel` / `Edit tunnel` / `SSH Workspace` / `Open a shell on the selected SSH host`）。
+
+### 文档
+
+- README、架构、AGENTS 模块地图与 SSH 设计文档同步新侧栏 / 页面头部 / 组件与表格规格。
+
 ## [0.19.0] - 2026-12-28
 
 ### 新增
@@ -879,6 +902,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.20.0]: https://github.com/pengtang1024/docker-panel/compare/0.19.0...0.20.0
 [0.19.0]: https://github.com/pengtang1024/docker-panel/compare/0.18.3...0.19.0
 [0.18.3]: https://github.com/pengtang1024/docker-panel/compare/0.18.2...0.18.3
 [0.18.2]: https://github.com/pengtang1024/docker-panel/compare/0.18.1...0.18.2

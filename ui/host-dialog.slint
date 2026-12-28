@@ -4,145 +4,20 @@
 // 高级」手动配置。编辑已有主机时从「连接」页开始。所有字段都是 SshConfig v2 的
 // 持久化字段（密码 / 口令不会出现在这里，由 askpass 在连接时询问）。
 import { Theme } from "theme.slint";
-import { HostCandidateRow, HostsState } from "hosts-state.slint";
+import { HostsState } from "hosts-state.slint";
 import { VCenterText } from "components-align.slint";
 import { TextField, TextArea } from "components-form.slint";
 import { IconBtn, TextButton } from "components-interact.slint";
 import { DialogShell } from "components-dialog.slint";
 import { ScrollView } from "@material";
+import { CandidateRow, ChoiceTile } from "host-dialog-parts.slint";
 
 // 候选行：点行把别名填进表单并跳到「连接」页，右侧按钮按状态做「检测 / 添加并连接 / 重试 / 打开」。
 // TouchArea 必须声明在内容布局之前，否则会盖住布局内的按钮热区（规范 #19）。
-component CandidateRow inherits Rectangle {
-    in property <HostCandidateRow> candidate;
-    in property <bool> selected;
-    callback action();
-
-    height: 48px;
-    border-radius: Theme.r_sm;
-    background: root.selected ? Theme.row_sel : touch.has-hover ? Theme.row_hover : transparent;
-
-    property <color> status_color: root.candidate.status == 2 || root.candidate.status == 5 ? Theme.ok
-        : root.candidate.status == 3 ? Theme.err
-        : root.candidate.status == 1 || root.candidate.status == 4 || root.candidate.status == 6 ? Theme.warn
-        : Theme.ink_4;
-    property <string> state_text: root.candidate.status == 1 ? @tr("Checking…")
-        : root.candidate.status == 2 ? @tr("Ready")
-        : root.candidate.status == 3 ? @tr("Failed")
-        : root.candidate.status == 4 ? @tr("Adding…")
-        : root.candidate.status == 5 ? @tr("Added")
-        : root.candidate.status == 6 ? @tr("Needs authentication")
-        : @tr("Waiting");
-    property <string> sub_text: root.candidate.status == 2 || root.candidate.status == 5 ? root.candidate.summary
-        : root.candidate.status == 3 || root.candidate.status == 6 ? (root.candidate.detail == "" ? root.candidate.summary : root.candidate.summary + " · " + root.candidate.detail)
-        : root.candidate.target == "" ? root.candidate.alias
-        : root.candidate.proxy == "" ? root.candidate.target
-        : root.candidate.target + " · " + root.candidate.proxy;
-    property <string> action_text: root.candidate.status == 5 ? @tr("Open")
-        : root.candidate.status == 4 ? @tr("Adding…")
-        : root.candidate.status == 2 || root.candidate.status == 6 ? @tr("Add & Connect")
-        : root.candidate.status == 3 ? @tr("Retry")
-        : root.candidate.status == 1 ? @tr("Checking…")
-        : @tr("Check");
-
-    touch := TouchArea {
-        width: parent.width;
-        height: parent.height;
-        // 已添加的行不再回填表单：主操作是右侧的「打开」。
-        clicked => {
-            if (root.candidate.status != 5) {
-                HostsState.form_destination = root.candidate.destination;
-                HostsState.form_label = root.candidate.alias;
-                HostsState.form_tab = 1;
-                HostsState.form_status = "";
-            }
-        }
-    }
-
-    HorizontalLayout {
-        width: 100%;
-        height: 100%;
-        padding-left: 10px;
-        padding-right: 8px;
-        spacing: 8px;
-        cross-axis-alignment: center;
-
-        VerticalLayout {
-            horizontal-stretch: 1;
-            spacing: 2px;
-            HorizontalLayout {
-                spacing: 6px;
-                VCenterText {
-                    text: root.candidate.alias;
-                    font-size: Theme.fs_md;
-                    font-weight: 600;
-                    color: Theme.ink;
-                    horizontal-stretch: 1;
-                    overflow: elide;
-                }
-                Rectangle {
-                    width: 6px;
-                    height: 6px;
-                    border-radius: 3px;
-                    background: root.status_color;
-                }
-                VCenterText {
-                    text: root.state_text;
-                    font-size: Theme.fs_xs;
-                    color: root.status_color;
-                }
-            }
-            VCenterText {
-                text: root.sub_text;
-                font-size: Theme.fs_xs;
-                color: root.candidate.status == 3 ? Theme.err : Theme.ink_3;
-                overflow: elide;
-            }
-        }
-
-        TextButton {
-            label: root.action_text;
-            filled: root.candidate.status == 2 || root.candidate.status == 6;
-            outline: root.candidate.status != 2 && root.candidate.status != 6;
-            enabled: root.candidate.status != 1 && root.candidate.status != 4;
-            clicked => { root.action(); }
-        }
-    }
-}
-
-// 轻量选择瓦片：用于表单页签与认证方式。选中态用主文字色反白，保持页面克制。
-component ChoiceTile inherits Rectangle {
-    in property <string> label;
-    in property <bool> selected: false;
-    callback clicked();
-
-    height: 32px;
-    border-radius: Theme.r_sm;
-    background: root.selected ? Theme.ink : touch.has-hover ? Theme.row_hover : Theme.bg;
-    border-width: 1px;
-    border-color: root.selected ? Theme.ink : Theme.line;
-
-    touch := TouchArea {
-        width: 100%;
-        height: 100%;
-        clicked => { root.clicked(); }
-    }
-
-    VCenterText {
-        width: 100%;
-        height: root.height;
-        text: root.label;
-        horizontal-alignment: center;
-        color: root.selected ? Theme.card : Theme.ink_2;
-        font-size: Theme.fs_sm;
-        font-weight: root.selected ? 600 : 500;
-    }
-}
-
 export component HostDialog inherits DialogShell {
     open: HostsState.dialog_open;
-    card_width: 520px;
-    card_height: 620px;
+    card_width: 580px;
+    card_height: 640px;
     close => { root.cancel(); }
 
     callback cancel();

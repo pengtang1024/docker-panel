@@ -60,15 +60,18 @@ export component IconBtn inherits Rectangle {
     height: root.size;
     border-radius: Theme.r_md;
     border-width: root.primary || root.flat ? 0px : 1px;
-    border-color: root.active ? Theme.ok : Theme.line;
+    border-color: root.active ? Theme.accent : Theme.line;
     opacity: root.hidden ? 0.0 : (root.enabled ? 1.0 : 0.4);
     animate opacity { duration: 120ms; easing: ease-out; }
 
     // primary 模式（主按钮，如拉取）：始终深灰底+亮白图标，两主题都有对比度
     // 颜色走 Theme 令牌（唯一真相源），不再在本文件硬编码。
-    property <color> base_bg: root.primary ? Theme.primary_btn_bg : root.active ? Theme.pill_on_bg : root.flat ? transparent : Theme.card;
+    property <color> base_bg: root.primary ? Theme.primary_btn_bg
+        : root.active ? Theme.accent_soft
+        : root.flat ? transparent
+        : Theme.surface_2;
     property <color> icon_color: root.primary ? Theme.primary_btn_ink
-        : root.active ? Theme.ok
+        : root.active ? Theme.accent
         : root.danger ? Theme.err
         : area.has-hover ? Theme.ink
         : Theme.ink_2;
@@ -162,21 +165,26 @@ export component TextButton inherits Rectangle {
     in-out property <bool> enabled: true;
     callback clicked();
 
-    width: self.preferred-width + 24px;
-    height: 32px;
+    width: self.preferred-width + 28px;
+    height: 34px;
     border-radius: Theme.r_md;
     border-width: root.outline ? 1px : 0px;
     border-color: root.outline ? Theme.line : transparent;
     // 禁用态必须有可见区分（保存 / 测试连接等在请求进行中会置灰）
     opacity: root.enabled ? 1.0 : 0.4;
 
-    property <color> bg_base: root.filled ? Theme.ink : root.ghost ? transparent : Theme.card;
-    property <color> fg_base: root.filled ? Theme.card : root.danger ? Theme.err : Theme.ink_2;
+    property <color> bg_base: root.filled ? Theme.primary_btn_bg
+        : root.ghost ? transparent
+        : root.outline ? transparent
+        : Theme.surface_2;
+    property <color> fg_base: root.filled ? Theme.primary_btn_ink
+        : root.danger ? Theme.err
+        : Theme.ink_2;
 
     area := StateArea {
         width: 100%; height: 100%;
         area_enabled: root.enabled;
-        layer_color: root.danger ? Theme.err_bg : Theme.ink;
+        layer_color: root.danger ? Theme.err : Theme.ink;
         layer_radius: Theme.r_md;
         clicked => { root.clicked(); }
         background: bg_base;
@@ -185,12 +193,12 @@ export component TextButton inherits Rectangle {
     HorizontalLayout {
         alignment: center;
         width: 100%; height: 100%;
-        padding-left: 12px; padding-right: 12px;
+        padding-left: 13px; padding-right: 13px;
         VCenterText {
             text: root.label;
-            font-size: Theme.fs_md;
+            font-size: Theme.fs;
             font-weight: 600;
-            color: area.has-hover ? (root.filled ? Theme.card : Theme.ink) : fg_base;
+            color: area.has-hover ? (root.filled ? Theme.primary_btn_ink : Theme.ink) : fg_base;
         }
     }
 }
@@ -224,16 +232,16 @@ export component CheckBox inherits Rectangle {
 
     height: root.box;
     width: root.box;
-    border-radius: 5px;
+    border-radius: 6px;
     border-width: 1.5px;
 
     property <color> border_base: root.checked ? transparent : (root.error ? Theme.err : Theme.ink_4);
-    property <color> bg_base: root.checked ? (root.error ? Theme.err : Theme.ink) : transparent;
+    property <color> bg_base: root.checked ? (root.error ? Theme.err : Theme.accent) : transparent;
 
     area := StateArea {
         width: 100%; height: 100%;
         area_enabled: root.enabled;
-        layer_color: root.checked ? (root.error ? Theme.err : Theme.ink) : Theme.ink;
+        layer_color: root.checked ? (root.error ? Theme.err : Theme.accent) : Theme.ink;
         layer_radius: Theme.r_xs;
         clicked => { root.checked = root.checked == false; root.toggled(); }
     }
@@ -247,7 +255,7 @@ export component CheckBox inherits Rectangle {
         width: 12px; height: 12px;
         commands: IconPaths.check;
         viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
-        stroke: root.error ? Theme.card : Theme.card;
+        stroke: Theme.accent_ink;
         stroke-width: 2px;
         stroke-line-cap: round;
         stroke-line-join: round;
@@ -268,8 +276,8 @@ export component MenuItem inherits Rectangle {
     in-out property <bool> active: false;
     callback clicked();
 
-    height: 30px;
-    border-radius: Theme.r_xs;
+    height: 34px;
+    border-radius: Theme.r_sm;
 
     property <string> icon_commands: root.icon_name == "trash" ? IconPaths.trash
         : root.icon_name == "restart" ? IconPaths.restart
@@ -292,7 +300,7 @@ export component MenuItem inherits Rectangle {
         // 8% 叠加只 Δ≈-2 且方向反了（M3 dark hover 应提亮）；ink 在 dark 下是亮色 →
         // 提亮可见，light 下是暗色 → 压暗可见，双主题都成立。
         layer_color: root.danger ? Theme.err : Theme.ink;
-        layer_radius: Theme.r_xs;
+        layer_radius: Theme.r_sm;
         clicked => { root.clicked(); }
     }
 
@@ -335,13 +343,13 @@ export component Dropdown inherits Rectangle {
     width: root.dw;
     vertical-stretch: 0;
     border-radius: Theme.r_md;
-    background: Theme.card;
+    background: Theme.surface_2;
     border-width: 1px; border-color: Theme.line;
     // // drop-shadow-color: Theme.shadow;  // SOFTWARE_RENDERER
     // // drop-shadow-blur: 12px;  // SOFTWARE_RENDERER
     // // drop-shadow-offset-y: 3px;  // SOFTWARE_RENDERER
 
-    VerticalLayout { width: 100%; spacing: 1px; padding: 4px; @children }
+    VerticalLayout { width: 100%; spacing: 2px; padding: 6px; @children }
 }
 
 // ============ ProgressBar（determinate + indeterminate）============

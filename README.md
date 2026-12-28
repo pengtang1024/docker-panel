@@ -50,18 +50,18 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 
 ## 2. 功能特性
 
-### 2.1 统一列表布局 + 左侧主机栏
+### 2.1 统一列表布局 + 侧栏导航
 
-四个资源视图（容器 / 镜像 / 网络 / 卷）**全部是列表**：没有资源侧栏，没有卡片网格；SSH 主机另在顶栏提供第五个「终端」页签。左侧只有一条固定宽度的**主机栏（MACHINES）**承载多主机切换——它不是资源导航，而是「当前在看哪台机器」的作用域开关；窗口窄于 880px 时收成 52px 图标轨。
+四个资源视图（容器 / 镜像 / 网络 / 卷）**全部是列表**；SSH 终端 / 文件 / 隧道在左侧「SSH 工作台」导航。左侧固定宽度**侧栏**统一承载：品牌与连接状态、多主机切换（当前在看哪台机器）、资源与工作台导航（含计数）、底部工具入口；窗口窄于 880px 时收成 64px 图标轨。内容区顶部为页面头部（标题 + 当前主机 + 搜索/多选/刷新/拉取等动作）。
 
 | 视图 | 布局 | 列 |
 |------|------|-----|
-| **容器** | 密集台账：概览带 → 表头 → 30px 虚拟化行 | 状态点 · 容器名 · CPU（微条 + %）· 内存（微条 + 容量）· 磁盘 · 镜像 · 端口 · 行内操作 |
+| **容器** | 密集台账：页头 → 概览带 → 筛选/排序 → 表头 → 34px 虚拟化行 | 状态点 · 容器名 · CPU（微条 + %）· 内存（微条 + 容量）· 磁盘 · 镜像（≥1320px）· 端口（≥1100px）· 行内操作 |
 | **镜像** | 表格列表（精简列 + 表头可排序） | `repo:tag` · 大小 · 创建时间 |
 | **网络** | 同上 | 名称 · driver · 子网 |
 | **卷** | 同上 | 名称 · 大小 · 挂载点 |
 
-界面按窗口宽度切换内容形态，最小可缩到 400×300 的桌面插件态（顶栏 / 底栏 / 筛选栏 / 台账 / 抽屉 / 弹窗各自分档）。
+界面按窗口宽度切换内容形态，最小可缩到 400×300 的桌面插件态（侧栏 / 页头 / 底栏 / 筛选栏 / 台账 / 抽屉 / 弹窗各自分档）。
 
 台账的几条硬规则：
 
@@ -97,7 +97,7 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 | 台账行内按钮 | 启停（▶/⏹）· 重启（⟳）· 日志（📜）· 更多（··· → 日志 / 停止 / 删除） |
 | 分组带按钮 | 按**组**操作：一键启停或重启整组 · 查看整组合并日志 · 删除整组 |
 | 容器多选 | 批量启动 / 停止 / 重启 / 删除 / 取消选择；Shift+点击行快速勾选 |
-| 顶栏 | 拉取镜像（实时进度弹窗）· 清理未使用资源（已停止的容器 / 悬空镜像 / 未使用的网络 / 未使用的卷，可任意组合） |
+| 页面头部 / 侧栏工具 | 拉取镜像（镜像页头部，实时进度弹窗）· 清理未使用资源（侧栏底部，已停止的容器 / 悬空镜像 / 未使用的网络 / 未使用的卷，可任意组合） |
 
 > [!NOTE]
 > 操作完成后列表由 Docker `/events` 事件统一刷新（400ms 合并窗口：首事件立刻刷，窗口内后续事件到期补刷一次），操作消息**不再自带刷新**——所以连续启停多个容器只会看到两次列表重排，而不是每个容器各一次。
@@ -123,7 +123,7 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 
 ### 2.8 自动更新
 
-- 启动 10s 后检查 GitHub Releases（1h 节流，可在设置页关闭）；顶栏「盒子」图标发现新版本时显示徽标点
+- 启动 10s 后检查 GitHub Releases（1h 节流，可在设置页关闭）；侧栏底部「盒子」图标发现新版本时显示徽标点
 - 更新弹窗展示当前 / 最新版本与 Release 更新说明（Markdown / HTML 已清洗为纯文本），支持一键下载、SHA-256 校验、安装
 - 默认全自动：检测到新版本后自动下载安装，安装成功自动重启（可在设置页逐项关闭）
 - **静默自替换（推荐方式）**：可执行文件所在目录可写时（例如装在 `~/.local/bin`），更新由 App 自己完成——`version.json.sig` 验签 → 复核 SHA-256 → 同目录临时文件 `rename` 原子替换，旧二进制留一份 `<exe>.previous` 供手工回滚。**全程不需要 root，也就不需要任何授权**；自动重启后即新版本
@@ -133,15 +133,15 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 
 ### 2.9 设置页与连接状态
 
-- 顶栏齿轮图标打开设置弹窗：外观（跟随系统 / 浅色 / 深色）+ 自动更新三个开关
-- 顶栏 Docker 连接角标：● 已连接 / ○ 未连接
+- 侧栏底部齿轮图标打开设置弹窗：外观（跟随系统 / 浅色 / 深色）+ 自动更新三个开关
+- 侧栏品牌区连接状态：● 已连接 / ○ 未连接
 - 底栏：连接状态 + Docker 版本
 
 ### 2.10 多主机（本机 + SSH 远程）
 
-- 左侧主机栏列出所有已配置主机：状态点（本地 / 已连接 / 连接中 / 失败）+ 名称 + 版本或错误摘要 + `运行中/总数` 计数；本机固定在第一行且不可删除
+- 左侧栏的主机区列出所有已配置主机：状态点（本地 / 已连接 / 连接中 / 失败）+ 名称 + 版本或错误摘要 + `运行中/总数` 计数；本机固定在第一行且不可删除
 - 点主机行 = 切换作用域：列表 / 抽屉 / 统计 / 事件流全部指向该主机；切换过程中旧主机的后台结果按代际丢弃，不会串到新主机
-- 点行尾「···」= 主机菜单：切换到此主机 / 重新检测连接 / 编辑 / 移除（本机不可移除，移除走确认弹窗）；栏底「+ 添加主机」= 新增主机弹窗：先列出 `~/.ssh/config` 的具体别名并并发探测（每行显示解析目标、Docker 版本 / 容器数或失败阶段），点「添加并连接」成功后才切到该主机
+- 点主机行尾「···」= 主机菜单：切换到此主机 / 重新检测连接 / 编辑 / 移除（本机不可移除，移除走确认弹窗）；主机区底部「添加主机」= 新增主机弹窗：先列出 `~/.ssh/config` 的具体别名并并发探测（每行显示解析目标、Docker 版本 / 容器数或失败阶段），点「添加并连接」成功后才切到该主机
 - SSH 连接编辑弹窗分「导入 / 连接 / 认证 / 高级」四页：支持 User、Port、ProxyJump、多私钥、证书、认证方式、连接超时、额外 ssh_config 指令与远程 Docker socket；SSH 目标支持粘贴完整 ssh 命令。密码 / 私钥口令 / 2FA 验证码由应用内弹窗在连接时询问（不落盘，仅本次会话内存），目标主机与 ProxyJump 跳板机的未知/变更主机密钥都在应用内显示 SHA256 指纹并确认后才继续
 - 主机配置持久化到 `~/.config/docker-panel/hosts.json`（不含任何口令）；**不需要**设置 `DOCKER_HOST` 或任何环境变量
 - 非活动主机由后台低频 `info` 探测维持状态与计数（30s 一轮、并发上限 2），失败的探测只影响该主机自己的状态
@@ -151,7 +151,7 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 
 ### 2.11 SSH 终端
 
-- 选中 SSH 主机后，顶栏第五个页签「终端」打开交互式 shell；本机主机不支持终端。终端复用当前连接档案的 `ssh_config`、ProxyJump、密钥/证书与 askpass 认证，主机密钥仍走应用内确认
+- 在左侧「SSH 工作台」选中「终端」打开交互式 shell（页面头部可刷新/搜索按当前视图显示）；本机主机不支持终端。终端复用当前连接档案的 `ssh_config`、ProxyJump、密钥/证书与 askpass 认证，主机密钥仍走应用内确认
 - 多会话标签：标签条显示 `主机` / `主机 #2`，可「新标签页」/「关闭」，切换标签保留各自画面；切换 Docker 主机不会关闭已开终端，回到原主机时自动激活已有会话
 - 终端仿真：PTY + 系统 `ssh -tt`，`TERM=xterm-256color`；支持 UTF-8/宽字符、ANSI 16/256 色与真彩色、粗体/斜体/下划线/反显/删除线、备用屏、光标、OSC 标题、滚动区与 2000 行回滚；渲染走等宽字体缓存（Noto Sans Mono CJK / JetBrains Mono / DejaVu Sans Mono 等自动回退）
 - 工具栏：复制当前屏、粘贴（支持 bracketed paste）、清屏、字号 A−/A+、关闭；快捷键 `Ctrl+Shift+C/V`、`Ctrl+Shift+T`（新标签）、`Ctrl+Shift+L`（清屏），`Shift+PageUp/PageDown` 或鼠标滚轮回滚
@@ -159,7 +159,7 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 
 ### 2.12 SFTP 文件管理
 
-- 选中 SSH 主机后顶栏第六个页签「文件」：远端目录浏览（名称 / 大小 / 修改时间 / 权限），路径栏可手动输入跳转，「上级 / 刷新 / 显示隐藏文件」；单击选中文件/目录，「打开」进入选中的目录
+- 在左侧「SSH 工作台」选中「文件」：远端目录浏览（名称 / 大小 / 修改时间 / 权限），路径栏可手动输入跳转，「上级 / 刷新 / 显示隐藏文件」；单击选中文件/目录，「打开」进入选中的目录
 - 工具栏提供本地路径输入 + 上传（文件或目录，目录递归创建远端目录）、下载（选中文件或目录到本地目录，自动创建；目录递归）、新建文件夹、重命名、删除（需再次点击确认）、修改权限（八进制 644 / 755 等）
 - **传输队列**：上传/下载可连续入队，页面底部显示队列面板（任务名、状态、进度、逐任务取消、清空已完成）；worker 串行执行，取消在下一个分块处生效；本地路径用于下载时按目录处理
 - 远端路径与本地路径分离显示；连接由系统 `ssh -s <target> sftp` 承载，复用 SSH 档案、askpass 与主机密钥确认，远端需启用 sshd 的 sftp 子系统
@@ -167,7 +167,7 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 
 ### 2.13 SSH 端口转发 / 隧道
 
-- 选中 SSH 主机后顶栏第七个页签「隧道」：规则按主机保存到 `~/.config/docker-panel/tunnels.json`（0600）；列表显示类型、绑定、目标、运行状态与最近错误
+- 在左侧「SSH 工作台」选中「隧道」：规则按主机保存到 `~/.config/docker-panel/tunnels.json`（0600）；列表显示类型、绑定、目标、运行状态与最近错误
 - 支持 `local`（`-L`）、`remote`（`-R`）与 `dynamic` SOCKS5（`-D`）三种转发；表单填写绑定主机/端口与目标主机/端口，勾选「自动启动」后打开该主机隧道页自动拉起
 - 每条规则独立 `ssh -N -F <generated> -o ExitOnForwardFailure=yes` 进程；复用 SSH 档案、askpass 与主机密钥确认；页面支持新建/编辑（点规则行填入表单）/删除/启动/停止，退出码与最后一行 stderr 显示在规则状态
 - 绑定主机留空时默认 `127.0.0.1`；远程转发是否允许非回环绑定取决于远端 sshd 的 `GatewayPorts`；不做 X11 转发
@@ -177,7 +177,7 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 | 项目 | 要求 |
 |------|------|
 | **操作系统** | **Linux**（当前唯一验证与支持的平台）。源码为 Rust + Slint 纯软件渲染，理论上可交叉编译到 macOS / Windows，但未验证；自动更新与 deb 安装仅支持 Linux |
-| **Docker** | 本机已安装并运行 Docker，默认通过 unix socket `/var/run/docker.sock` 连接（`DOCKER_HOST=unix://...` 可改本机 socket 路径）。远端 Docker 在应用的**主机栏**里添加 SSH 主机即可（需本机 `openssh-client` + 远端 `docker` CLI；认证见 §2.10），配置持久化、不依赖环境变量。tcp / http 明文远控刻意不支持 |
+| **Docker** | 本机已安装并运行 Docker，默认通过 unix socket `/var/run/docker.sock` 连接（`DOCKER_HOST=unix://...` 可改本机 socket 路径）。远端 Docker 在应用的**侧栏主机区**里添加 SSH 主机即可（需本机 `openssh-client` + 远端 `docker` CLI；认证见 §2.10），配置持久化、不依赖环境变量。tcp / http 明文远控刻意不支持 |
 | **运行时依赖** | 自动更新检查需要系统 `curl`；SSH 终端渲染需要系统安装等宽字体（Noto Sans Mono CJK / JetBrains Mono / DejaVu Sans Mono 等，按序回退）；静默自替换不需要任何特权；只有系统级 deb 安装才需要 `pkexec` + polkit |
 | **构建** | Rust stable（edition 2021；MSRV **1.99**，仓库内 `rust-toolchain.toml` 固定 stable 通道） |
 | **图形** | 纯软件渲染，**不需要** GPU / Vulkan / OpenGL，deb 包不依赖 `libgl1`；Linux 桌面会话下运行（Wayland 下会设置 xdg app_id 以便面板坞识别） |
@@ -206,7 +206,7 @@ install -Dm 0644 packaging/docker-panel.desktop ~/.local/share/applications/dock
 sed -i "s|^Exec=.*|Exec=$HOME/.local/bin/docker-panel|" ~/.local/share/applications/docker-panel.desktop
 ```
 
-桌面启动器优先读 `~/.local/share/applications`，所以面板坞会启动这一份。顶栏「盒子」图标 → 检查更新 → 立即更新：清单与 `checksums.txt` 都用 Ed25519 签名（公钥在 `packaging/release-signing.pub`），验签与 SHA-256 都通过才会写入磁盘。系统级 deb 安装的 `/usr/bin/docker-panel` 是**验签启动器**：运行体在 `/usr/lib/docker-panel/seed/`，更新落到 `~/.local/opt/docker-panel/versions/`，启动器挑版本更高且验签通过的那份 exec——**deb 用户同样不用授权**。
+桌面启动器优先读 `~/.local/share/applications`，所以面板坞会启动这一份。侧栏底部「盒子」图标 → 检查更新 → 立即更新：清单与 `checksums.txt` 都用 Ed25519 签名（公钥在 `packaging/release-signing.pub`），验签与 SHA-256 都通过才会写入磁盘。系统级 deb 安装的 `/usr/bin/docker-panel` 是**验签启动器**：运行体在 `/usr/lib/docker-panel/seed/`，更新落到 `~/.local/opt/docker-panel/versions/`，启动器挑版本更高且验签通过的那份 exec——**deb 用户同样不用授权**。
 
 > [!TIP]
 > 下载页每个 Release 都附带 `checksums.txt`，安装前可以先校验：`sha256sum -c checksums.txt --ignore-missing`。
@@ -246,8 +246,8 @@ cargo check --all-targets
 4. 点击容器台账行 → 右侧抽屉显示详情 / 日志 / 环境；点击镜像 / 网络 / 卷行 → 对应资源详情。
 5. `Ctrl+1`~`Ctrl+4` 切换 容器 / 镜像 / 网络 / 卷 视图；`Esc` 关闭抽屉 / 弹窗或退出多选。
 6. 容器视图点分组带的箭头或分组名展开 / 收起 Compose 分组；分组带 hover 后出现启动 / 合并日志 / 组菜单；镜像 / 网络 / 卷点表头按列排序。
-7. 顶栏按钮：切换主题 / 刷新 / 清理 / 检查更新 / 拉取镜像；发现新版本时更新图标带徽标点。
-8. 底栏只显示连接状态（就绪 / 已断开）与 Docker 版本；容器 / 镜像 / 网络 / 卷计数在视图 Tab 与概览带，CPU / 内存 / 磁盘在台账行、分组带与右侧抽屉里。
+7. 侧栏底部：切换主题 / 设置 / 检查更新 / 清理；页面头部：搜索 / 多选 / 刷新 / 拉取镜像；发现新版本时更新图标带徽标点。
+8. 底栏只显示连接状态（就绪 / 已断开）与 Docker 版本；容器 / 镜像 / 网络 / 卷计数在侧栏导航与概览带，CPU / 内存 / 磁盘在台账行、分组带与右侧抽屉里。
 9. 同一用户只允许一个实例：再次启动会提示已有实例运行并以非 0 退出，同时向已有实例发前置请求（`show` + 取消最小化 + 重绘）——**这只能是尽力而为**，是否置顶由 compositor / WM 决定（详见 §6 与 [使用指南](https://github.com/pengtang1024/docker-panel/wiki/Usage)）。`--version` / `-V` / `--help` 在拿锁之前处理，实例运行时照常可用。
 
 ## 6. 已知限制
@@ -264,7 +264,7 @@ cargo check --all-targets
 | 断流窗口的日志会补回，但单次最多 2000 行 | 仅 `json-file` 日志驱动生效；其它驱动 / 驱动探测失败仍不补回；时钟回拨时安全阀会丢弃游标退回 `tail=0` |
 | 日志窗口最多保留 2000 行 | 合并日志的多个成员共享这一个窗口；「复制日志」复制的是窗口内容，不是容器全部历史 |
 | 容器停止后不自动重连日志流 | 需重新切到日志 Tab；合并日志中某个成员停掉只会结束它自己那一路流 |
-| `DOCKER_HOST` 为 tcp / http 明文地址 | 刻意不支持（安全边界）；本机 unix 与主机栏里的 SSH 主机均可用 |
+| `DOCKER_HOST` 为 tcp / http 明文地址 | 刻意不支持（安全边界）；本机 unix 与侧栏主机区里的 SSH 主机均可用 |
 | SFTP 传输并发 | 目录递归上传/下载与可见传输队列已支持，但队列当前为串行（一次一个任务），不支持并行上限配置 |
 | 隧道认证与进程模型 | 每条规则独立 `ssh -N` 进程，不共享 master；密码认证在未命中主机会话缓存时每条规则都会询问一次；应用被 systemd 单元回收时其 cgroup 内子进程随单元结束 |
 | ProxyJump 目标主机密钥发现 | 0.19.0 起跳板机（含链式跳板）首次/变更主机密钥会在应用内逐跳确认；但若目标主机仅经跳板可达且密钥未知，`ssh-keyscan` 无法直连目标，仍需先写入目标 `known_hosts`（或先在终端确认一次） |
@@ -322,17 +322,18 @@ docker-panel/
 ├── ui/                     # Slint UI 声明（按职责拆分，app.slint 唯一组装入口）
 │   ├── app.slint           # MainWindow：根级 global-shortcuts FocusScope（快捷键）+ 布局组装
 │   ├── overlays.slint      # 窗口级浮层：排序菜单 / 卡片与分组菜单 / 拉取与清理弹窗 / 自动更新弹窗 / 全局 TipLayer
-│   ├── main-area.slint     # 主列表工作区：SubBar + BatchBar + ListArea
+│   ├── main-area.slint     # 页面容器：PageHeader + 容器筛选/批量条 + ListArea / SshTerminal / SftpView / TunnelView
 │   ├── ui-state.slint      # 显示态 global：连接/采样状态 + 计数汇总 + 行模型 + 资源排序（Rust 单写入方）
 │   ├── app-actions.slint   # AppActions global：UI → Rust 的唯一回调入口
-│   ├── theme.slint         # 浅/深双套色板（31 个颜色令牌）+ 字号/间距，theme_mode 三态
+│   ├── theme.slint         # 浅/深双套色板（石墨分层 + 钴蓝强调，含 surface/field/accent 等令牌）+ 字号/间距，theme_mode 三态
 │   ├── material-theme.slint # M3 色板映射：Theme.* → MaterialScheme（@material 的 ScrollView/ListView 跟随应用主题）
 │   ├── models.slint        # ContainerRow / ImageRow / NetworkRow / VolumeRow / DetailPair / LogRow / LedgerSummary struct
-│   ├── top-bar.slint       # TopBar：logo + 连接状态 + 搜索框(Ctrl+K) + 主题/设置/刷新/清理/更新/拉取按钮
-│   ├── sub-bar.slint       # SubBar：状态筛选 chips + 排序 + 4 视图 tabs（chips/排序/多选仅容器视图）
+│   ├── sidebar.slint       # 侧栏：品牌/连接 + 主机区 + 资源/SSH 工作台导航 + 底部工具（主题/设置/更新/清理）
+│   ├── page-header.slint   # 页面头部：标题/主机上下文 + 搜索(Ctrl+K) + 多选/刷新/拉取
+│   ├── sub-bar.slint       # 容器筛选/排序条：状态分段 chips + 排序（仅容器视图）
 │   ├── list-area.slint     # 资源列表区：容器视图走台账，镜像/网络/卷走表格列表（含空状态与背景点击层）
 │   ├── ledger.slint        # 容器台账区：列宽计算 + 表头 + @material ListView 虚拟化台账行
-│   ├── ledger-row.slint    # 台账行 delegate（30px）：状态轨 / 勾选框 / 微条 / 行内操作
+│   ├── ledger-row.slint    # 台账行 delegate（34px）：状态轨 / 勾选框 / 微条 / 行内操作
 │   ├── ledger-tree-row.slint # 台账内联树分组带 delegate（项目带 / 服务带：箭头 + 色点 + 计数 + 组内资源汇总 + 组操作按钮，通栏）
 │   ├── ledger-band.slint   # 台账概览带：4 个计数 + CPU 占用 TOP4
 │   ├── ledger-cols.slint   # 台账列宽契约 global（表头与行共用同一组列宽）+ row_h 台账行高令牌
@@ -350,7 +351,7 @@ docker-panel/
 │   ├── drawer-log-row.slint # 日志行 delegate（虚拟化 ListView 的一行 = 一条日志）
 │   ├── dialogs.slint       # PullDialog + CleanupDialog 弹窗
 │   ├── update-dialog.slint # 自动更新弹窗（版本对比 / 更新说明 / 进度 / 安装与重启）
-│   ├── update-state.slint  # 自动更新 UI 状态 global（顶栏 / 弹窗 / Rust 共享）
+│   ├── update-state.slint  # 自动更新 UI 状态 global（侧栏 / 弹窗 / Rust 共享）
 │   ├── settings-dialog.slint # 设置弹窗（外观三选 + 自动更新三个开关）
 │   ├── settings-state.slint # 设置弹窗开关 global
 │   ├── menu-layers.slint   # 浮动菜单层：排序菜单 + 行「···」菜单（须在列表区之后渲染）

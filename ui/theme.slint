@@ -1,6 +1,7 @@
 // theme.slint — 设计令牌（唯一真相源）
 // 三态主题：auto(跟随系统) / light / dark
 // 所有组件引用 Theme.* 属性，切换 theme_mode 时自动更新。
+// 0.20.0：石墨分层 + 钴蓝强调色的工具型界面；保留旧令牌名兼容现有组件。
 
 export global Theme {
     // ===== 主题模式 =====
@@ -11,70 +12,72 @@ export global Theme {
     out property <bool> is_dark: theme_mode == 2 || (theme_mode == 0 && system_dark);
 
     // ===== 色彩：浅色 / 深色 =====
-    out property <color> bg: is_dark ? #0c0c0e : #f7f7f8;
-    out property <color> card: is_dark ? #18181b : #ffffff;
-    out property <color> line: is_dark ? #27272a : #ebeaee;
-    out property <color> line_2: is_dark ? #1f1f23 : #f4f4f5;
+    out property <color> bg: is_dark ? #090b0f : #f4f6f9;
+    out property <color> card: is_dark ? #11151c : #ffffff;
+    out property <color> surface_2: is_dark ? #171c25 : #eef2f7;
+    out property <color> field_bg: is_dark ? #0e1219 : #f7f9fc;
+    out property <color> line: is_dark ? #232a35 : #dfe5ee;
+    out property <color> line_2: is_dark ? #181e27 : #eef2f7;
 
-    out property <color> ink: is_dark ? #fafafa : #0e0e11;
-    out property <color> ink_2: is_dark ? #a1a1aa : #52525b;
-    out property <color> ink_3: is_dark ? #8b8b95 : #a1a1aa;
-    out property <color> ink_4: is_dark ? #6b6b75 : #d4d4d8;
+    out property <color> ink: is_dark ? #f5f7fb : #0e1218;
+    out property <color> ink_2: is_dark ? #b6c0cf : #4b5565;
+    out property <color> ink_3: is_dark ? #7d899b : #8a94a3;
+    out property <color> ink_4: is_dark ? #586477 : #b8c1cd;
 
     out property <color> ok: is_dark ? #4ade80 : #16a34a;
-    out property <color> stop: is_dark ? #71717a : #a1a1aa;
-    out property <color> warn: is_dark ? #fbbf24 : #d97706;
-    out property <color> err: is_dark ? #f87171 : #dc2626;
-    out property <color> accent: is_dark ? #fafafa : #0e0e11;
+    out property <color> stop: is_dark ? #6b7788 : #9aa4b2;
+    out property <color> warn: is_dark ? #f7c15c : #d97706;
+    out property <color> err: is_dark ? #ff7b7b : #dc2626;
+    out property <color> accent: is_dark ? #6aa8ff : #2563eb;
+    out property <color> accent_soft: is_dark ? rgba(106,168,255,0.14) : rgba(37,99,235,0.10);
+    out property <color> accent_ink: #ffffff;
 
-    // primary 主按钮（拉取）：两主题统一深灰底 + 亮白图标（原散落在 components-interact 的硬编码）
-    out property <color> primary_btn_bg: #1f1f23;
-    out property <color> primary_btn_ink: #fafafa;
+    // primary 主按钮：钴蓝底 + 纯白前景
+    out property <color> primary_btn_bg: accent;
+    out property <color> primary_btn_ink: #ffffff;
 
     out property <color> pill_on_bg: is_dark ? rgba(74,222,128,0.14) : rgba(22,163,74,0.10);
-    out property <color> pill_off_bg: is_dark ? rgba(113,113,122,0.18) : rgba(161,161,170,0.14);
+    out property <color> pill_off_bg: is_dark ? rgba(107,119,136,0.18) : rgba(154,164,178,0.14);
 
     // 交互态（组件层统一引用，禁止各处硬编码）
-    out property <color> row_hover: is_dark ? #232327 : #f4f4f5;
-    // 选中态必须与 hover 拉开两级（原 dark #27272a 与 hover #232327 仅 1.05:1，
-    // 选中几乎看不出；选中行另有 ledger-row 的 3px 左侧色轨做冗余标识）。
-    out property <color> row_sel: is_dark ? #323238 : #e2e1e7;
+    out property <color> row_hover: is_dark ? #161c26 : #f1f4f8;
+    out property <color> row_sel: is_dark ? #1d2838 : #e8eef8;
     out property <color> err_bg: is_dark ? #3a2024 : #fdecec;
 
-    out property <color> bar_bg: is_dark ? #27272a : #f0f0f3;
-    out property <color> bar_cpu: is_dark ? #60a5fa : #3b82f6;
-    out property <color> bar_mem: is_dark ? #a78bfa : #8b5cf6;
+    out property <color> bar_bg: is_dark ? #232a35 : #e8edf4;
+    out property <color> bar_cpu: is_dark ? #6aa8ff : #3b82f6;
+    out property <color> bar_mem: is_dark ? #b49cff : #8b5cf6;
 
-    out property <color> overlay: is_dark ? rgba(0,0,0,0.55) : rgba(14,14,17,0.4);
-    out property <color> skel: is_dark ? #1f1f23 : #ebeaee;
-    out property <color> skel_hi: is_dark ? #27272a : #f4f4f5;
+    out property <color> overlay: is_dark ? rgba(2,4,8,0.68) : rgba(15,23,42,0.38);
+    out property <color> skel: is_dark ? #171c25 : #edf1f6;
+    out property <color> skel_hi: is_dark ? #202733 : #f7f9fc;
 
-    out property <color> log_bg: is_dark ? #000000 : #f4f4f5;
-    out property <color> log_ink: is_dark ? #e4e4e7 : #0e0e11;
-    out property <color> log_dim: is_dark ? #52525b : #a1a1aa;
+    out property <color> log_bg: is_dark ? #06080b : #f4f6f9;
+    out property <color> log_ink: is_dark ? #e4e9f1 : #0e1218;
+    out property <color> log_dim: is_dark ? #586477 : #8a94a3;
 
-    out property <color> tip_bg: is_dark ? #18181b : #ffffff;
-    out property <color> tip_ink: is_dark ? #fafafa : #0e0e11;
+    out property <color> tip_bg: is_dark ? #1c222d : #10151d;
+    out property <color> tip_ink: is_dark ? #f5f7fb : #ffffff;
 
     // ===== 字体族 =====
     // 拉丁/等宽统一走 JetBrains Mono（系统已装），中文回退由 fontconfig 处理
     out property <string> mono: "JetBrains Mono";
 
     // ===== 字号 =====
-    out property <length> fs_xs: 10px;
-    out property <length> fs_sm: 11px;
-    out property <length> fs: 12px;
-    out property <length> fs_md: 13px;
-    out property <length> fs_lg: 16px;
-    out property <length> fs_xl: 18px;
-    out property <length> fs_2xl: 19px;
+    out property <length> fs_xs: 11px;
+    out property <length> fs_sm: 12px;
+    out property <length> fs: 13px;
+    out property <length> fs_md: 14px;
+    out property <length> fs_lg: 17px;
+    out property <length> fs_xl: 20px;
+    out property <length> fs_2xl: 22px;
 
     // ===== 圆角 =====
-    out property <length> r_xs: 4px;
-    out property <length> r_sm: 6px;
-    out property <length> r_md: 8px;
-    out property <length> r: 14px;
-    out property <length> r_dialog: 16px;
+    out property <length> r_xs: 6px;
+    out property <length> r_sm: 8px;
+    out property <length> r_md: 10px;
+    out property <length> r: 16px;
+    out property <length> r_dialog: 20px;
 
     // ===== 间距 =====
     out property <length> s1: 4px;
@@ -83,25 +86,21 @@ export global Theme {
     out property <length> s4: 12px;
     out property <length> s5: 16px;
     out property <length> s6: 20px;
+    out property <length> s7: 24px;
+    out property <length> s8: 32px;
 
     // ===== 结构尺寸 =====
     out property <length> top_h: 48px;
-    out property <length> sub_h: 40px;
-    out property <length> batch_h: 44px;
-    out property <length> foot_h: 40px;
-    out property <length> drawer_w: 400px;
-    // 抽屉内部布局契约（单一真相源）：内容区高 = 抽屉高 - 头部 -（容器才有）Tab 栏
-    // Drawer.height 为百分比，其后代不能再依赖 height:% → 用这些定值显式推导
-    // 头部高由内容决定（标题 24 + 间隔 s1 + 副标题 16 + 上 s5 下 s4 = 72），此处只记录契约值
+    out property <length> sub_h: 44px;
+    out property <length> batch_h: 48px;
+    out property <length> foot_h: 36px;
+    out property <length> drawer_w: 420px;
     out property <length> drawer_head: 72px;
     out property <length> drawer_tabs: 36px;
     out property <length> drawer_logbar: 36px;
-    // 详情行左侧标签列宽（右对齐到数值列）：标签最长「重启策略」4 字 × 12px + 余量
     out property <length> drawer_label_w: 88px;
 
     // ===== 阴影 =====
-    // prototype: --shadow = 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25)
-    // prototype: --shadow-hover = 0 2px 4px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.45)
     out property <color> shadow: is_dark ? rgba(0,0,0,0.25) : rgba(14,14,17,0.05);
     out property <color> shadow_hover: is_dark ? rgba(0,0,0,0.45) : rgba(14,14,17,0.10);
 }

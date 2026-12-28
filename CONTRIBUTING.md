@@ -5,7 +5,7 @@
 **对应源码**：[Cargo.toml](Cargo.toml)（MSRV 与 release profile）、[deny.toml](deny.toml)（许可证 allow-list）、[.github/workflows/](.github/workflows/)（CI 门禁）｜**规则权威源**：[docs/agents-rules.md](docs/agents-rules.md)
 
 > [!IMPORTANT]
-> **先读 [AGENTS.md](AGENTS.md)，再动手。** 它最初是给 AI 编码助手写的，但至今是本项目最准确的实现地图：技术栈精确版本、线程模型、消息类型、36 条编码规范、Slint 1.18 已验证的限制都在里面。人类贡献者尤其要看「Slint 1.18 已验证的限制」与「代码规范」两节——踩过的坑都记在那里。
+> **先读 [AGENTS.md](AGENTS.md)，再动手。** 它最初是给 AI 编码助手写的，但至今是本项目最准确的实现地图：技术栈精确版本、线程模型、消息类型、36 条编码规范、Slint 1.19 已验证的限制都在里面。人类贡献者尤其要看「Slint 1.19 已验证的限制」与「代码规范」两节——踩过的坑都记在那里。
 
 ## 目录
 
@@ -32,7 +32,7 @@
 
 | 文档 | 为什么必须先读 |
 |------|----------------|
-| [AGENTS.md](AGENTS.md) | 项目速查：技术栈精确版本、线程模型、消息类型、36 条编码规范、Slint 1.18 已验证限制 |
+| [AGENTS.md](AGENTS.md) | 项目速查：技术栈精确版本、线程模型、消息类型、36 条编码规范、Slint 1.19 已验证限制 |
 | [docs/agents-rules.md](docs/agents-rules.md) | 规则配置层（规则唯一权威源）：红线约束、四阶段门禁、文档同步规范 |
 
 欢迎缺陷报告、功能建议与代码贡献。本项目是 Rust 单二进制 + Slint 原生 GUI 的 Docker Engine 桌面管理面板，**面向 Linux 桌面**，纯软件渲染（零 GPU / Electron / Node 运行时）。

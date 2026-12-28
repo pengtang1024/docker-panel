@@ -91,13 +91,13 @@ Slint MCP 已降级为**调试数据暴露**通道：只在需要读元素树 / 
 ## 技术栈（精确版本 + 版本关键备注）
 
 > **写代码时必须按下方版本的 API 写，禁止凭旧版本记忆。**
-> 不确定的 API 用法：Slint 查本文件「Slint 1.18 已验证的限制」，bollard 查 docs/arch/docker-bollard.md。
+> 不确定的 API 用法：Slint 查本文件「Slint 1.19 已验证的限制」，bollard 查 docs/arch/docker-bollard.md。
 
 | 组件 | 精确版本 | Feature 开关 | 版本关键备注（按此版本 API 写） |
 |------|----------|--------------|----------------------------------|
 | Rust | stable（MSRV **1.99**） | edition 2021 | `rust-toolchain.toml` 统一 stable 通道并带 `rustfmt` / `clippy`；`Cargo.toml` 的 `rust-version = "1.99"` 声明最低支持版本；CI（quality / release）用 `dtolnay/rust-toolchain@master` 固定 `1.99.1` 保证可复现 |
-| Slint | **1.18.1** | `backend-winit` + `renderer-software` + `software-renderer-systemfonts` + `compat-1-18` + `std` | ⚠️ **已验证：strict 模式（无 compat-1-2）编译通过**。版本特有 API 限制见下方「Slint 1.18 已验证的限制」 |
-| slint-build | **1.18.1** | build-dependency | `slint_build::compile_with_config("ui/app.slint", config)` + `with_bundled_translations("translations")` |
+| Slint | **1.19.1** | `backend-winit` + `renderer-software` + `software-renderer-systemfonts` + `compat-1-18` + `std` | ⚠️ **已验证：strict 模式（无 compat-1-2）编译通过**。版本特有 API 限制见下方「Slint 1.19 已验证的限制」 |
+| slint-build | **1.19.1** | build-dependency | `slint_build::compile_with_config("ui/app.slint", config)` + `with_bundled_translations("translations")` |
 | Slint Material Components | **1.1.0** | 项目内 `material-1.1.0/`（MIT） | 通过 build.rs `with_library_paths` 配置 `@material`。**实际只用到 ScrollView / ListView**（drawer 日志 + 详情面板）+ **MaterialPalette 色板**；**未使用 Modal / Dialog 内置组件**——项目自己的 DialogShell 是手搓 `inherits Rectangle`（坑条见 Slint 限制表）。色板经 `ui/material-theme.slint` 映射到项目设计令牌 |
 | bollard | **0.21** | — | ⚠️ 版本特有类型坑见 [docs/arch/docker-bollard.md](docs/arch/docker-bollard.md)（唯一权威源） |
 | tokio | **1.x** | `rt-multi-thread` + `macros` + `time` + `sync` + `rt`（default-features = false） | `Runtime::handle()` clone 后才能 spawn；**不**用 `current_thread` |
@@ -109,9 +109,9 @@ Slint MCP 已降级为**调试数据暴露**通道：只在需要读元素树 / 
 | 渲染 | — | 纯软件渲染 | 无 Vulkan/GL/WGPU 依赖，deb 包 **不依赖 libgl1** |
 | 构建优化 | — | release profile | `opt-level="z"` + LTO + `codegen-units=1` + `panic="abort"` + strip |
 
-### Slint 1.18 已验证的限制
+### Slint 1.19 已验证的限制
 
-> 这些是 Slint 1.18.1 版本已验证**仍然存在**的 API 缺失 / 行为限制 / 严格语法规则。
+> 这些是 Slint 1.19.1 版本已验证**仍然存在**的 API 缺失 / 行为限制 / 严格语法规则。
 > 写 Slint 代码时必须遵守，不能假设旧版本兼容。升级 Slint 后重新核对本节。
 
 #### 已知 API 缺失（版本间未修复）

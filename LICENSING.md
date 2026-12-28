@@ -10,7 +10,7 @@ MIT，全文见 [`LICENSE`](LICENSE)。适用于 `src/`、`ui/`、`translations/
 
 | 项目 | 内容 |
 |------|------|
-| 组件 | `slint` / `i-slint-*` 1.18.1 |
+| 组件 | `slint` / `i-slint-*` 1.19.1 |
 | 上游许可 | `GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0` |
 | **本项目选择** | **`LicenseRef-Slint-Royalty-free-2.0`** |
 | 全文 | [`licenses/Slint-Royalty-free-2.0.md`](licenses/Slint-Royalty-free-2.0.md) |

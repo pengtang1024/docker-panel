@@ -29,8 +29,8 @@
 | 组件 | 精确版本 | Feature / 备注 |
 |------|----------|----------------|
 | Rust | stable（MSRV **1.99**） | edition 2021；`rust-toolchain.toml` 固定 stable 通道（rustfmt / clippy），`Cargo.toml` 声明 `rust-version = "1.99"`，CI 固定 `1.99.1` |
-| Slint | **1.18.1** | `backend-winit` + `renderer-software` + `software-renderer-systemfonts` + `compat-1-18` + `std`；strict 模式已验证编译通过——详见 AGENTS.md「Slint 1.18 已验证的限制」 |
-| slint-build | **1.18.1** | build-dependency；`compile_with_config` + `with_bundled_translations("translations")` |
+| Slint | **1.19.1** | `backend-winit` + `renderer-software` + `software-renderer-systemfonts` + `compat-1-18` + `std`；strict 模式已验证编译通过——详见 AGENTS.md「Slint 1.19 已验证的限制」 |
+| slint-build | **1.19.1** | build-dependency；`compile_with_config` + `with_bundled_translations("translations")` |
 | bollard | **0.22** | Docker Engine API 纯 async 客户端；`ssh` feature 提供 `connect_with_ssh_options`（远端 `docker system dial-stdio`）；`LogOutput` 是 struct 不是 tuple——详见 [arch/docker-bollard.md](arch/docker-bollard.md) |
 | tokio | **1.x** | `rt-multi-thread` + `macros` + `time` + `sync` + `rt`（default-features=false）；必须多线程 runtime，不能 `current_thread`；spawn 前必须 `handle().clone()`——详见 AGENTS.md「tokio 1.x 版本关键用法」 |
 | futures / futures-util | **0.3** | `futures-util` 提供 `StreamExt`（`.next().await`），需显式引入 |
@@ -55,7 +55,7 @@
 
 ```text
 docker-panel/
-├── Cargo.toml                依赖：slint 1.18.1 / bollard 0.22（ssh）/ tokio / futures / serde / sha2 / portable-pty / vte / ab_glyph / fontdb / unicode-width / russh-sftp；workspace 成员 `launcher`；`[patch.crates-io]` 指向 vendor/bollard（remote_command/envs/batch_mode）与 vendor/openssh（envs/batch_mode）
+├── Cargo.toml                依赖：slint 1.19.1 / bollard 0.22（ssh）/ tokio / futures / serde / sha2 / portable-pty / vte / ab_glyph / fontdb / unicode-width / russh-sftp；workspace 成员 `launcher`；`[patch.crates-io]` 指向 vendor/bollard（remote_command/envs/batch_mode）与 vendor/openssh（envs/batch_mode）
 ├── rust-toolchain.toml       stable 通道 + rustfmt / clippy（本地统一；CI 另钉 1.99.1）
 ├── build.rs                  slint_build::compile_with_config + with_bundled_translations("translations")
 │

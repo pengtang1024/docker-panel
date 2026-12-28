@@ -313,7 +313,7 @@ cargo check --all-targets
 
 ```text
 docker-panel/
-├── Cargo.toml              # 依赖：slint 1.18.1 / bollard 0.21 / tokio / arboard / sha2 / futures
+├── Cargo.toml              # 依赖：slint 1.19.1 / bollard 0.21 / tokio / arboard / sha2 / futures
 ├── Cargo.lock
 ├── rust-toolchain.toml     # stable 通道 + rustfmt / clippy（CI 另钉 1.99.1）
 ├── deny.toml               # cargo-deny 许可证门禁（宽松许可 + Slint RF 2.0 allow-list）
@@ -471,8 +471,8 @@ docker-panel/
 
 | crate | 精确版本 | Feature / 用途 |
 |-------|----------|----------------|
-| slint | **1.18.1** | `backend-winit` + `renderer-software` + `software-renderer-systemfonts` + `compat-1-18` + `std` |
-| slint-build | **1.18.1** | build-dependency，`compile_with_config` + bundled translations |
+| slint | **1.19.1** | `backend-winit` + `renderer-software` + `software-renderer-systemfonts` + `compat-1-18` + `std` |
+| slint-build | **1.19.1** | build-dependency，`compile_with_config` + bundled translations |
 | bollard | **0.21** | Docker Engine API 纯 async 客户端 |
 | tokio | **1.x** | `rt-multi-thread` + `macros` + `time` + `sync` + `rt`（default-features=false） |
 | futures / futures-util | **0.3** | `futures-util` 提供 `StreamExt`（`.next().await`） |
@@ -482,7 +482,7 @@ docker-panel/
 | sha2 | **0.11** | 自动更新包的 SHA-256 校验（HTTP 走系统 `curl`，不引入 TLS crate） |
 
 > [!NOTE]
-> 完整技术栈精确版本和**版本特有的 API 限制**（Slint 1.18 已踩的坑、bollard 0.21 类型变化、tokio 用法约束）见 [AGENTS.md](AGENTS.md) 与 [docs/arch/](docs/arch/)。
+> 完整技术栈精确版本和**版本特有的 API 限制**（Slint 1.19 已踩的坑、bollard 0.21 类型变化、tokio 用法约束）见 [AGENTS.md](AGENTS.md) 与 [docs/arch/](docs/arch/)。
 
 ## 10. 许可证
 
@@ -492,7 +492,7 @@ docker-panel/
 
 | 组件 | 许可 |
 |------|------|
-| Slint 1.18.1 | Slint Royalty-free 2.0（本项目选择的许可分支，署名见页首 “Made with Slint” 徽章） |
+| Slint 1.19.1 | Slint Royalty-free 2.0（本项目选择的许可分支，署名见页首 “Made with Slint” 徽章） |
 | Slint Material Components 1.1.0 | MIT（SixtyFPS GmbH） |
 | 其余依赖 | Apache-2.0 / BSD / ISC / Zlib / Unicode-3.0 等宽松许可 |
 

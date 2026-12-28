@@ -4,7 +4,7 @@ resolver = "2"
 
 [package]
 name = "docker-panel"
-version = "0.18.1"
+version = "0.18.2"
 edition = "2021"
 rust-version = "1.99"
 description = "极简 Docker Engine 桌面管理面板（Rust + Slint，纯软件渲染，单二进制）"
@@ -12,7 +12,7 @@ license = "MIT"
 
 [dependencies]
 # Slint：关闭默认 backend，手动选 winit + 软件渲染器，极致轻量
-slint = { version = "1.18.1", default-features = false, features = [
+slint = { version = "1.19.1", default-features = false, features = [
     "std",
     "compat-1-18",
     "backend-winit",
@@ -51,7 +51,7 @@ unicode-width = "0.2"
 russh-sftp = "4.0"
 
 [build-dependencies]
-slint-build = "1.18.1"
+slint-build = "1.19.1"
 
 [profile.release]
 opt-level = "z"      # 体积最小化

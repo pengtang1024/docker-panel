@@ -160,7 +160,7 @@ cp translations/zh_CN/LC_MESSAGES/docker-panel.po \
 | 文档 | 内容 |
 |------|------|
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | 贡献流程与 PR 要求 |
-| [AGENTS.md](../AGENTS.md) | 技术栈与 Slint 1.18 已验证限制 |
+| [AGENTS.md](../AGENTS.md) | 技术栈与 Slint 1.19 已验证限制 |
 | [src/i18n.rs](../src/i18n.rs) | 运行时查表实现 |
 | [translations/](../translations/) | 七语言目录（英语无文件） |
 

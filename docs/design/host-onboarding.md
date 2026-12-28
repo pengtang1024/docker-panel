@@ -4,7 +4,7 @@
 >
 > **状态**：P1 已落地（ssh config 候选枚举、并发 2 自动探测与失败归因、一键「添加并连接」且成功才切换、SSH 目标粘贴归一、重复目标拦截）；P2 部分落地（主机行「···」菜单：切换 / 重探测 / 编辑 / 移除确认；测试连接改为走完整连接并显示 ①-⑤ 诊断链；管理复用编辑弹窗）；P3 已落地（vendor bollard 补丁让自定义 / rootless 远端 socket 对主连接生效）；P4 部分落地（探测结果 60s 缓存 + ssh config mtime 失效 + 标题行手动刷新）｜**0.14.0 更新**：连接编辑改为「导入 / 连接 / 认证 / 高级」四页；新增 User / ProxyJump / 多私钥 / 证书 / 认证方式 / 连接超时 / 额外 ssh_config 指令；askpass 应用内输密码/口令/2FA，主机密钥首次确认与变更确认均在应用内完成；**0.13.3 的 per-IP 私钥文件名、known_hosts IP、默认 root 等启发式自动发现已移除**，候选只来自 `~/.ssh/config` 别名｜**适用版本**：0.11.0 之后｜**范围**：主机添加、主机管理入口、连接反馈；不改资源列表、抽屉与整体布局。
 
-**对应源码**：[host-dialog.slint](../../ui/host-dialog.slint)、[host-rail.slint](../../ui/host-rail.slint)、[hosts-state.slint](../../ui/hosts-state.slint)、[callbacks_hosts.rs](../../src/callbacks_hosts.rs)、[host_switch/](../../src/host_switch/)、[hosts/](../../src/hosts/)
+**对应源码**：[host-dialog.slint](../../ui/host-dialog.slint)、[sidebar.slint](../../ui/sidebar.slint)、[hosts-state.slint](../../ui/hosts-state.slint)、[callbacks_hosts.rs](../../src/callbacks_hosts.rs)、[host_switch/](../../src/host_switch/)、[hosts/](../../src/hosts/)
 
 ## 0. 结论先行
 
@@ -292,7 +292,7 @@ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5 \
 | `ui/host-manage.slint`（新增） | 主机管理弹窗：状态摘要 + 步骤链 + 重探测 / 重命名 / 编辑 / 删除 |
 | `ui/host-dialog.slint` | 拆出可复用的高级表单（手动添加 / 编辑参数共用），或在新弹窗落地后退役 |
 | `ui/hosts-state.slint` | 增加扁平 `HostCandidate` 行结构 + 选择器状态 + 高级表单展开位；保持 struct 扁平 |
-| `ui/host-rail.slint` | 行尾「···」菜单入口；副标题显示失败归因；保留窄屏图标轨形态 |
+| `ui/sidebar.slint` | 主机区行尾「···」菜单入口；副标题显示失败归因；保留窄屏图标轨形态 |
 | `ui/menu-layers.slint` / `ui/overlays.slint` | 主机行菜单浮层（窗口级、边界收敛）+ 两个新弹窗接线 |
 | `ui/app.slint` | Esc 关闭选择器 / 管理弹窗；AppActions 回调注入 |
 

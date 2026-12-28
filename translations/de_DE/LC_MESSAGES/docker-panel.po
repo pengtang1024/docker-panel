@@ -1625,3 +1625,20 @@ msgstr "Abgeschlossene leeren"
 # ===== SSH 跳板机 =====
 msgid "Too many ProxyJump hops"
 msgstr "Zu viele ProxyJump-Sprünge"
+
+# ===== 0.20 隧道 =====
+msgid "Rules"
+msgstr "Regeln"
+
+msgid "New tunnel"
+msgstr "Neuer Tunnel"
+
+msgid "Edit tunnel"
+msgstr "Tunnel bearbeiten"
+
+# ===== 0.20 UI =====
+msgid "SSH Workspace"
+msgstr "SSH-Arbeitsbereich"
+
+msgid "Open a shell on the selected SSH host"
+msgstr "Shell auf dem ausgewählten SSH-Host öffnen"

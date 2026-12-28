@@ -1,35 +1,36 @@
-// main-area.slint — 主列表工作区（SubBar + BatchBar + 资源列表区）
-//
-// 从 app.slint 拆出（app.slint 正文曾达 295/300 行，接侧栏前必须先拆）。
-// 本组件只负责「列表工作区」：筛选栏 / 批量操作栏 / 资源列表区。
-// 顶栏（TopBar）、底栏（FootBar）、抽屉（Drawer）仍在 app.slint，保证顶栏与底栏通栏。
-//
-// ⚠️ 布局：列表区**通栏**（无左侧栏）——compose 层级改由台账内联树承载。
-//
-// 排序菜单（SortMenu）是浮层，必须渲染在最上层 → 留在 app.slint；
-// 锚点由本组件的 out property menu_x / menu_y 提供。
+// main-area.slint — 页面头部 + 筛选/批量条 + 资源/SSH 工作区。
 import { Theme } from "theme.slint";
+import { PageHeader } from "page-header.slint";
 import { SubBar } from "sub-bar.slint";
 import { BatchBar } from "batch-bar.slint";
 import { ListArea } from "list-area.slint";
 import { UiState } from "ui-state.slint";
+import { HostsState } from "hosts-state.slint";
 import { SshTerminal } from "ssh-terminal.slint";
 import { SftpView } from "sftp-view.slint";
 import { TunnelView } from "tunnel-view.slint";
 
 export component MainArea inherits Rectangle {
-    // —— 视图与筛选（用户操作态，规范 #18：仍由根属性转发）——
     in-out property <int> view: 0;
     in-out property <string> filter: "all";
     in-out property <int> sort_field: 0;
     in-out property <bool> sort_desc: true;
+    in-out property <string> search_q: "";
+    in-out property <int> focus_tick: 0;
 
-    // —— 排序菜单（浮层在 app.slint，这里只提供开关与锚点）——
     in-out property <bool> sort_open: false;
     out property <length> menu_x: 0;
     out property <length> menu_y: 0;
 
-    // —— 回调（由 app.slint 注入 AppActions）——
+    property <string> page_title: root.view == 0 ? @tr("Containers")
+        : root.view == 1 ? @tr("Images")
+        : root.view == 2 ? @tr("Networks")
+        : root.view == 3 ? @tr("Volumes")
+        : root.view == 4 ? @tr("Terminal")
+        : root.view == 5 ? @tr("Files")
+        : @tr("Tunnels");
+    property <string> page_subtitle: HostsState.active_label == "" ? @tr("Docker Engine") : HostsState.active_label;
+
     callback set_view(int);
     callback set_filter(string);
     callback set_sort(int);
@@ -56,16 +57,17 @@ export component MainArea inherits Rectangle {
     callback v_select(string);
     callback v_remove(string);
     callback v_box(string);
-    /// 内联树分组展开 / 收起（分组键）
     callback compose_toggle(string);
-    /// 分组操作（分组键）：启动全组 / 重启全组 / 合并日志
     callback compose_start(string);
     callback compose_restart(string);
     callback compose_logs(string);
-    /// 三个资源列表的表头排序（镜像 / 网络 / 卷）
     callback sort_images_pick(int);
     callback sort_networks_pick(int);
     callback sort_volumes_pick(int);
+    // —— 页面头部动作 ——
+    callback search(string);
+    callback refresh_all();
+    callback pull_click();
     // —— SSH 终端 ——
     callback terminal_open();
     callback terminal_close();
@@ -105,7 +107,30 @@ export component MainArea inherits Rectangle {
         height: 100%;
         spacing: 0px;
 
-        sub-bar := SubBar {
+        PageHeader {
+            title: root.page_title;
+            subtitle: root.page_subtitle;
+            show_search: root.view <= 1;
+            show_select: root.view <= 3;
+            show_refresh: root.view != 4;
+            show_pull: root.view == 1;
+            search_q <=> root.search_q;
+            focus_tick <=> root.focus_tick;
+            search(val) => { root.search(val); }
+            select_toggle => { root.sel_toggle(); }
+            refresh => {
+                if root.view == 5 {
+                    root.sftp_refresh();
+                } else if root.view == 6 {
+                    root.tunnel_refresh();
+                } else {
+                    root.refresh_all();
+                }
+            }
+            pull => { root.pull_click(); }
+        }
+
+        if root.view == 0 : SubBar {
             height: Theme.sub_h;
             view <=> root.view;
             filter <=> root.filter;
@@ -193,15 +218,11 @@ export component MainArea inherits Rectangle {
             v_select(id) => { root.v_select(id); }
             v_remove(id) => { root.v_remove(id); }
             v_box(id) => { root.v_box(id); }
-            // 台账表头点列 → 走与筛选栏排序菜单同一条链路（同列再点自动翻方向）
             sort_pick(f) => { root.set_sort(f); }
-            // 内联树分组展开 / 收起
             tree_toggle(k) => { root.compose_toggle(k); }
-            // 分组操作（组内全部容器）
             g_start(k) => { root.compose_start(k); }
             g_restart(k) => { root.compose_restart(k); }
             g_logs(k) => { root.compose_logs(k); }
-            // 三个资源列表的表头排序
             sort_images_pick(f) => { root.sort_images_pick(f); }
             sort_networks_pick(f) => { root.sort_networks_pick(f); }
             sort_volumes_pick(f) => { root.sort_volumes_pick(f); }

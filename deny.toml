@@ -24,16 +24,16 @@ allow = [
 
 # 供应链门禁：RustSec 公告数据库（cargo deny check advisories）。
 # db-urls 显式指向官方 git 源，避免默认值漂移；ignore 登记上游传递依赖
-# 的 unmaintained / vulnerability 条目（slint / zbus / winit / mdparser 等大版本锁死，
-# 我们无法单独升其中某个依赖），下一次主版本升级（slint 2.0 / zbus 6.0）时重审。
+# 的 unmaintained / vulnerability 条目（slint / winit / mdparser 等大版本锁死，
+# 我们无法单独升其中某个依赖），下一次主版本升级（slint 2.0）时重审。
 [advisories]
 db-urls = ["https://github.com/RustSec/advisory-db"]
 ignore = [
     # chrono 被 slint 1.19.1 → i-slint-core 锁死；RUSTSEC 标注 "all versions"
     # 且推荐替代 jiff/time，slint 官方尚未切换
     { id = "RUSTSEC-2026-0543", reason = "上游 slint 1.19.1 传递依赖 chrono，unmaintained 公告覆盖全版本；升 slint 2.0 时重审" },
-    # pin-utils 被 zbus / winit 链路带的 unmaintained
-    { id = "RUSTSEC-2026-0441", reason = "上游传递依赖 pin-utils，unmaintained；主版本升时重审" },
+    # pin-utils 被 Slint 构建/宏链路（spin_on）带进来的 unmaintained
+    { id = "RUSTSEC-2026-0441", reason = "上游 Slint 构建/宏链路（spin_on）传递依赖 pin-utils，unmaintained；主版本升时重审" },
     # wikilinks / md parser 的 2 个 RCE 漏洞，被 markdown 渲染链带进来
     { id = "RUSTSEC-2026-0414", reason = "上游 markdown parser 传递依赖，ENABLE_WIKILINKS 漏洞；本应用不走 wikilink 路径" },
     { id = "RUSTSEC-2026-0433", reason = "同上，wikilinks 嵌套图片二次解析漏洞；本应用不走 wikilink 路径" },
@@ -41,14 +41,6 @@ ignore = [
     { id = "RUSTSEC-2026-0192", reason = "上游 slint 字体渲染传递依赖 ttf-parser；升 slint 2.0 时重审" },
     # Url::origin() 栈溢出，URL 解析库传递依赖
     { id = "RUSTSEC-2026-0592", reason = "上游 url crate 传递依赖；本应用不处理嵌套 blob: URL" },
-    # zbus_names / zvariant / zvariant_derive 被 zbus 5.19.0 带的 unmaintained
-    { id = "RUSTSEC-2026-0371", reason = "zbus 5.19.0 生态内 crate，官方声明不再单独维护，随 zbus 主包迭代" },
-    { id = "RUSTSEC-2026-0370", reason = "同上，zvariant 作为 zbus 生态一部分统一维护" },
-    { id = "RUSTSEC-2026-0372", reason = "同上，zvariant_derive 随 zvariant 同生命周期" },
-    # zbus 未知 header 字段导致会话总线断连的 DoS 公告；修复仅 zbus >= 6.9.0，
-    # 当前 slint 1.19.1 仍锁 zbus ^5.14.0，无法单独升级；应用仅经 slint/winit 使用会话总线，
-    # 等 slint 2.0 / zbus 6 升级时重审（本应用不暴露系统总线服务）
-    { id = "RUSTSEC-2026-0724", reason = "上游 slint 1.19.1 锁定 zbus ^5.14.0（修复仅 6.9.0+）；本应用仅经 slint/winit 使用会话总线，等 slint 2.0 / zbus 6 时重审" },
 ]
 
 # 依赖重复版本门禁（cargo deny check bans）：warn 只告警不阻断合入，

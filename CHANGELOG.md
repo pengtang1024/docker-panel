@@ -7,6 +7,18 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.18.3] - 2026-12-28
+
+### 变更
+
+- **zbus 6.9 安全升级**：vendor Slint 1.19.1 的 `i-slint-backend-winit` 并改用 `zbus 6.9.0`（`zbus_macros 6.9.0`，新增 `zbus_utils`/`zocket`/`zoter`/`zruntime`）；`xdg_desktop_settings.rs` 适配 `zbus::OwnedVariant` + `TryFrom` 与 `proxy::Builder` 新签名。
+- 移除 `deny.toml` 中已失效的 `RUSTSEC-2026-0724`（zbus ≥ 6.9.0 已修复）以及 zbus 5 生态的 `RUSTSEC-2026-0370/0371/0372` 忽略项；`pin-utils` 仍由 Slint 构建/宏链路（`spin_on`）带入，保留 `RUSTSEC-2026-0441` 并更新说明。
+- zbus 5 的 async-* / zvariant / zbus_names 等传递依赖随之移除；第三方许可证通知更新。
+
+### 文档
+
+- README 与架构文档新增 `vendor/i-slint-backend-winit`（zbus 6.9 适配）说明；CHANGELOG 记录本版本。
+
 ## [0.18.2] - 2026-12-28
 
 ### 变更
@@ -851,6 +863,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.18.3]: https://github.com/pengtang1024/docker-panel/compare/0.18.2...0.18.3
 [0.18.2]: https://github.com/pengtang1024/docker-panel/compare/0.18.1...0.18.2
 [0.18.1]: https://github.com/pengtang1024/docker-panel/compare/0.18.0...0.18.1
 [0.18.0]: https://github.com/pengtang1024/docker-panel/compare/0.17.0...0.18.0

@@ -45,6 +45,10 @@ ignore = [
     { id = "RUSTSEC-2026-0371", reason = "zbus 5.19.0 生态内 crate，官方声明不再单独维护，随 zbus 主包迭代" },
     { id = "RUSTSEC-2026-0370", reason = "同上，zvariant 作为 zbus 生态一部分统一维护" },
     { id = "RUSTSEC-2026-0372", reason = "同上，zvariant_derive 随 zvariant 同生命周期" },
+    # zbus 未知 header 字段导致会话总线断连的 DoS 公告；修复仅 zbus >= 6.9.0，
+    # 当前 slint 1.18.1 仍锁 zbus ^5.14.0，无法单独升级；应用仅经 slint/winit 使用会话总线，
+    # 等 slint 2.0 / zbus 6 升级时重审（本应用不暴露系统总线服务）
+    { id = "RUSTSEC-2026-0724", reason = "上游 slint 1.18.1 锁定 zbus ^5.14.0（修复仅 6.9.0+）；本应用仅经 slint/winit 使用会话总线，等 slint 2.0 / zbus 6 时重审" },
 ]
 
 # 依赖重复版本门禁（cargo deny check bans）：warn 只告警不阻断合入，

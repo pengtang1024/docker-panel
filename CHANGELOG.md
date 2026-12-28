@@ -7,6 +7,27 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.18.0] - 2026-12-28
+
+### 新增
+
+- **SFTP 目录递归上传/下载**：本地路径可填文件或目录，上传目录时递归创建远端目录并传输全部文件；下载选中远端目录时递归创建本地目录并传输；进度按整棵目录树的总字节聚合，取消在分块处生效。下载的本地路径按目录语义处理。
+- **SFTP 传输队列**：上传/下载改为入队（`queue::enqueue_*` + worker `Kick`/`process_queue` 串行消费）；新增 `Msg::SftpJobs`、`SftpState.jobs` 与页面底部传输面板，显示任务名、状态、进度，支持逐任务取消与清空已完成；忙碌时仍可继续排队。
+- 新增 `Queued` / `Transfers` / `Local path must be a directory` 六语言文案。
+
+### 变更
+
+- `SftpUpdate` 之外新增独立 `SftpJobs` 消息，避免队列快照覆盖文件浏览状态；传输任务携带启用的 HostConfig 与远端目录，避免排队期间切换目录导致目标漂移。
+- worker 的 `Upload` / `Download` 命令改为 `Kick`；传输阶段使用每任务 `AtomicBool` 取消标志，移除全局取消标志。
+
+### 修复
+
+- 无新增独立修复；SFTP 首版的单文件/串行限制按计划补齐（并发仍为串行，已在 README 限制表注明）。
+
+### 文档
+
+- 更新 README、[SSH 设计](docs/design/ssh-client.md)、[架构](docs/architecture.md) 与第三方许可证通知的版本说明。
+
 ## [0.17.0] - 2026-12-28
 
 ### 新增
@@ -808,6 +829,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.18.0]: https://github.com/pengtang1024/docker-panel/compare/0.17.0...0.18.0
 [0.17.0]: https://github.com/pengtang1024/docker-panel/compare/0.16.0...0.17.0
 [0.16.0]: https://github.com/pengtang1024/docker-panel/compare/0.15.0...0.16.0
 [0.15.0]: https://github.com/pengtang1024/docker-panel/compare/0.14.0...0.15.0

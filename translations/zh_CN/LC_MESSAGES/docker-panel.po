@@ -1606,3 +1606,16 @@ msgstr "隧道启动失败"
 
 msgid "Tunnel stopped"
 msgstr "隧道已停止"
+
+# ===== SFTP 队列 =====
+msgid "Queued"
+msgstr "排队中"
+
+msgid "Transfers"
+msgstr "传输"
+
+msgid "Local path must be a directory"
+msgstr "本地路径必须是目录"
+
+msgid "Clear finished"
+msgstr "清除已完成"

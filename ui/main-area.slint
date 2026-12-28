@@ -89,6 +89,8 @@ export component MainArea inherits Rectangle {
     callback sftp_remove();
     callback sftp_chmod();
     callback sftp_cancel();
+    callback sftp_cancel_job(int);
+    callback sftp_clear_jobs();
     callback sftp_toggle_hidden(bool);
     // —— SSH 隧道 ——
     callback tunnel_refresh();
@@ -155,6 +157,8 @@ export component MainArea inherits Rectangle {
             remove => { root.sftp_remove(); }
             chmod => { root.sftp_chmod(); }
             cancel => { root.sftp_cancel(); }
+            cancel_job(id) => { root.sftp_cancel_job(id); }
+            clear_jobs => { root.sftp_clear_jobs(); }
             toggle_hidden(value) => { root.sftp_toggle_hidden(value); }
         }
 

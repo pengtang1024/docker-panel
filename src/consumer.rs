@@ -301,6 +301,20 @@ fn apply_ui(state: &SharedState, ui_weak: &Weak<MainWindow>, pending: &mut Drain
                 ss.set_selected_is_dir(false);
             }
         }
+        if let Some(jobs) = res.sftp_jobs.as_ref() {
+            let ss = ui.global::<SftpState>();
+            let rows: Vec<SftpJobRow> = jobs
+                .iter()
+                .map(|job| SftpJobRow {
+                    id: job.id as i32,
+                    label: SharedString::from(job.label.as_str()),
+                    state: SharedString::from(job.state.as_str()),
+                    progress: job.progress,
+                    cancellable: job.cancellable,
+                })
+                .collect();
+            ss.set_jobs(ModelRc::from(Rc::new(VecModel::from(rows))));
+        }
         if let Some(update) = res.tunnel.as_ref() {
             let ts = ui.global::<TunnelState>();
             ts.set_status(SharedString::from(update.status.as_str()));

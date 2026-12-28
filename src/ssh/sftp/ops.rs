@@ -1,15 +1,17 @@
 //! SFTP worker 命令处理：浏览/传输/目录操作的执行与状态回传。
 
-use std::path::Path;
+use std::sync::atomic::Ordering;
 
 use russh_sftp::client::SftpSession;
 use tokio::runtime::Runtime;
 
 use crate::i18n::t;
+use crate::models::Msg;
 
-use super::manager::{self, Command};
+use super::manager::Command;
+use super::queue::{self, JobKind};
 use super::transfer;
-use super::util::{join_remote, local_destination, parent_remote, send_progress};
+use super::util::{join_remote, local_destination, parent_remote};
 use super::worker::Worker;
 
 impl Worker {
@@ -70,92 +72,7 @@ impl Worker {
                     self.fail(error);
                 }
             }
-            Command::Upload {
-                host,
-                local,
-                show_hidden,
-            } => {
-                self.show_hidden = show_hidden;
-                if let Err(error) = self.ensure(&host) {
-                    self.fail(error);
-                    return;
-                }
-                let local = local.trim().to_string();
-                if local.is_empty() {
-                    self.fail(t("Enter a local path first"));
-                    return;
-                }
-                let source = Path::new(&local);
-                if source.is_dir() {
-                    self.fail(t("Only files can be transferred"));
-                    return;
-                }
-                let Some(name) = source.file_name().map(|n| n.to_string_lossy().to_string()) else {
-                    self.fail(t("Enter a local path first"));
-                    return;
-                };
-                let remote = join_remote(&self.cwd, &name);
-                self.busy(&format!("{}: {name}", t("Uploading...")));
-                manager::take_cancel();
-                let tx = self.tx.clone();
-                let path = self.cwd.clone();
-                let status = format!("{}: {name}", t("Uploading..."));
-                let result = self
-                    .conn
-                    .as_ref()
-                    .map(|conn| {
-                        self.rt.block_on(transfer::upload(
-                            &conn.session,
-                            &local,
-                            &remote,
-                            |percent| {
-                                send_progress(&tx, &path, &status, percent);
-                            },
-                        ))
-                    })
-                    .unwrap_or_else(|| Err(t("SFTP is not connected")));
-                self.finish(result);
-            }
-            Command::Download {
-                host,
-                name,
-                local_dir,
-                show_hidden,
-            } => {
-                self.show_hidden = show_hidden;
-                if let Err(error) = self.ensure(&host) {
-                    self.fail(error);
-                    return;
-                }
-                let target = match local_destination(local_dir.trim(), &name) {
-                    Ok(target) => target,
-                    Err(error) => {
-                        self.fail(error);
-                        return;
-                    }
-                };
-                let remote = join_remote(&self.cwd, &name);
-                self.busy(&format!("{}: {name}", t("Downloading...")));
-                manager::take_cancel();
-                let tx = self.tx.clone();
-                let path = self.cwd.clone();
-                let status = format!("{}: {name}", t("Downloading..."));
-                let result = self
-                    .conn
-                    .as_ref()
-                    .map(|conn| {
-                        self.rt.block_on(transfer::download(
-                            &conn.session,
-                            &remote,
-                            &target,
-                            |percent| {
-                                send_progress(&tx, &path, &status, percent);
-                            },
-                        ))
-                    })
-                    .unwrap_or_else(|| Err(t("SFTP is not connected")));
-                self.finish(result);
-            }
+            Command::Kick => self.process_queue(),
             Command::Mkdir {
                 host,
                 name,
@@ -256,18 +173,6 @@ impl Worker {
         f(&conn.session, &self.rt)
     }
 
-    pub(super) fn finish(&mut self, result: Result<u64, String>) {
-        match result {
-            Ok(_) => self.finish_unit(Ok(())),
-            Err(error) => {
-                let path = self.cwd.clone();
-                if self.list(&path, &error, None).is_err() {
-                    self.fail(error);
-                }
-            }
-        }
-    }
-
     pub(super) fn finish_unit(&mut self, result: Result<(), String>) {
         match result {
             Ok(()) => {
@@ -280,6 +185,76 @@ impl Worker {
                 let path = self.cwd.clone();
                 if self.list(&path, &error, None).is_err() {
                     self.fail(error);
+                }
+            }
+        }
+    }
+
+    pub(super) fn process_queue(&mut self) {
+        while let Some(job) = queue::pop_next() {
+            self.send_jobs();
+            self.run_job(&job);
+            self.send_jobs();
+        }
+        let path = self.cwd.clone();
+        let _ = self.list(&path, "", None);
+    }
+
+    fn run_job(&mut self, job: &queue::Job) {
+        if let Err(error) = self.ensure(&job.host) {
+            queue::finish_error(job.id, error);
+            return;
+        }
+        let label = if job.kind == JobKind::Upload {
+            format!("{}: {}", t("Uploading..."), job.name)
+        } else {
+            format!("{}: {}", t("Downloading..."), job.name)
+        };
+        self.busy(&label);
+        let remote = join_remote(&job.remote_dir, &job.name);
+        let id = job.id;
+        let cancel = job.cancel.clone();
+        let tx = self.tx.clone();
+        let mut progress = move |percent: i32| {
+            queue::set_progress(id, percent);
+            let _ = tx.send(Msg::SftpJobs(queue::snapshot()));
+        };
+        let Some(conn) = self.conn.as_ref() else {
+            queue::finish_error(job.id, t("SFTP is not connected"));
+            return;
+        };
+        let result = match job.kind {
+            JobKind::Upload => self.rt.block_on(transfer::upload_entry(
+                &conn.session,
+                &job.local,
+                &remote,
+                &cancel,
+                &mut progress,
+            )),
+            JobKind::Download => {
+                let target = match local_destination(job.local.trim(), &job.name) {
+                    Ok(target) => target,
+                    Err(error) => {
+                        queue::finish_error(job.id, error);
+                        return;
+                    }
+                };
+                self.rt.block_on(transfer::download_entry(
+                    &conn.session,
+                    &remote,
+                    &target,
+                    &cancel,
+                    &mut progress,
+                ))
+            }
+        };
+        match result {
+            Ok(_) => queue::finish_done(job.id),
+            Err(error) => {
+                if job.cancel.load(Ordering::Relaxed) {
+                    queue::finish_cancelled(job.id);
+                } else {
+                    queue::finish_error(job.id, error);
                 }
             }
         }

@@ -1608,3 +1608,16 @@ msgstr "Не удалось запустить туннель"
 
 msgid "Tunnel stopped"
 msgstr "Туннель остановлен"
+
+# ===== SFTP 队列 =====
+msgid "Queued"
+msgstr "В очереди"
+
+msgid "Transfers"
+msgstr "Передачи"
+
+msgid "Local path must be a directory"
+msgstr "Локальный путь должен быть каталогом"
+
+msgid "Clear finished"
+msgstr "Очистить завершённые"

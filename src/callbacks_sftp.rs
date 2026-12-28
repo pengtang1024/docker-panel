@@ -74,7 +74,11 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
                 return;
             };
             let ss = ui.global::<SftpState>();
-            crate::ssh::sftp::upload(host, ss.get_local_path().to_string(), ss.get_show_hidden());
+            crate::ssh::sftp::upload(
+                host,
+                ss.get_local_path().to_string(),
+                ss.get_path().to_string(),
+            );
         });
     }
     {
@@ -88,8 +92,8 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
             crate::ssh::sftp::download(
                 host,
                 ss.get_selected().to_string(),
+                ss.get_path().to_string(),
                 ss.get_local_path().to_string(),
-                ss.get_show_hidden(),
             );
         });
     }
@@ -159,6 +163,12 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
     }
     {
         actions.on_sftp_cancel(crate::ssh::sftp::cancel);
+    }
+    {
+        actions.on_sftp_cancel_job(move |id: i32| crate::ssh::sftp::cancel_job(id));
+    }
+    {
+        actions.on_sftp_clear_jobs(crate::ssh::sftp::clear_jobs);
     }
     {
         let s = state.clone();

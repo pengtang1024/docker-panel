@@ -68,6 +68,58 @@ component SftpFileRow inherits Rectangle {
     }
 }
 
+component SftpJobView inherits Rectangle {
+    in property <int> job_id: 0;
+    in property <string> label: "";
+    in property <string> state_text: "";
+    in property <int> progress: 0;
+    in property <bool> cancellable: false;
+    callback cancel(int);
+
+    height: 28px;
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 16px;
+        padding-right: 12px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+        VCenterText {
+            horizontal-stretch: 1;
+            text: root.label;
+            font-size: Theme.fs_xs;
+            font-family: Theme.mono;
+            color: Theme.ink_2;
+            overflow: elide;
+        }
+        VCenterText {
+            width: 110px;
+            text: root.state_text;
+            font-size: Theme.fs_xs;
+            color: Theme.ink_3;
+            overflow: elide;
+        }
+        Rectangle {
+            width: 90px;
+            height: 4px;
+            border-radius: 2px;
+            background: Theme.line_2;
+            Rectangle {
+                width: 90px * root.progress / 100;
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.ink;
+            }
+        }
+        if root.cancellable : TextButton {
+            label: @tr("Cancel");
+            ghost: true;
+            clicked => { root.cancel(root.job_id); }
+        }
+        if root.cancellable == false : Rectangle { width: 1px; }
+    }
+}
+
 export component SftpView inherits Rectangle {
     callback refresh();
     callback up();
@@ -80,6 +132,8 @@ export component SftpView inherits Rectangle {
     callback remove();
     callback chmod();
     callback cancel();
+    callback cancel_job(int);
+    callback clear_jobs();
     callback toggle_hidden(bool);
 
     background: Theme.bg;
@@ -163,7 +217,6 @@ export component SftpView inherits Rectangle {
                     height: 32px;
                     text <=> SftpState.local_path;
                     placeholder: @tr("Local path");
-                    enabled: SftpState.busy == false;
                 }
                 TextButton {
                     label: @tr("Open");
@@ -175,14 +228,12 @@ export component SftpView inherits Rectangle {
                 TextButton {
                     label: @tr("Upload");
                     ghost: true;
-                    enabled: SftpState.busy == false;
                     clicked => { root.upload(); }
                 }
                 TextButton {
                     label: @tr("Download");
                     ghost: true;
-                    enabled: SftpState.busy == false && SftpState.selected != ""
-                        && SftpState.selected_is_dir == false;
+                    enabled: SftpState.selected != "";
                     clicked => { root.download(); }
                 }
                 TextField {
@@ -346,6 +397,58 @@ export component SftpView inherits Rectangle {
                 is_dir: row.is_dir;
                 selected: SftpState.selected == row.name;
                 clicked(name, is_dir) => { root.row_click(name, is_dir); }
+            }
+        }
+
+        if SftpState.jobs.length > 0 : Rectangle {
+            height: 132px;
+            background: Theme.card;
+            Rectangle {
+                y: 0;
+                width: 100%;
+                height: 1px;
+                background: Theme.line;
+            }
+            VerticalLayout {
+                width: 100%;
+                height: 100%;
+                spacing: 0px;
+                HorizontalLayout {
+                    height: 30px;
+                    width: 100%;
+                    padding-left: 16px;
+                    padding-right: 10px;
+                    spacing: 8px;
+                    cross-axis-alignment: center;
+                    VCenterText {
+                        text: @tr("Transfers");
+                        font-size: Theme.fs_xs;
+                        font-weight: 600;
+                        color: Theme.ink_2;
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    TextButton {
+                        label: @tr("Clear finished");
+                        ghost: true;
+                        clicked => { root.clear_jobs(); }
+                    }
+                }
+                ListView {
+                    vertical-stretch: 1;
+                    width: 100%;
+                    vertical-scrollbar-policy: as-needed;
+                    horizontal-scrollbar-policy: always-off;
+                    content_width: self.visible_width;
+                    mouse_drag_pan_enabled: false;
+                    for job in SftpState.jobs : SftpJobView {
+                        job_id: job.id;
+                        label: job.label;
+                        state_text: job.state;
+                        progress: job.progress;
+                        cancellable: job.cancellable;
+                        cancel(id) => { root.cancel_job(id); }
+                    }
+                }
             }
         }
     }

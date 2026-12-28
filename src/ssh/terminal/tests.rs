@@ -103,3 +103,15 @@ fn insert_and_delete_lines() {
     assert_eq!(cell_text(&screen, 0), "one     ");
     assert_eq!(cell_text(&screen, 1), "two     ");
 }
+
+#[test]
+fn cjk_wide_chars_occupy_two_cells() {
+    let mut screen = TerminalScreen::new(20, 2);
+    screen.feed("欢迎来到".as_bytes());
+    let row = &screen.grid()[0];
+    assert_eq!(row[0].ch, '欢');
+    assert_eq!(row[2].ch, '迎');
+    assert_eq!(row[4].ch, '来');
+    assert_eq!(row[6].ch, '到');
+    assert_eq!(screen.cursor(), (0, 8));
+}

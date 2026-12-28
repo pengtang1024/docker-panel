@@ -7,6 +7,15 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.20.1] - 2026-12-28
+
+### 修复
+
+- **终端中文显示被切半**：渲染器原先逐格「先铺背景再画字形」，宽字符（CJK）第二格的背景会覆盖前一格字形的右半，中文呈现为半字乱码。改为整帧两遍渲染（先铺全部背景/下划线，再统一画字形），并新增 CJK 宽字符占两格的回归测试。
+- **添加主机候选列表**：候选行加高后滚动内容高仍按 48px 计算；改为 60px，视口 192→240px、弹窗 640→700px，可见行数与滚动范围一致。
+- **配色一致性**：抽屉 Tab 选中态（文字/图标/下划线）与清理弹窗选中项改用钴蓝强调色，与侧栏/筛选/按钮一致。
+- **终端首列字形**：视口图像右移 2px，避免部分等宽字体（如 W）负左侧 bearing 贴边被裁。
+
 ## [0.20.0] - 2026-12-28
 
 ### 新增
@@ -902,6 +911,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.20.1]: https://github.com/pengtang1024/docker-panel/compare/0.20.0...0.20.1
 [0.20.0]: https://github.com/pengtang1024/docker-panel/compare/0.19.0...0.20.0
 [0.19.0]: https://github.com/pengtang1024/docker-panel/compare/0.18.3...0.19.0
 [0.18.3]: https://github.com/pengtang1024/docker-panel/compare/0.18.2...0.18.3

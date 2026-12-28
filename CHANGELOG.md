@@ -7,6 +7,17 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.18.2] - 2026-12-28
+
+### 变更
+
+- 升级 UI 框架到 **Slint / slint-build 1.19.1**（标准 crates.io `i-slint-backend-winit` 1.19.1），同步传递依赖（`parley` 0.12、`taffy` 0.15.1、`resvg`/`usvg` 0.49、`zbus` 5.19.1 等）；`compat-1-18` 特性保留。
+- 本次**尚未**引入 zbus 6.9 的 vendored/补丁适配：Slint 1.19.1 仍锁 `zbus ^5.14.0`，`deny.toml` 保留 `RUSTSEC-2026-0724` 上游锁死忽略并更新版本说明；待 Slint 2.0 / zbus 6 升级时重审。
+
+### 文档
+
+- 更新 README、架构、AGENTS/CONTRIBUTING/LICENSING、发布说明中的 Slint 版本到 1.19.1；更新第三方许可证通知。
+
 ## [0.18.1] - 2026-12-28
 
 ### 变更
@@ -840,6 +851,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.18.2]: https://github.com/pengtang1024/docker-panel/compare/0.18.1...0.18.2
 [0.18.1]: https://github.com/pengtang1024/docker-panel/compare/0.18.0...0.18.1
 [0.18.0]: https://github.com/pengtang1024/docker-panel/compare/0.17.0...0.18.0
 [0.17.0]: https://github.com/pengtang1024/docker-panel/compare/0.16.0...0.17.0

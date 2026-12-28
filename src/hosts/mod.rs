@@ -31,6 +31,7 @@ pub use ssh_config::{config_aliases as ssh_config_aliases, config_path as ssh_co
 #[allow(unused_imports)]
 pub use ssh_probe::{
     probe as probe_ssh, probe_with_identity as probe_ssh_with_identity, resolve as resolve_ssh,
-    resolve_with_config as resolve_ssh_with_config, ProbeFailure, ProbeStage, RemoteInfo,
+    resolve_with_config as resolve_ssh_with_config,
+    resolve_with_config_port as resolve_ssh_with_config_port, ProbeFailure, ProbeStage, RemoteInfo,
     ResolvedSsh,
 };

@@ -19,6 +19,7 @@ pub(super) enum Command {
     Clear,
     Zoom(i32),
     ScrollPage(i32),
+    Scroll(i32),
     Close,
     Eof,
 }
@@ -320,6 +321,16 @@ pub fn zoom(delta: i32) {
 pub fn scroll_page(direction: i32) {
     if let Some(input) = active_input() {
         let _ = input.send(Command::ScrollPage(direction));
+    }
+}
+
+/// 鼠标滚轮：按像素增量换算行数并回滚（向上为正）。
+pub fn scroll_wheel(delta_px: i32) {
+    let lines = super::input::wheel_lines(delta_px);
+    if lines != 0 {
+        if let Some(input) = active_input() {
+            let _ = input.send(Command::Scroll(lines));
+        }
     }
 }
 

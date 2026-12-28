@@ -1621,3 +1621,7 @@ msgstr "Le chemin local doit être un répertoire"
 
 msgid "Clear finished"
 msgstr "Effacer les terminés"
+
+# ===== SSH 跳板机 =====
+msgid "Too many ProxyJump hops"
+msgstr "Trop de sauts ProxyJump"

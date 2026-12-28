@@ -7,6 +7,22 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.19.0] - 2026-12-28
+
+### 新增
+
+- **终端鼠标滚轮**：终端视口捕获 Slint `scroll-event`，按像素增量换算回滚行数（1 格约 3 行），与 `Shift+PageUp/PageDown` 共用回滚缓冲；新增 `input::wheel_lines` 与单测。
+- **跳板机（ProxyJump）逐跳主机密钥确认**：连接前解析 `ProxyJump`（别名、`user@host:port`、`ssh://`、多跳/嵌套），先确保每个跳板机主机密钥（未知/变更仍走应用内 SHA256 指纹确认）再校验目标；`known_hosts.rs` 拆出 `host_keys.rs` 与新增 `jump.rs`，`hosts` 解析器新增带端口解析入口。
+
+### 变更
+
+- 依赖安全修复：`pulldown-cmark` 0.13.4 → **0.13.6**（修复 `RUSTSEC-2026-0414` / `RUSTSEC-2026-0433`）、`url` 2.5.8 → **2.5.9**（修复 `RUSTSEC-2026-0592`，同步 `form_urlencoded` 1.2.3）；`deny.toml` 删除这三条 ignore。
+- 仍保留 3 条上游无修复版本的 `unmaintained` 忽略：`chrono`（Slint 1.19.1）、`pin-utils`（Slint 构建/宏链路）、`ttf-parser`（Slint 字体渲染）。
+
+### 文档
+
+- README / SSH 设计 / 架构更新鼠标滚轮、跳板机逐跳确认与剩余 known_hosts 限制；新增 `Too many ProxyJump hops` 六语言文案。
+
 ## [0.18.3] - 2026-12-28
 
 ### 变更
@@ -863,6 +879,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.19.0]: https://github.com/pengtang1024/docker-panel/compare/0.18.3...0.19.0
 [0.18.3]: https://github.com/pengtang1024/docker-panel/compare/0.18.2...0.18.3
 [0.18.2]: https://github.com/pengtang1024/docker-panel/compare/0.18.1...0.18.2
 [0.18.1]: https://github.com/pengtang1024/docker-panel/compare/0.18.0...0.18.1

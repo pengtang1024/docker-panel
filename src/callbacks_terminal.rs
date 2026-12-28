@@ -50,6 +50,9 @@ pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
         actions.on_terminal_zoom(move |delta: i32| crate::ssh::terminal::zoom(delta));
     }
     {
+        actions.on_terminal_scroll(move |delta: i32| crate::ssh::terminal::scroll_wheel(delta));
+    }
+    {
         let s = state.clone();
         actions.on_terminal_key(
             move |text: SharedString, ctrl: bool, alt: bool, shift: bool| {

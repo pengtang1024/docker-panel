@@ -200,7 +200,7 @@ mod tests {
                     \n\
                     <a href=\"https://slint.dev\"><img src=\"https://example.com/logo.png\" alt=\"Made with Slint\"></a>\n\
                     \n\
-                    本项目使用 [Slint](https://slint.dev) 1.18.1，按许可使用。\n\
+                    本项目使用 [Slint](https://slint.dev) 1.19.1，按许可使用。\n\
                     \n\
                     \n\
                     **Full Changelog**: https://github.com/x/y/compare/0.6.1...0.6.2\n";
@@ -213,7 +213,7 @@ mod tests {
         assert!(out.contains("【修复】"), "小节标题: {out}");
         assert!(out.contains("• 「立即重启」失败"), "列表圆点: {out}");
         assert!(out.contains("/proc/self/exe"), "行内代码内容: {out}");
-        assert!(out.contains("本项目使用 Slint 1.18.1"), "链接取文本: {out}");
+        assert!(out.contains("本项目使用 Slint 1.19.1"), "链接取文本: {out}");
         assert!(
             out.contains("https://github.com/x/y/compare/0.6.1...0.6.2"),
             "裸链接保留: {out}"

@@ -104,16 +104,25 @@ impl TerminalRenderer {
         let total = scrollback.len() + grid.len();
         let offset = scroll_offset.min(scrollback.len());
         let start = total.saturating_sub(rows + offset);
-        for visual_row in 0..rows {
-            let index = start + visual_row;
-            let line = if index < scrollback.len() {
-                scrollback.get(index)
-            } else {
-                grid.get(index - scrollback.len())
-            };
-            if let Some(line) = line {
-                for (col, cell) in line.iter().take(cols).enumerate() {
-                    self.draw_cell(&mut canvas, visual_row, col, *cell, palette);
+        // 两遍：先铺完整帧的背景/下划线，再统一画字形。
+        // 若逐格边铺底边画字，宽字符（CJK）的第二格背景会把前一格字形的右半切掉，
+        // 中文就会显示成“半字乱码”。
+        for pass in 0..2 {
+            for visual_row in 0..rows {
+                let index = start + visual_row;
+                let line = if index < scrollback.len() {
+                    scrollback.get(index)
+                } else {
+                    grid.get(index - scrollback.len())
+                };
+                if let Some(line) = line {
+                    for (col, cell) in line.iter().take(cols).enumerate() {
+                        if pass == 0 {
+                            self.draw_background(&mut canvas, visual_row, col, *cell, palette);
+                        } else {
+                            self.draw_glyph(&mut canvas, visual_row, col, *cell, palette);
+                        }
+                    }
                 }
             }
         }
@@ -148,16 +157,7 @@ impl TerminalRenderer {
         self.glyphs.get(&key).and_then(|glyph| glyph.as_ref())
     }
 
-    fn draw_cell(
-        &mut self,
-        canvas: &mut Canvas,
-        row: usize,
-        col: usize,
-        cell: Cell,
-        palette: &Palette,
-    ) {
-        let cell_w = self.cell_w;
-        let cell_h = self.cell_h;
+    fn cell_colors(cell: &Cell, palette: &Palette) -> ([u8; 3], [u8; 3]) {
         let mut fg = resolve(cell.attrs.fg, true, palette);
         let mut bg = resolve(cell.attrs.bg, false, palette);
         if cell.attrs.has(ATTR_INVERSE) {
@@ -169,18 +169,43 @@ impl TerminalRenderer {
         if cell.attrs.has(ATTR_HIDDEN) {
             fg = bg;
         }
-        let x0 = (col * cell_w) as i32;
-        let y0 = (row * cell_h) as i32;
-        canvas.fill_rect(x0, y0, cell_w as i32, cell_h as i32, bg);
+        (fg, bg)
+    }
+
+    fn draw_background(
+        &self,
+        canvas: &mut Canvas,
+        row: usize,
+        col: usize,
+        cell: Cell,
+        palette: &Palette,
+    ) {
+        let (fg, bg) = Self::cell_colors(&cell, palette);
+        let x0 = (col * self.cell_w) as i32;
+        let y0 = (row * self.cell_h) as i32;
+        canvas.fill_rect(x0, y0, self.cell_w as i32, self.cell_h as i32, bg);
         if cell.attrs.has(ATTR_UNDERLINE) {
-            canvas.fill_rect(x0, y0 + cell_h as i32 - 2, cell_w as i32, 1, fg);
+            canvas.fill_rect(x0, y0 + self.cell_h as i32 - 2, self.cell_w as i32, 1, fg);
         }
         if cell.attrs.has(ATTR_STRIKE) {
-            canvas.fill_rect(x0, y0 + (cell_h / 2) as i32, cell_w as i32, 1, fg);
+            canvas.fill_rect(x0, y0 + (self.cell_h / 2) as i32, self.cell_w as i32, 1, fg);
         }
+    }
+
+    fn draw_glyph(
+        &mut self,
+        canvas: &mut Canvas,
+        row: usize,
+        col: usize,
+        cell: Cell,
+        palette: &Palette,
+    ) {
         if cell.ch == ' ' {
             return;
         }
+        let (fg, _) = Self::cell_colors(&cell, palette);
+        let x0 = (col * self.cell_w) as i32;
+        let y0 = (row * self.cell_h) as i32;
         let bold = cell.attrs.has(ATTR_BOLD);
         let baseline = self.baseline as i32;
         if let Some(glyph) = self.glyph(cell.ch, bold) {

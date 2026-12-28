@@ -17,7 +17,7 @@ import { CandidateRow, ChoiceTile } from "host-dialog-parts.slint";
 export component HostDialog inherits DialogShell {
     open: HostsState.dialog_open;
     card_width: 580px;
-    card_height: 640px;
+    card_height: 700px;
     close => { root.cancel(); }
 
     callback cancel();
@@ -139,7 +139,7 @@ export component HostDialog inherits DialogShell {
                 }
 
                 if HostsState.candidates.length > 0 : Rectangle {
-                    height: 192px;
+                    height: 240px;
                     border-radius: Theme.r_md;
                     background: Theme.bg;
                     border-width: 1px;
@@ -152,7 +152,7 @@ export component HostDialog inherits DialogShell {
                         vertical-scrollbar-policy: as-needed;
                         horizontal-scrollbar-policy: always-off;
                         content_width: self.visible_width;
-                        content_height: HostsState.candidates.length * 48px;
+                        content_height: HostsState.candidates.length * 60px;
                         mouse_drag_pan_enabled: false;
 
                         VerticalLayout {

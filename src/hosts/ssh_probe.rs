@@ -95,10 +95,22 @@ pub fn resolve_with_config(
     alias: &str,
     config_file: Option<&std::path::Path>,
 ) -> Result<ResolvedSsh, String> {
+    resolve_with_config_port(alias, config_file, None)
+}
+
+/// 同 [`resolve_with_config`]，可额外指定命令行端口（用于 ProxyJump 跳板机解析）。
+pub fn resolve_with_config_port(
+    alias: &str,
+    config_file: Option<&std::path::Path>,
+    port: Option<u16>,
+) -> Result<ResolvedSsh, String> {
     validate_alias(alias)?;
     let mut command = Command::new("ssh");
     if let Some(config_file) = config_file {
         command.arg("-F").arg(config_file);
+    }
+    if let Some(port) = port {
+        command.arg("-p").arg(port.to_string());
     }
     let output = command
         .arg("-G")

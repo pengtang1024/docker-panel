@@ -1619,3 +1619,7 @@ msgstr "本地路径必须是目录"
 
 msgid "Clear finished"
 msgstr "清除已完成"
+
+# ===== SSH 跳板机 =====
+msgid "Too many ProxyJump hops"
+msgstr "ProxyJump 跳数过多"

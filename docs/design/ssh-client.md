@@ -3,7 +3,7 @@
 > **一句话**：把 docker-panel 的主机连接从「Docker-over-SSH 的最小参数」升级为覆盖常见 SSH 客户端能力的连接工作区——Docker 管理只是其中一个用途，终端、文件、转发与 Docker 共用同一套 SSH 配置与认证。
 >
 > **对应源码**：[src/hosts/](../../src/hosts/)、[src/host_switch/](../../src/host_switch/)、[ui/host-dialog.slint](../../ui/host-dialog.slint)｜**相关页面**：[主机添加/管理设计](host-onboarding.md)
-> **状态**：四期能力已落地并补齐 SFTP 递归/队列：连接核心（0.14.0）、终端（0.15.0）、SFTP 首版（0.16.0）、端口转发/隧道（0.17.0）、SFTP 目录递归与传输队列（0.18.0）｜**范围**：SSH 连接档案、认证、主机密钥、跳板/代理、导入、终端、SFTP、端口转发/隧道
+> **状态**：连接核心（0.14.0）、终端（0.15.0）、SFTP 首版（0.16.0）、隧道（0.17.0）、SFTP 递归/队列（0.18.0）、终端鼠标滚轮与跳板机逐跳主机密钥确认（0.19.0）已落地｜**范围**：SSH 连接档案、认证、主机密钥、跳板/代理、导入、终端、SFTP、端口转发/隧道
 
 ## 1. 结论先行
 
@@ -85,7 +85,9 @@
 | `launch.rs` | 把档案翻译成 ssh argv/env（Docker 传输、终端、SFTP、隧道共用） | ≤220 |
 | `askpass.rs` | askpass 辅助进程模式 + broker 服务端/客户端、会话凭据表 | ≤260 |
 | `prompt.rs`（实现新增） | askpass 与主机密钥确认共用的应用内提示调度（单提示互斥、超时、取消） | ≤160 |
-| `known_hosts.rs` | 生效 known_hosts 路径、keyscan、指纹计算、追加/替换/删除 | ≤240 |
+| `known_hosts.rs` | 生效 known_hosts 路径、目标主机密钥校验与确认流程（0.19.0 起委托 `jump`） | ≤240 |
+| `host_keys.rs`（0.19.0 拆分） | ssh-keygen -F、ssh-keyscan、公钥解析/指纹、known_hosts 追加/替换 | ≤240 |
+| `jump.rs`（0.19.0 新增） | ProxyJump 跳板机解析与逐跳主机密钥确认（含嵌套跳板、防环） | ≤160 |
 | `pty.rs` | PTY 创建、resize、子进程生命周期 | ≤200 |
 | `terminal/` | ANSI 解析、屏幕/滚动缓冲、输入编码、渲染模型 | 拆 ≤300/文件 |
 | `sftp/` | SFTP 客户端与传输队列 | 拆 ≤300/文件 |
@@ -129,7 +131,7 @@ Include ~/.ssh/config
    - 已信任且匹配 → 正常连接；
    - 未见过 → 应用弹窗展示 `SHA256:...` 指纹（每种密钥类型一行），用户确认后**追加**到 known_hosts；
    - 不匹配 → 阻止连接，展示旧/新指纹；仅在用户显式选择「替换」时用 `ssh-keygen -R` 删除旧条目并追加新条目。
-3. 目标主机用 `ssh-keyscan` 在用户连接时取公钥并与 known_hosts 对比（变更时展示当前/新指纹）；未知的跳板主机密钥目前仍要求已在生效 known_hosts 中（或先在终端确认一次），链式跳板指纹确认在后续补齐（README 已列为限制）。
+3. 目标主机用 `ssh-keyscan` 在用户连接时取公钥并与 known_hosts 对比（变更时展示当前/新指纹）。0.19.0 起连接前解析 ProxyJump，先逐跳确认跳板机（含嵌套跳板、别名或 `user@host:port`）的主机密钥再校验目标；若目标仅经跳板可达且密钥未知，`ssh-keyscan` 无法直连目标，仍需先写入目标 known_hosts（README 已列为限制）。
 4. 连接时固定 `StrictHostKeyChecking=yes`（或 openssh 的 Strict），不提供忽略选项。
 
 ### 4.4 导入与生效值
@@ -150,7 +152,7 @@ Include ~/.ssh/config
 - UI：主机工作区新增「终端」入口；多会话标签/关闭；工具栏（新建、复制、粘贴、清屏、字体大小）；输入法/组合键透传；断线提示与重连。
 - 不做本地 shell（需要时以后复用终端组件）。
 
-**0.15.0 实现落点**：PTY 用 `portable-pty`，解析用 `vte`，屏幕/ANSI 状态机在 `src/ssh/terminal/{screen,ansi,sgr,input}.rs`，渲染在 `render.rs`（方案 B：`ab_glyph` + `fontdb` 等宽字形缓存 → RGBA 帧 → Slint Image；已加显式字体族回退与 TTC face index）。`manager.rs` 管理多标签注册表/活动会话/标签切换，`session.rs` 每会话一线程。工具栏含新建标签、复制当前屏、粘贴（bracketed paste）、清屏、字号 A−/A+；`Shift+PageUp/PageDown` 走 2000 行回滚；断开后移除标签并回到空态可重新打开。本地 shell 与鼠标滚轮滚动仍不做。
+**0.15.0 / 0.19.0 实现落点**：PTY 用 `portable-pty`，解析用 `vte`，屏幕/ANSI 状态机在 `src/ssh/terminal/{screen,ansi,sgr,input}.rs`，渲染在 `render.rs`（方案 B：`ab_glyph` + `fontdb` 等宽字形缓存 → RGBA 帧 → Slint Image；已加显式字体族回退与 TTC face index）。`manager.rs` 管理多标签注册表/活动会话/标签切换，`session.rs` 每会话一线程。工具栏含新建标签、复制当前屏、粘贴（bracketed paste）、清屏、字号 A−/A+；`Shift+PageUp/PageDown` 走 2000 行回滚，0.19.0 起支持鼠标滚轮（`input::wheel_lines` 换算行数 → `Command::Scroll`）；断开后移除标签并回到空态可重新打开。本地 shell 不做。
 
 ### 4.6 SFTP（0.16.0）
 

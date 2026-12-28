@@ -24,8 +24,8 @@ allow = [
 
 # 供应链门禁：RustSec 公告数据库（cargo deny check advisories）。
 # db-urls 显式指向官方 git 源，避免默认值漂移；ignore 登记上游传递依赖
-# 的 unmaintained / vulnerability 条目（slint / winit / mdparser 等大版本锁死，
-# 我们无法单独升其中某个依赖），下一次主版本升级（slint 2.0）时重审。
+# 的 unmaintained 条目（slint / winit 等大版本锁死，我们无法单独升其中某个依赖），
+# 下一次主版本升级（slint 2.0）时重审。
 [advisories]
 db-urls = ["https://github.com/RustSec/advisory-db"]
 ignore = [
@@ -34,13 +34,8 @@ ignore = [
     { id = "RUSTSEC-2026-0543", reason = "上游 slint 1.19.1 传递依赖 chrono，unmaintained 公告覆盖全版本；升 slint 2.0 时重审" },
     # pin-utils 被 Slint 构建/宏链路（spin_on）带进来的 unmaintained
     { id = "RUSTSEC-2026-0441", reason = "上游 Slint 构建/宏链路（spin_on）传递依赖 pin-utils，unmaintained；主版本升时重审" },
-    # wikilinks / md parser 的 2 个 RCE 漏洞，被 markdown 渲染链带进来
-    { id = "RUSTSEC-2026-0414", reason = "上游 markdown parser 传递依赖，ENABLE_WIKILINKS 漏洞；本应用不走 wikilink 路径" },
-    { id = "RUSTSEC-2026-0433", reason = "同上，wikilinks 嵌套图片二次解析漏洞；本应用不走 wikilink 路径" },
     # ttf-parser 被 slint 字体渲染链路带的 unmaintained
     { id = "RUSTSEC-2026-0192", reason = "上游 slint 字体渲染传递依赖 ttf-parser；升 slint 2.0 时重审" },
-    # Url::origin() 栈溢出，URL 解析库传递依赖
-    { id = "RUSTSEC-2026-0592", reason = "上游 url crate 传递依赖；本应用不处理嵌套 blob: URL" },
 ]
 
 # 依赖重复版本门禁（cargo deny check bans）：warn 只告警不阻断合入，

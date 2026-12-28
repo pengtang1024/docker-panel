@@ -255,6 +255,12 @@ fn prepare_and_run(
                 pending = true;
                 last_render = Instant::now() - FRAME_INTERVAL;
             }
+            Some(Command::Scroll(lines)) => {
+                let next = scroll_offset as i32 + lines;
+                scroll_offset = next.clamp(0, screen.scrollback.len() as i32) as usize;
+                pending = true;
+                last_render = Instant::now() - FRAME_INTERVAL;
+            }
             Some(Command::Close) => {
                 let _ = child.kill();
                 cleanup(id, auth.as_ref());

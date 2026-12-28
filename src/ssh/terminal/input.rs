@@ -2,6 +2,19 @@
 
 use super::manager::{app_cursor_keys, bracketed_paste};
 
+/// 鼠标滚轮像素增量 → 终端回滚行数（向上滚为正，1 格约 3 行）。
+pub fn wheel_lines(delta_px: i32) -> i32 {
+    if delta_px == 0 {
+        return 0;
+    }
+    let magnitude = delta_px.unsigned_abs().div_ceil(20) as i32;
+    if delta_px > 0 {
+        magnitude
+    } else {
+        -magnitude
+    }
+}
+
 /// 把一次按键编码为终端字节（文本、控制字符或 xterm 转义序列）。
 pub fn encode_key(text: &str, ctrl: bool, alt: bool, shift: bool) -> Vec<u8> {
     let _ = shift;
@@ -115,5 +128,14 @@ mod tests {
             encode_key("\u{F700}", false, false, false),
             b"\x1b[A".to_vec()
         );
+    }
+
+    #[test]
+    fn wheel_delta_to_lines() {
+        assert_eq!(wheel_lines(0), 0);
+        assert_eq!(wheel_lines(60), 3);
+        assert_eq!(wheel_lines(-60), -3);
+        assert_eq!(wheel_lines(5), 1);
+        assert_eq!(wheel_lines(-5), -1);
     }
 }

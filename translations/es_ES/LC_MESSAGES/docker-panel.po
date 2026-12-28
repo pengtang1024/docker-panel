@@ -1620,3 +1620,7 @@ msgstr "La ruta local debe ser un directorio"
 
 msgid "Clear finished"
 msgstr "Limpiar completados"
+
+# ===== SSH 跳板机 =====
+msgid "Too many ProxyJump hops"
+msgstr "Demasiados saltos ProxyJump"

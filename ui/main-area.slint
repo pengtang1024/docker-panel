@@ -77,6 +77,7 @@ export component MainArea inherits Rectangle {
     callback terminal_paste();
     callback terminal_clear();
     callback terminal_zoom(int);
+    callback terminal_scroll(int);
     // —— SFTP 文件管理 ——
     callback sftp_refresh();
     callback sftp_up();
@@ -142,6 +143,7 @@ export component MainArea inherits Rectangle {
             paste => { root.terminal_paste(); }
             clear => { root.terminal_clear(); }
             zoom(d) => { root.terminal_zoom(d); }
+            scroll(d) => { root.terminal_scroll(d); }
         }
 
         if root.view == 5 : SftpView {

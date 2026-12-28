@@ -142,19 +142,19 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 - 左侧主机栏列出所有已配置主机：状态点（本地 / 已连接 / 连接中 / 失败）+ 名称 + 版本或错误摘要 + `运行中/总数` 计数；本机固定在第一行且不可删除
 - 点主机行 = 切换作用域：列表 / 抽屉 / 统计 / 事件流全部指向该主机；切换过程中旧主机的后台结果按代际丢弃，不会串到新主机
 - 点行尾「···」= 主机菜单：切换到此主机 / 重新检测连接 / 编辑 / 移除（本机不可移除，移除走确认弹窗）；栏底「+ 添加主机」= 新增主机弹窗：先列出 `~/.ssh/config` 的具体别名并并发探测（每行显示解析目标、Docker 版本 / 容器数或失败阶段），点「添加并连接」成功后才切到该主机
-- SSH 连接编辑弹窗分「导入 / 连接 / 认证 / 高级」四页：支持 User、Port、ProxyJump、多私钥、证书、认证方式、连接超时、额外 ssh_config 指令与远程 Docker socket；SSH 目标支持粘贴完整 ssh 命令。密码 / 私钥口令 / 2FA 验证码由应用内弹窗在连接时询问（不落盘，仅本次会话内存），未知主机密钥与变更密钥都在应用内显示 SHA256 指纹并确认后才继续
+- SSH 连接编辑弹窗分「导入 / 连接 / 认证 / 高级」四页：支持 User、Port、ProxyJump、多私钥、证书、认证方式、连接超时、额外 ssh_config 指令与远程 Docker socket；SSH 目标支持粘贴完整 ssh 命令。密码 / 私钥口令 / 2FA 验证码由应用内弹窗在连接时询问（不落盘，仅本次会话内存），目标主机与 ProxyJump 跳板机的未知/变更主机密钥都在应用内显示 SHA256 指纹并确认后才继续
 - 主机配置持久化到 `~/.config/docker-panel/hosts.json`（不含任何口令）；**不需要**设置 `DOCKER_HOST` 或任何环境变量
 - 非活动主机由后台低频 `info` 探测维持状态与计数（30s 一轮、并发上限 2），失败的探测只影响该主机自己的状态
 
 > [!IMPORTANT]
-> SSH 主机的前置条件：本机有 `openssh-client`；目标主机上装了 `docker` CLI（bollard 走 `docker system dial-stdio`）。认证支持 ssh-agent、私钥（含口令提示）、密码、keyboard-interactive / 2FA 与 ssh config 继承；首次连接或密钥变更时会在应用内显示 SHA256 指纹，只有用户确认后才写入 `known_hosts`。
+> SSH 主机的前置条件：本机有 `openssh-client`；目标主机上装了 `docker` CLI（bollard 走 `docker system dial-stdio`）。认证支持 ssh-agent、私钥（含口令提示）、密码、keyboard-interactive / 2FA 与 ssh config 继承；目标主机与 ProxyJump 跳板机的首次连接或密钥变更都会在应用内显示 SHA256 指纹，只有用户确认后才写入 `known_hosts`。
 
 ### 2.11 SSH 终端
 
 - 选中 SSH 主机后，顶栏第五个页签「终端」打开交互式 shell；本机主机不支持终端。终端复用当前连接档案的 `ssh_config`、ProxyJump、密钥/证书与 askpass 认证，主机密钥仍走应用内确认
 - 多会话标签：标签条显示 `主机` / `主机 #2`，可「新标签页」/「关闭」，切换标签保留各自画面；切换 Docker 主机不会关闭已开终端，回到原主机时自动激活已有会话
 - 终端仿真：PTY + 系统 `ssh -tt`，`TERM=xterm-256color`；支持 UTF-8/宽字符、ANSI 16/256 色与真彩色、粗体/斜体/下划线/反显/删除线、备用屏、光标、OSC 标题、滚动区与 2000 行回滚；渲染走等宽字体缓存（Noto Sans Mono CJK / JetBrains Mono / DejaVu Sans Mono 等自动回退）
-- 工具栏：复制当前屏、粘贴（支持 bracketed paste）、清屏、字号 A−/A+、关闭；快捷键 `Ctrl+Shift+C/V`、`Ctrl+Shift+T`（新标签）、`Ctrl+Shift+L`（清屏），`Shift+PageUp/PageDown` 回滚
+- 工具栏：复制当前屏、粘贴（支持 bracketed paste）、清屏、字号 A−/A+、关闭；快捷键 `Ctrl+Shift+C/V`、`Ctrl+Shift+T`（新标签）、`Ctrl+Shift+L`（清屏），`Shift+PageUp/PageDown` 或鼠标滚轮回滚
 - 会话退出/断开时自动关闭该标签并显示状态，空态可重新「打开终端」
 
 ### 2.12 SFTP 文件管理
@@ -267,7 +267,7 @@ cargo check --all-targets
 | `DOCKER_HOST` 为 tcp / http 明文地址 | 刻意不支持（安全边界）；本机 unix 与主机栏里的 SSH 主机均可用 |
 | SFTP 传输并发 | 目录递归上传/下载与可见传输队列已支持，但队列当前为串行（一次一个任务），不支持并行上限配置 |
 | 隧道认证与进程模型 | 每条规则独立 `ssh -N` 进程，不共享 master；密码认证在未命中主机会话缓存时每条规则都会询问一次；应用被 systemd 单元回收时其 cgroup 内子进程随单元结束 |
-| ProxyJump 跳板主机的首次主机密钥信任 | 目标主机密钥会在应用内确认；未知的跳板主机密钥仍需先存在于生效 `known_hosts`（或先在终端确认一次），后续版本补齐链式确认 |
+| ProxyJump 目标主机密钥发现 | 0.19.0 起跳板机（含链式跳板）首次/变更主机密钥会在应用内逐跳确认；但若目标主机仅经跳板可达且密钥未知，`ssh-keyscan` 无法直连目标，仍需先写入目标 `known_hosts`（或先在终端确认一次） |
 | SSH 主机要求远端装 `docker` CLI | bollard 的 ssh 传输在远端执行 `docker system dial-stdio`，纯 socket 转发在多数发行版默认被 sshd 禁用，因此不做端口转发备选 |
 | 自动更新只支持 Linux 的 deb / 裸二进制 | 开发构建与其它平台只提示新版本并打开下载页 |
 | deb 包本身没有 dpkg 签名（`debsig-verify`） | 但更新清单与 `checksums.txt` 都有 Ed25519 签名（公钥内置在 `packaging/release-signing.pub`），应用只装「签名清单声明且 SHA-256 匹配」的包，启动器启动前再独立复核一次；直接下载 deb 手工安装时仍只有 HTTPS + `checksums.txt` |

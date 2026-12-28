@@ -5,6 +5,8 @@
 
 pub mod askpass;
 pub mod config;
+mod host_keys;
+mod jump;
 pub mod known_hosts;
 pub mod prompt;
 pub mod sftp;

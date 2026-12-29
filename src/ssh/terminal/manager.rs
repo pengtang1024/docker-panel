@@ -109,6 +109,68 @@ pub fn open_new(host: HostConfig) {
     ensure(host, true);
 }
 
+/// 在运行中容器里打开 `docker exec` 交互 shell；同一容器重复打开只激活已有标签。
+pub fn open_container(host: HostConfig, container_id: String, container_name: String) {
+    let Some(tx) = TX.get().cloned() else {
+        return;
+    };
+    if host.kind == HostKind::Ssh && host.ssh.is_none() {
+        send_update(
+            &tx,
+            TerminalUpdate {
+                status: t("SSH host is missing connection settings"),
+                ..TerminalUpdate::default()
+            },
+        );
+        return;
+    }
+    let key = format!("{}::container::{}", host.id, container_id);
+    let existing = crate::lock::acquire(&REGISTRY, "terminal registry").and_then(|mut reg| {
+        let id = reg
+            .sessions
+            .iter()
+            .find(|session| session.host_id == key)
+            .map(|session| session.id)?;
+        reg.active = Some(id);
+        Some(id)
+    });
+    if let Some(id) = existing {
+        activate_with_tx(&tx, id);
+        return;
+    }
+    let title = if host.kind == HostKind::Ssh {
+        format!("{} · {}", container_name, host.label)
+    } else {
+        container_name
+    };
+    let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+    let (input, rx) = mpsc::channel();
+    {
+        let Some(mut reg) = crate::lock::acquire(&REGISTRY, "terminal registry") else {
+            return;
+        };
+        reg.sessions.push(SessionHandle {
+            id,
+            host_id: key,
+            title: title.clone(),
+            input: input.clone(),
+        });
+        reg.active = Some(id);
+    }
+    send_tabs(&tx, &t("Starting…"));
+    session::spawn(
+        id,
+        session::Target::Container {
+            host,
+            container_id,
+            title,
+        },
+        tx,
+        rx,
+        input,
+    );
+}
+
 fn ensure(host: HostConfig, force_new: bool) {
     let Some(tx) = TX.get().cloned() else {
         return;
@@ -171,7 +233,7 @@ fn ensure(host: HostConfig, force_new: bool) {
         reg.active = Some(id);
     }
     send_tabs(&tx, &t("Starting…"));
-    session::spawn(id, host, ssh, tx, rx, input);
+    session::spawn(id, session::Target::Ssh { host, ssh }, tx, rx, input);
 }
 
 fn activate_with_tx(tx: &Sender<Msg>, id: u64) {

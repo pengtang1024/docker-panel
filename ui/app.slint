@@ -406,6 +406,7 @@ export component MainWindow inherits Window {
         confirm_destructive <=> root.confirm_destructive;
         sort_pick(f) => { AppActions.set_sort(f); }
         card_stop(id) => { AppActions.container_toggle(id); }
+        card_shell(id) => { AppActions.container_shell(id); }
         card_logs(id) => { AppActions.container_logs(id); }
         card_details(id) => {
             if (CardMenu.kind == 1) { AppActions.image_select(id); }

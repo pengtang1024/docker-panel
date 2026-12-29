@@ -1653,3 +1653,10 @@ msgstr "需要 SSH 主机"
 
 msgid "Select or add an SSH host from the sidebar to use Terminal, Files, and Tunnels."
 msgstr "请在侧栏选择或添加 SSH 主机，以使用终端、文件与隧道。"
+
+# ===== 0.22 container shell =====
+msgid "Open shell"
+msgstr "打开 Shell"
+
+msgid "Failed to start container shell"
+msgstr "无法启动容器 Shell"

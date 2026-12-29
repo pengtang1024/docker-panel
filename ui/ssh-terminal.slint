@@ -54,6 +54,13 @@ export component SshTerminal inherits Rectangle {
     background: Theme.bg;
     property <int> focus_tick: TerminalState.focus_request;
     changed focus_tick => { term_focus.focus(); }
+    // 终端视图从隐藏切出时，viewport 的初次布局不保证触发 changed width/height；
+    // 用「首帧尺寸到达」作为已挂载并完成布局的可靠时机，补发一次视口尺寸，
+    // 让会话把默认网格重算成面板实际大小（SSH / 容器 Shell 都受益）。
+    property <int> frame_tick: TerminalState.image_width + TerminalState.image_height;
+    changed frame_tick => {
+        root.resized(round(viewport.width / 1px), round(viewport.height / 1px));
+    }
 
     VerticalLayout {
         width: 100%;

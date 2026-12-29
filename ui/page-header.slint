@@ -14,6 +14,7 @@ export component PageHeader inherits Rectangle {
     in-out property <bool> show_refresh: true;
     in-out property <bool> show_pull: false;
     in-out property <string> search_q: "";
+    in-out property <string> placeholder: @tr("Search name, image...");
     in-out property <int> focus_tick: 0;
 
     callback search(string);
@@ -98,7 +99,7 @@ export component PageHeader inherits Rectangle {
                         width: 100%;
                         height: 100%;
                         visible: search_input.text == "";
-                        text: @tr("Search name, image...");
+                        text: root.placeholder;
                         color: Theme.ink_4;
                         font-size: Theme.fs;
                     }
@@ -112,6 +113,18 @@ export component PageHeader inherits Rectangle {
                         enabled: root.show_search;
                         accepted() => { root.search(root.search_q); }
                         edited() => { root.search(root.search_q); }
+                    }
+                }
+                if root.search_q != "" : IconBtn {
+                    icon_name: "x";
+                    size: 22px;
+                    icon_size: 11px;
+                    flat: true;
+                    tip: @tr("Clear");
+                    clicked => {
+                        root.search_q = "";
+                        root.search("");
+                        search_input.focus();
                     }
                 }
                 if Layout.narrow == false && root.show_search : Rectangle {

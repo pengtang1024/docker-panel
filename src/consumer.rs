@@ -185,6 +185,11 @@ fn apply_ui(state: &SharedState, ui_weak: &Weak<MainWindow>, pending: &mut Drain
         .get(&active_host_id)
         .map(|h| h.config.label.clone())
         .unwrap_or_default();
+    let active_is_local = s
+        .hosts
+        .get(&active_host_id)
+        .map(|h| h.config.kind == crate::hosts::HostKind::Local)
+        .unwrap_or(true);
     let switching = s.switching;
 
     drop(s); // ⚠️ invoke_from_event_loop 之前必须释放锁
@@ -209,6 +214,7 @@ fn apply_ui(state: &SharedState, ui_weak: &Weak<MainWindow>, pending: &mut Drain
         }
         hs.set_active_id(SharedString::from(active_host_id.as_str()));
         hs.set_active_label(SharedString::from(active_host_label.as_str()));
+        hs.set_active_is_local(active_is_local);
         if let Some(v) = res.switching {
             hs.set_switching(v);
         } else {

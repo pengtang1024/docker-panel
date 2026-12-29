@@ -141,10 +141,11 @@ docker-panel/
     ├── theme.slint            浅/深双套色板（石墨分层 + 钴蓝强调，surface/field/accent 等令牌）+ theme_mode 三态（is_dark 为 out）
     ├── material-theme.slint   M3 色板映射：Theme.* → MaterialScheme（49 角色全覆盖）
     ├── models.slint           ContainerRow / ImageRow / NetworkRow / VolumeRow / DetailPair / LogRow / LedgerSummary struct
-    ├── hosts-state.slint      HostsState global：主机行数组 / 活动主机 / 切换中 + 新增编辑弹窗表单字段
+    ├── hosts-state.slint      HostsState global：主机行数组 / 活动主机 / active_is_local / 切换中 + 新增编辑弹窗表单字段
     ├── sidebar.slint          统一侧栏：品牌/连接 + 主机区 + 资源/SSH 工作台导航 + 底部工具入口；窄屏 64px 图标轨
     ├── host-dialog.slint      主机新增 / 编辑弹窗：导入 / 连接 / 认证 / 高级四页 + 测试连接与保存
-    ├── page-header.slint      页面头部：标题/当前主机上下文 + 搜索(Ctrl+K) + 多选/刷新/拉取动作
+    ├── page-header.slint      页面头部：标题/当前主机上下文 + 搜索(Ctrl+K/清空) + 多选/刷新/拉取动作
+    ├── ssh-guard.slint        本机主机下 SSH 工作台引导页（终端/文件/隧道；添加主机入口）
     ├── sub-bar.slint          容器筛选/排序条：状态分段 chips + 排序（仅容器视图；视图导航已移至侧栏）
     ├── list-area.slint        资源列表区：容器视图走台账，镜像/网络/卷走表格列表（含空状态 + 背景点击层）
     ├── main-area.slint        页面容器：PageHeader + 容器筛选/批量条 + ListArea / SshTerminal / SftpView / TunnelView

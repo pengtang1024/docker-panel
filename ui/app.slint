@@ -162,27 +162,33 @@ export component MainWindow inherits Window {
         width: 100%;
         height: 100%;
         capture-key-pressed(e) => {
-            if (root.view >= 4) {
+            if (root.view == 4) {
                 // 终端视图：按键全部交给终端，避免 Esc/Ctrl+C/Ctrl+R 等被全局快捷键吞掉
                 reject
             } else if (e.modifiers.control) {
-                if (e.text == "k") {
+                if (e.text == "k" && root.view <= 3) {
                     main-area.focus_tick = main-area.focus_tick + 1;
                     accept
                 } else if (e.text == "r") {
-                    AppActions.refresh();
+                    if (root.view == 5) { AppActions.sftp_refresh(); }
+                    else if (root.view == 6) { AppActions.tunnel_refresh(); }
+                    else { AppActions.refresh(); }
                     accept
-                } else if (e.text == "1" || e.text == "2" || e.text == "3" || e.text == "4") {
+                } else if (e.text == "1" || e.text == "2" || e.text == "3" || e.text == "4"
+                    || e.text == "5" || e.text == "6" || e.text == "7") {
                     if (e.text == "1") { root.view = 0; }
                     else if (e.text == "2") { root.view = 1; }
                     else if (e.text == "3") { root.view = 2; }
-                    else { root.view = 3; }
+                    else if (e.text == "4") { root.view = 3; }
+                    else if (e.text == "5") { root.view = 4; }
+                    else if (e.text == "6") { root.view = 5; }
+                    else { root.view = 6; }
                     AppActions.set_view(root.view);
                     accept
                 } else {
                     reject
                 }
-            } else if (e.text == "/") {
+            } else if (root.view <= 3 && e.text == "/") {
                 // spec 3.5：`/` 直接聚焦搜索框（已在搜索框内输入时由 TextInput 先消费）
                 main-area.focus_tick = main-area.focus_tick + 1;
                 accept
@@ -260,6 +266,7 @@ export component MainWindow inherits Window {
                 search(val) => { AppActions.search(val); }
                 refresh_all => { AppActions.refresh(); }
                 pull_click => { AppActions.pull(); }
+                host_add => { AppActions.host_add_open(); }
                 set_filter(f) => { AppActions.set_filter(f); }
                 set_sort(f) => { AppActions.set_sort(f); }
                 set_sort_dir() => { AppActions.set_sort_dir(); }

@@ -7,6 +7,13 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.21.0] - 2026-12-29
+
+### 新增
+
+- **全资源搜索**：搜索框现在覆盖容器 / 镜像 / 网络 / 卷四个资源视图（网络按名称/driver/scope/short_id，卷按名称/driver/挂载点）；占位符随视图切换（「搜索网络…」「搜索卷…」），有查询时显示清空按钮。
+- **SSH 工作台快捷键与引导**：`Ctrl+5/6/7` 切换 终端 / 文件 / 隧道；`Ctrl+R` 在文件/隧道页刷新对应视图；本机主机下文件/隧道页显示「需要 SSH 主机」引导与「添加主机」按钮，终端页在无会话时同样引导（已有终端会话仍可查看）。SFTP / 隧道页不再屏蔽全局快捷键；终端视图仍把按键全部交给终端。
+
 ## [0.20.1] - 2026-12-28
 
 ### 修复
@@ -911,6 +918,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.21.0]: https://github.com/pengtang1024/docker-panel/compare/0.20.1...0.21.0
 [0.20.1]: https://github.com/pengtang1024/docker-panel/compare/0.20.0...0.20.1
 [0.20.0]: https://github.com/pengtang1024/docker-panel/compare/0.19.0...0.20.0
 [0.19.0]: https://github.com/pengtang1024/docker-panel/compare/0.18.3...0.19.0

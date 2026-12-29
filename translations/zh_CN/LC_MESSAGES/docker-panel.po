@@ -1640,3 +1640,16 @@ msgstr "SSH 工作区"
 
 msgid "Open a shell on the selected SSH host"
 msgstr "在选中的 SSH 主机上打开 shell"
+
+# ===== 0.21 UI =====
+msgid "Search networks..."
+msgstr "搜索网络…"
+
+msgid "Search volumes..."
+msgstr "搜索卷…"
+
+msgid "SSH host required"
+msgstr "需要 SSH 主机"
+
+msgid "Select or add an SSH host from the sidebar to use Terminal, Files, and Tunnels."
+msgstr "请在侧栏选择或添加 SSH 主机，以使用终端、文件与隧道。"

@@ -1642,3 +1642,16 @@ msgstr "SSH-пространство"
 
 msgid "Open a shell on the selected SSH host"
 msgstr "Открыть оболочку на выбранном SSH-хосте"
+
+# ===== 0.21 UI =====
+msgid "Search networks..."
+msgstr "Поиск сетей…"
+
+msgid "Search volumes..."
+msgstr "Поиск томов…"
+
+msgid "SSH host required"
+msgstr "Требуется SSH-хост"
+
+msgid "Select or add an SSH host from the sidebar to use Terminal, Files, and Tunnels."
+msgstr "Выберите или добавьте SSH-хост в боковой панели, чтобы использовать Терминал, Файлы и Туннели."

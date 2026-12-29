@@ -34,8 +34,9 @@ export component FootBar inherits Rectangle {
 
         Rectangle { horizontal-stretch: 1; }
 
-        // 守护进程版本：空串（尚未取到）也显示占位符，不伪造版本号
-        VCenterText {
+        // 守护进程版本：空串（尚未取到）也显示占位符，不伪造版本号。
+        // 窗口极窄（<480）时隐藏版本，避免与左侧状态挤在一起。
+        if Layout.micro == false : VCenterText {
             text: @tr("Docker") + " " + (UiState.docker_version == "" ? "—" : UiState.docker_version);
             font-size: Theme.fs_xs;
             font-family: Theme.mono;

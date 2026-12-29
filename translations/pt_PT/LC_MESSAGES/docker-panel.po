@@ -1642,3 +1642,16 @@ msgstr "Área SSH"
 
 msgid "Open a shell on the selected SSH host"
 msgstr "Abrir uma shell no host SSH selecionado"
+
+# ===== 0.21 UI =====
+msgid "Search networks..."
+msgstr "Pesquisar redes…"
+
+msgid "Search volumes..."
+msgstr "Pesquisar volumes…"
+
+msgid "SSH host required"
+msgstr "É necessário um host SSH"
+
+msgid "Select or add an SSH host from the sidebar to use Terminal, Files, and Tunnels."
+msgstr "Selecione ou adicione um host SSH na barra lateral para usar Terminal, Arquivos e Túneis."

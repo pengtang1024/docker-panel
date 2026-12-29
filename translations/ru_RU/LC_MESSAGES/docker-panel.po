@@ -1655,3 +1655,10 @@ msgstr "Требуется SSH-хост"
 
 msgid "Select or add an SSH host from the sidebar to use Terminal, Files, and Tunnels."
 msgstr "Выберите или добавьте SSH-хост в боковой панели, чтобы использовать Терминал, Файлы и Туннели."
+
+# ===== 0.22 container shell =====
+msgid "Open shell"
+msgstr "Открыть оболочку"
+
+msgid "Failed to start container shell"
+msgstr "Не удалось запустить оболочку контейнера"

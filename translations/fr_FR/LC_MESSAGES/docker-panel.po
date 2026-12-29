@@ -1655,3 +1655,10 @@ msgstr "Hôte SSH requis"
 
 msgid "Select or add an SSH host from the sidebar to use Terminal, Files, and Tunnels."
 msgstr "Sélectionnez ou ajoutez un hôte SSH dans la barre latérale pour utiliser Terminal, Fichiers et Tunnels."
+
+# ===== 0.22 container shell =====
+msgid "Open shell"
+msgstr "Ouvrir un shell"
+
+msgid "Failed to start container shell"
+msgstr "Impossible de démarrer le shell du conteneur"

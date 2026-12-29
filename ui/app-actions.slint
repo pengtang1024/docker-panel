@@ -32,6 +32,8 @@ export global AppActions {
     callback container_restart(string);
     callback container_remove(string);
     callback container_logs(string);
+    /// 运行中容器打开 `docker exec` 交互 shell（容器 id）
+    callback container_shell(string);
     callback container_select(string);
     callback container_toggle_select(string);
     callback image_select(string);

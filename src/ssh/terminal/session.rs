@@ -3,17 +3,19 @@
 //! 注册表与活动会话切换在 `manager.rs`；输入/输出/尺寸/清屏/字号都走同一 channel，
 //! 由本线程独占屏幕与渲染器；终端输出按 ~16ms 合并渲染。
 
-use std::io::{Read, Write};
+use std::io::Write;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
 use portable_pty::{native_pty_system, CommandBuilder, PtyPair, PtySize};
 
-use crate::hosts::{HostConfig, SshConfig};
+use crate::hosts::HostKind;
 use crate::i18n::t;
 use crate::models::{Msg, TerminalImage, TerminalUpdate};
-use crate::ssh::{askpass, known_hosts};
+use crate::ssh::askpass;
 
+pub(super) use super::launch::Target;
+use super::launch::{read_pty, ssh_command};
 use super::manager::{self, Command};
 use super::paint::Palette;
 use super::render::TerminalRenderer;
@@ -25,8 +27,7 @@ const FRAME_INTERVAL: Duration = Duration::from_millis(16);
 
 pub(super) fn spawn(
     id: u64,
-    host: HostConfig,
-    ssh: SshConfig,
+    target: Target,
     tx: Sender<Msg>,
     rx: Receiver<Command>,
     input: Sender<Command>,
@@ -34,7 +35,7 @@ pub(super) fn spawn(
     let thread_name = format!("ssh-terminal-{id}");
     if let Err(error) = std::thread::Builder::new()
         .name(thread_name)
-        .spawn(move || run_session(id, host, ssh, tx, rx, input))
+        .spawn(move || run_session(id, target, tx, rx, input))
     {
         eprintln!("[terminal] spawn session failed: {error}");
     }
@@ -42,13 +43,12 @@ pub(super) fn spawn(
 
 fn run_session(
     id: u64,
-    host: HostConfig,
-    ssh: SshConfig,
+    target: Target,
     tx: Sender<Msg>,
     rx: Receiver<Command>,
     input: Sender<Command>,
 ) {
-    if let Err(error) = prepare_and_run(id, &host, &ssh, &tx, rx, input) {
+    if let Err(error) = prepare_and_run(id, &target, &tx, rx, input) {
         eprintln!("[terminal] session {id} failed: {error}");
         manager::finish_session(id, &tx, &error);
     }
@@ -104,14 +104,51 @@ impl FrameContext {
 
 fn prepare_and_run(
     id: u64,
-    host: &HostConfig,
-    ssh: &SshConfig,
+    target: &Target,
     tx: &Sender<Msg>,
     rx: Receiver<Command>,
     input: Sender<Command>,
 ) -> Result<(), String> {
-    let config_file = crate::ssh::config::materialize(&host.id, ssh)?;
-    known_hosts::ensure_trusted(&config_file, &ssh.destination, true)?;
+    // 先决定启动命令与错误文案：SSH shell / 容器 shell 共用下面的 PTY 循环。
+    let (title, command, auth, start_error) = match target {
+        Target::Ssh { host, ssh } => {
+            let (command, auth) = ssh_command(host, ssh, None)?;
+            (
+                host.label.clone(),
+                command,
+                auth,
+                t("Failed to start SSH session"),
+            )
+        }
+        Target::Container {
+            host,
+            container_id,
+            title,
+        } => {
+            let (command, auth) = if host.kind == HostKind::Ssh {
+                let ssh = host
+                    .ssh
+                    .as_ref()
+                    .ok_or_else(|| t("SSH host is missing connection settings"))?;
+                let remote = format!("docker exec -it {container_id} sh");
+                ssh_command(host, ssh, Some(remote))?
+            } else {
+                let mut command = CommandBuilder::new("docker");
+                command.arg("exec");
+                command.arg("-it");
+                command.arg(container_id);
+                command.arg("sh");
+                command.env("TERM", "xterm-256color");
+                (command, None)
+            };
+            (
+                title.clone(),
+                command,
+                auth,
+                t("Failed to start container shell"),
+            )
+        }
+    };
 
     let renderer = TerminalRenderer::with_size(manager::font_size())?;
     let (cell_w, cell_h) = renderer.cell_size();
@@ -125,49 +162,31 @@ fn prepare_and_run(
             pixel_width: 0,
             pixel_height: 0,
         })
-        .map_err(|e| format!("{}: {e}", t("Failed to start SSH session")))?;
+        .map_err(|e| format!("{start_error}: {e}"))?;
 
-    let mut command = CommandBuilder::new("ssh");
-    command.arg("-F");
-    command.arg(&config_file);
-    command.arg("-tt");
-    command.arg("-o");
-    command.arg("BatchMode=no");
-    command.arg("-o");
-    command.arg("StrictHostKeyChecking=yes");
-    command.arg("-o");
-    command.arg("RequestTTY=force");
-    command.env("TERM", "xterm-256color");
-    let auth = askpass::register_session(&host.id, &host.label, true);
-    if let Some(session) = auth.as_ref() {
-        for (key, value) in &session.envs {
-            command.env(key, value);
-        }
-    }
-    command.arg(ssh.destination.trim());
     let mut child = slave
         .spawn_command(command)
-        .map_err(|e| format!("{}: {e}", t("Failed to start SSH session")))?;
+        .map_err(|e| format!("{start_error}: {e}"))?;
     drop(slave);
 
     let reader = master
         .try_clone_reader()
-        .map_err(|e| format!("{}: {e}", t("Failed to start SSH session")))?;
+        .map_err(|e| format!("{start_error}: {e}"))?;
     let mut writer = master
         .take_writer()
-        .map_err(|e| format!("{}: {e}", t("Failed to start SSH session")))?;
+        .map_err(|e| format!("{start_error}: {e}"))?;
 
     let reader_commands = input.clone();
     std::thread::Builder::new()
         .name(format!("ssh-terminal-read-{id}"))
         .spawn(move || read_pty(reader, reader_commands))
-        .map_err(|e| format!("{}: {e}", t("Failed to start SSH session")))?;
+        .map_err(|e| format!("{start_error}: {e}"))?;
 
     let mut screen = TerminalScreen::new(cols, rows);
     let mut frame = FrameContext {
         id,
         tx: tx.clone(),
-        title: host.label.clone(),
+        title,
         renderer,
         palette: Palette::dark(),
     };
@@ -288,25 +307,6 @@ fn cleanup(id: u64, auth: Option<&askpass::AskpassSession>) {
     if let Some(session) = auth {
         askpass::discard_session(&session.token);
     }
-}
-
-fn read_pty(mut reader: Box<dyn Read + Send>, commands: Sender<Command>) {
-    let mut buffer = [0u8; 8192];
-    loop {
-        match reader.read(&mut buffer) {
-            Ok(0) => break,
-            Ok(count) => {
-                if commands
-                    .send(Command::Output(buffer[..count].to_vec()))
-                    .is_err()
-                {
-                    return;
-                }
-            }
-            Err(_) => break,
-        }
-    }
-    let _ = commands.send(Command::Eof);
 }
 
 fn initial_size(cell_w: usize, cell_h: usize) -> (usize, usize) {

@@ -4,6 +4,7 @@ mod ansi;
 mod cell;
 mod csi;
 mod input;
+mod launch;
 mod manager;
 mod paint;
 mod render;
@@ -17,6 +18,6 @@ mod tests;
 
 pub use input::{encode_key, paste_bytes};
 pub use manager::{
-    clear, close, init, open, open_new, resize, screen_text, scroll_page, scroll_wheel, select_tab,
-    send_input, zoom,
+    clear, close, init, open, open_container, open_new, resize, screen_text, scroll_page,
+    scroll_wheel, select_tab, send_input, zoom,
 };

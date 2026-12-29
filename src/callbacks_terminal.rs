@@ -2,7 +2,7 @@
 
 use slint::{ComponentHandle, SharedString};
 
-use crate::slint_gen::{AppActions, MainWindow, TerminalState};
+use crate::slint_gen::{AppActions, MainWindow, TerminalState, UiState};
 use crate::ui_state::SharedState;
 
 pub fn bind(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
@@ -118,5 +118,45 @@ fn paste_clipboard() {
             crate::ssh::terminal::send_input(bytes);
         }
         Err(error) => eprintln!("[terminal] paste failed: {error}"),
+    }
+}
+
+/// 运行中容器「打开 Shell」：切到终端页并新建/激活容器会话。
+pub fn bind_container_shell(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
+    // 运行中容器 → 打开 docker exec Shell：切到终端页并新建/激活容器会话。
+    {
+        let ui_s = ui.as_weak();
+        let s = state.clone();
+        actions.on_container_shell(move |row_id: SharedString| {
+            let id = row_id.to_string();
+            let Some(ui) = ui_s.upgrade() else { return };
+            let (host, name) = {
+                let Some(st) = crate::lock::acquire(&s, "callbacks_container") else {
+                    return;
+                };
+                let host = st.hosts.get(st.hosts.active_id()).map(|h| h.config.clone());
+                let name = st
+                    .containers
+                    .iter()
+                    .find(|c| c.id == id)
+                    .map(|c| c.name.clone());
+                (host, name)
+            };
+            let (Some(host), Some(name)) = (host, name) else {
+                return;
+            };
+            if let Some(mut st) = crate::lock::acquire(&s, "callbacks_container") {
+                st.batch.clear();
+                st.view = 4;
+                st.persist();
+            }
+            ui.set_view(4);
+            ui.global::<UiState>().set_batch_count(0);
+            ui.global::<UiState>().set_sel_mode(false);
+            ui.set_drawer_open(false);
+            crate::ssh::terminal::open_container(host, id, name);
+            let ts = ui.global::<TerminalState>();
+            ts.set_focus_request(ts.get_focus_request() + 1);
+        });
     }
 }

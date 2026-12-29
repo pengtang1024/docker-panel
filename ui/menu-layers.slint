@@ -107,6 +107,7 @@ export component CardMenuLayer inherits Dropdown {
     in property <bool> host_active: false;
     in property <bool> host_local: false;
     callback stop_card(string);
+    callback shell(string);
     callback logs(string);
     callback details(string);
     callback remove(string);
@@ -175,6 +176,11 @@ export component CardMenuLayer inherits Dropdown {
         icon_name: "";
         label: @tr("Stop");
         clicked => { root.stop_card(root.id); }
+    }
+    if root.kind == 0 && root.can_stop : MenuItem {
+        icon_name: "terminal";
+        label: @tr("Open shell");
+        clicked => { root.shell(root.id); }
     }
     if root.kind == 0 : MenuItem {
         icon_name: "file-text";

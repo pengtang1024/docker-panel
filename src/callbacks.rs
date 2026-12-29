@@ -26,6 +26,7 @@ pub fn bind_callbacks(ui: &MainWindow, state: &SharedState) {
     bind_confirm_dialog(ui, &actions, state);
     bind_drawer(ui, &actions, state);
     bind_container_actions(ui, state);
+    super::callbacks_terminal::bind_container_shell(ui, &actions, state);
     bind_compose_actions(ui, &actions, state);
     bind_image_actions(ui, state);
     bind_netvol_actions(ui, state);

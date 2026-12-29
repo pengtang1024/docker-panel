@@ -7,6 +7,18 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.22.0] - 2026-12-30
+
+### 新增
+
+- **容器 Shell（docker exec）**：运行中容器的「···」菜单新增「打开 Shell」；本机主机直接 `docker exec -it <容器 id> sh`，SSH 主机复用现有 SSH 档案、known_hosts 与 askpass 在远端执行同样命令。终端复用现有标签、回滚、复制粘贴、字号与快捷键；同一容器重复打开只激活已有标签，自动切到终端页并关闭抽屉。需要目标环境有 `docker` CLI 且容器内有 `sh`。
+- 终端会话层支持 `Target::Ssh` / `Target::Container` 两种目标；`manager::open_container` 以 host+container 为键去重，远端容器标签标题为「容器名 · 主机名」。
+- 资源「···」菜单高度按实际条目重算（容器 4 项 154px / 2 项 82px；主机菜单 `36×项+10`；分组 154/118），避免新增菜单项和 34px 行高被裁切。
+
+### 修复
+
+- 终端画布在从隐藏视图切出时未按面板尺寸 resize（SshTerminal 初次布局不触发 `changed width/height`，会话停留在默认网格）。改为监听首帧尺寸到达后补发一次视口尺寸；容器 Shell 与 SSH 终端首帧后即铺满面板。
+
 ## [0.21.0] - 2026-12-29
 
 ### 新增
@@ -918,6 +930,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.22.0]: https://github.com/pengtang1024/docker-panel/compare/0.21.0...0.22.0
 [0.21.0]: https://github.com/pengtang1024/docker-panel/compare/0.20.1...0.21.0
 [0.20.1]: https://github.com/pengtang1024/docker-panel/compare/0.20.0...0.20.1
 [0.20.0]: https://github.com/pengtang1024/docker-panel/compare/0.19.0...0.20.0

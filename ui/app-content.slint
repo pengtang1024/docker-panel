@@ -1,0 +1,142 @@
+// app-content.slint — 主内容布局：侧栏 + 页面工作区 + 底栏
+//
+// 回调直接接 AppActions；抽屉与窗口级浮层不参与这里的宽度分配
+// （打开抽屉不会挤压列表、不会引起列宽跳动）。
+import { CardMenu } from "components-align.slint";
+import { Sidebar } from "sidebar.slint";
+import { MainArea } from "main-area.slint";
+import { FootBar } from "foot-bar.slint";
+import { AppActions } from "app-actions.slint";
+import { UiState } from "ui-state.slint";
+
+export component AppContent inherits HorizontalLayout {
+    in-out property <int> view: 0;
+    in-out property <string> filter: "all";
+    in-out property <int> sort_field: 0;
+    in-out property <bool> sort_desc: true;
+    in-out property <string> search_q: "";
+    in-out property <bool> sort_open: false;
+    in property <int> focus_tick: 0;
+    out property <length> menu_x: main-area.menu_x;
+    out property <length> menu_y: main-area.menu_y;
+
+    width: 100%;
+    height: 100%;
+    spacing: 0px;
+
+    // 搜索聚焦计数来自根级快捷键层；主区域按原语义写 main-area.focus_tick
+    changed focus_tick => { main-area.focus_tick = root.focus_tick; }
+
+    // 统一侧栏：主机 + 资源/SSH 导航 + 全局工具入口
+    Sidebar {
+        view: root.view;
+        host_select(id) => { CardMenu.close(); AppActions.host_select(id); }
+        host_add => { AppActions.host_add_open(); }
+        host_menu(id, active, local, mx, my) => {
+            if (CardMenu.id == id) {
+                CardMenu.close();
+            } else {
+                CardMenu.kind = 5;
+                CardMenu.host_active = active;
+                CardMenu.host_local = local;
+                CardMenu.mx = mx;
+                CardMenu.my = my;
+                CardMenu.id = id;
+            }
+        }
+        set_view(v) => { AppActions.set_view(v); }
+        theme_click => { AppActions.toggle_theme(); }
+        settings_click => { AppActions.settings_open(); }
+        update_click => { AppActions.update_check(); }
+        cleanup_click => { AppActions.cleanup(); }
+    }
+
+    content-column := VerticalLayout {
+        horizontal-stretch: 1;
+        // 内容列始终独占剩余宽度；抽屉覆盖在它之上，不再要求它让位
+        min-width: 0px;
+        spacing: 0px;
+
+        // 页面内容：PageHeader + 容器筛选/批量条 + 资源/SSH 工作区收在 main-area.slint
+        main-area := MainArea {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            view <=> root.view;
+            filter <=> root.filter;
+            sort_field <=> root.sort_field;
+            sort_desc <=> root.sort_desc;
+            search_q <=> root.search_q;
+            sort_open <=> root.sort_open;
+            set_view(v) => { AppActions.set_view(v); }
+            search(val) => { AppActions.search(val); }
+            refresh_all => { AppActions.refresh(); }
+            pull_click => { AppActions.pull(); }
+            host_add => { AppActions.host_add_open(); }
+            set_filter(f) => { AppActions.set_filter(f); }
+            set_sort(f) => { AppActions.set_sort(f); }
+            set_sort_dir() => { AppActions.set_sort_dir(); }
+            compose_toggle(k) => { AppActions.compose_toggle(k); }
+            compose_start(k) => { CardMenu.close(); AppActions.compose_start(k); }
+            compose_restart(k) => { CardMenu.close(); AppActions.compose_restart(k); }
+            compose_logs(k) => { CardMenu.close(); AppActions.compose_logs(k); }
+            sort_images_pick(f) => { AppActions.sort_images(f); }
+            sort_networks_pick(f) => { AppActions.sort_networks(f); }
+            sort_volumes_pick(f) => { AppActions.sort_volumes(f); }
+            sel_toggle() => { UiState.sel_mode = UiState.sel_mode == false; if (UiState.sel_mode == false) { AppActions.batch_clear(); } }
+            batch_start => { AppActions.batch_start(); }
+            batch_stop => { AppActions.batch_stop(); }
+            batch_restart => { AppActions.batch_restart(); }
+            batch_remove => { AppActions.batch_remove(); }
+            batch_clear => { AppActions.batch_clear(); }
+            c_select(id) => { CardMenu.close(); AppActions.container_select(id); }
+            c_toggle(id) => { AppActions.container_toggle(id); }
+            c_restart(id) => { AppActions.container_restart(id); }
+            c_logs(id) => { AppActions.container_logs(id); }
+            c_remove(id) => { AppActions.container_remove(id); }
+            c_box(id) => { AppActions.container_toggle_select(id); }
+            i_select(id) => { CardMenu.close(); AppActions.image_select(id); }
+            i_run(id) => { AppActions.image_run(id); }
+            i_remove(id) => { AppActions.image_remove(id); }
+            i_box(id) => { AppActions.image_toggle_select(id); }
+            n_select(id) => { CardMenu.close(); AppActions.network_select(id); }
+            n_remove(id) => { AppActions.network_remove(id); }
+            n_box(id) => { AppActions.network_toggle_select(id); }
+            v_select(id) => { CardMenu.close(); AppActions.volume_select(id); }
+            v_remove(id) => { AppActions.volume_remove(id); }
+            v_box(id) => { AppActions.volume_toggle_select(id); }
+            terminal_open => { AppActions.terminal_open(); }
+            terminal_close => { AppActions.terminal_close(); }
+            terminal_key(text, ctrl, alt, shift) => { AppActions.terminal_key(text, ctrl, alt, shift); }
+            terminal_resized(w, h) => { AppActions.terminal_resized(w, h); }
+            terminal_new_tab => { AppActions.terminal_new_tab(); }
+            terminal_tab_select(id) => { AppActions.terminal_tab_select(id); }
+            terminal_copy => { AppActions.terminal_copy(); }
+            terminal_paste => { AppActions.terminal_paste(); }
+            terminal_clear => { AppActions.terminal_clear(); }
+            terminal_zoom(d) => { AppActions.terminal_zoom(d); }
+            terminal_scroll(d) => { AppActions.terminal_scroll(d); }
+            sftp_refresh => { AppActions.sftp_refresh(); }
+            sftp_up => { AppActions.sftp_up(); }
+            sftp_open => { AppActions.sftp_open(); }
+            sftp_row_click(name, is_dir) => { AppActions.sftp_row_click(name, is_dir); }
+            sftp_upload => { AppActions.sftp_upload(); }
+            sftp_download => { AppActions.sftp_download(); }
+            sftp_mkdir => { AppActions.sftp_mkdir(); }
+            sftp_rename => { AppActions.sftp_rename(); }
+            sftp_remove => { AppActions.sftp_remove(); }
+            sftp_chmod => { AppActions.sftp_chmod(); }
+            sftp_cancel => { AppActions.sftp_cancel(); }
+            sftp_cancel_job(id) => { AppActions.sftp_cancel_job(id); }
+            sftp_clear_jobs => { AppActions.sftp_clear_jobs(); }
+            sftp_toggle_hidden(value) => { AppActions.sftp_toggle_hidden(value); }
+            tunnel_refresh => { AppActions.tunnel_refresh(); }
+            tunnel_save => { AppActions.tunnel_save(); }
+            tunnel_start(id) => { AppActions.tunnel_start(id); }
+            tunnel_stop(id) => { AppActions.tunnel_stop(id); }
+            tunnel_delete(id) => { AppActions.tunnel_delete(id); }
+        }
+
+        FootBar {
+        }
+    }
+}

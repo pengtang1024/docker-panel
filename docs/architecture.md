@@ -4,7 +4,7 @@
 >
 > **适用范围**：改动代码、review PR、排查「为什么这样设计」之前先读本页。
 
-**对应源码**：`src/main.rs`、`src/consumer.rs`、`ui/app.slint`｜**主题文档**：见 §1
+**对应源码**：`src/main.rs`、`src/consumer/mod.rs`、`ui/app.slint`｜**主题文档**：见 §1
 
 写代码时必须按精确版本的 API 写，禁止凭旧版本记忆。版本特有的 API 限制清单：Slint 见仓库根 `AGENTS.md`，bollard 见 [arch/docker-bollard.md](arch/docker-bollard.md)。
 
@@ -45,7 +45,7 @@
 | 层 | 位置 | 职责 | 允许依赖 |
 |----|------|------|----------|
 | **组装层** | `src/main.rs`、`slint_gen.rs`、`callbacks*.rs` | CLI/单实例/i18n → `AppState` → `MainWindow` → 启动后台任务 → `ui.run()` | 以下全部 |
-| **编排层** | `consumer.rs`、`ui_update/`、`ui_apply.rs`、`ui_rows/`、`bootstrap.rs`、`event_watch.rs`、`stale.rs`、`host_switch/` | 消息泵与节流、变化区域聚合、行构建、后台采样与事件订阅、主机切换与主机级任务代际 | 状态层 + Docker 层 |
+| **编排层** | `consumer/`、`ui_update/`、`ui_apply.rs`、`ui_rows/`、`bootstrap/`、`event_watch/`、`stale.rs`、`host_switch/` | 消息泵与节流、变化区域聚合、行构建、后台采样与事件订阅、主机切换与主机级任务代际 | 状态层 + Docker 层 |
 | **状态层** | `ui_state*`、`models*`、`config.rs`、`hosts/`、`render.rs`、`follow_runtime.rs`、`detail_fmt/`、`batch.rs` | `AppState` 与纯数据结构、持久化（含 `hosts.json`）、主机注册表与建连、日志流运行时、详情格式化 | Docker 层 |
 | **接入层** | `docker/*`、`update/*` | bollard 调用、裸 HTTP、更新检查与安装——**纯 async / 纯逻辑，不反依赖任何上层** | 无（仅第三方 crate） |
 | **声明层** | `ui/*.slint` | Slint 声明：`app.slint` 是唯一组装入口 | 见 §4 |
@@ -55,29 +55,29 @@
 
 ```text
 docker-panel/
-├── Cargo.toml                依赖：slint 1.19.1 / bollard 0.22（ssh）/ tokio / futures / serde / sha2 / portable-pty / vte / ab_glyph / fontdb / unicode-width / russh-sftp；workspace 成员 `launcher`；`[patch.crates-io]` 指向 vendor/bollard（remote_command/envs/batch_mode）、vendor/openssh（envs/batch_mode）与 vendor/i-slint-backend-winit（zbus 6.9 适配）
+├── Cargo.toml                依赖：slint 1.19.1 / bollard 0.22（ssh）/ tokio / futures / serde / sha2 / portable-pty / vte / ab_glyph / fontdb / unicode-width / russh-sftp；workspace 成员 `launcher`；`[patch.crates-io]` 指向 vendor/bollard（remote_command/envs/batch_mode）、vendor/openssh（envs/batch_mode）与 vendor/i-slint-backend-winit（zbus 6 适配，锁 6.10.0）
 ├── rust-toolchain.toml       stable 通道 + rustfmt / clippy（本地统一；CI 另钉 1.99.1）
 ├── build.rs                  slint_build::compile_with_config + with_bundled_translations("translations")
 │
-├── src/                       Rust 层（R2 口径实测：3 个文件正文 > 300 行待拆分——src/ui_update/tests.rs 326 / src/event_watch.rs 305 / src/update/version.rs 305；其余均合规）
+├── src/                       Rust 层（R2 口径实测：全仓 src/**/*.rs 与 ui/**/*.slint 正文均 ≤300；历史超长文件已拆为目录模块/子文件）
 │   ├── main.rs                组装入口：i18n → AppState → MainWindow → consumer/bootstrap 启动 → ui.run() → 优雅退出
 │   ├── slint_gen.rs           include_modules!() 集中入口
 │   ├── i18n.rs                locale 检测（zh*→zh_CN）+ Rust 侧 t()/trf()/trfp()（复数，对齐 @tr 的 `"sing" | "plural" % n`）+ slint_language()
 │   ├── config.rs              AppConfig 持久化（directories + 手写 JSON 原子写）
 │   │
-│   ├── consumer.rs            consumer 线程：动态 recv_timeout(≤100ms) + 分批 drain（≤2048）+ 120ms UI 节流（列表刷新由 event_watch 事件驱动）
-│   ├── event_watch.rs         Docker `/events` 订阅：噪声黑名单过滤 + 400ms 双沿合并 + 断流退避重连（列表即时性来源，空闲零请求）
-│   ├── bootstrap.rs           6s stats 采样 interval（整轮一次投递） + 30s 磁盘占用采样（容器可写层 + 卷占用，`/system/df`） + 首屏四列表加载 + inspect 首容器 + 守护进程版本查询（独立任务）+ 主题监听（均在活动主机切换后启动）
+│   ├── consumer/              consumer 线程：动态 recv_timeout(≤100ms) + 分批 drain（≤2048）+ 120ms UI 节流（列表刷新由 event_watch 事件驱动）
+│   ├── event_watch/           Docker `/events` 订阅：噪声黑名单过滤 + 400ms 双沿合并 + 断流退避重连（列表即时性来源，空闲零请求）
+│   ├── bootstrap/             6s stats 采样 interval（整轮一次投递） + 30s 磁盘占用采样（容器可写层 + 卷占用，`/system/df`） + 首屏四列表加载 + inspect 首容器 + 守护进程版本查询（独立任务）+ 主题监听（均在活动主机切换后启动）
 │   ├── host_switch/           主机切换编排：mod（switch_to / 启动 / 删除 / host_generation）、form（四页连接编辑器保存、完整连接测试与 add_ui 提示开关）、picker（添加主机候选只来自 ssh config 别名 / 并发 2 探测 / NeedsAuth 可交互添加 / 添加并连接且成功才激活）、target（SSH 目标串归一：粘贴 ssh 命令 / ssh:// / :port）、probe（非活动主机 30s 低频探测，并发上限 2；用户触发时 allow_ui=true）
 │   ├── hosts/                 主机注册表：mod（对外 API）+ config（HostKind / SshConfig v2：user/port/多私钥/证书/ProxyJump/extra_options/AuthMode + 校验与 hosts.json schema 2 迁移）+ registry（HostStatus / HostRuntime / HostRegistry）+ connect（本地 unix 与 SSH dial-stdio + probe，接入 askpass 环境、known_hosts 预检与提交/丢弃凭据）+ ssh_config（`~/.ssh/config` 只读解析：Include 展开 + 具体 Host 别名枚举）+ ssh_probe（`ssh -G` 生效值解析含 known_hosts 路径 + SSH 预检 / 远端 docker info + 失败归因）+ store（`hosts.json` 原子读写）
 │   ├── ssh/                   连接核心 + 终端 + SFTP + 隧道：config.rs（per-host ssh config 片段生成 + Include 系统/用户配置）、askpass.rs（broker/helper、会话凭据、commit/discard）、prompt.rs（askpass 与主机密钥确认共用应用内提示）、known_hosts.rs（ssh -G 路径、首次信任 / 变更替换）、host_keys.rs（ssh-keygen -F、ssh-keyscan 指纹、known_hosts 追加）、jump.rs（ProxyJump 逐跳解析与跳板机密钥确认）、terminal/（mod 入口 + manager 多标签注册表/open_container + session 单会话线程/PTY（Target::Ssh / Target::Container：本机 docker exec 或 SSH 远端命令）+ screen/ansi/sgr/input 屏幕与键盘 + render ab_glyph/fontdb 等宽 RGBA 帧）、sftp/（manager 全局入口 + worker 线程/current-thread runtime + ops 命令处理 + queue 共享传输队列 + client 连接 + transfer 分块/目录递归传输 + util 路径）、tunnel/（rules 持久化 + manager 通道 + worker 规则/状态 + process 进程启动/退出监控）
 │   ├── stale.rs               采样过期判定：连续多轮无样本 → 边沿触发状态位（stats 3 轮 ≈18s / df 2 轮 ≈60s）
 │   │
-│   ├── models.rs              纯数据结构：Msg / ContainerInfo / ImageInfo / ContainerDetail / NetworkInfo / VolumeInfo / ImageDetail / ResourceSort
+│   ├── models/                纯数据结构：Msg / ContainerInfo / ImageInfo / ContainerDetail / NetworkInfo / VolumeInfo / ImageDetail / ResourceSort
 │   ├── models/update.rs       自动更新类型：UpdateInfo / InstallPlan / UnsupportedReason（models 层）
 │   ├── batch.rs               BatchState 多选状态（purge_dead）
 │   │
-│   ├── ui_state.rs            AppState（Arc<Mutex<>> 可共享状态）+ 刷新去重/超时 + 日志流状态字段 + cleanup_counts + persist
+│   ├── ui_state/              AppState（Arc<Mutex<>> 可共享状态）+ 刷新去重/超时 + 日志流状态字段 + cleanup_counts + persist
 │   ├── ui_state/log_sync.rs   日志窗口裁剪 + UI 行模型同步账（LogSyncPlan / trim_logs / log_sync_plan / commit_log_sync）
 │   ├── ui_state/config_io.rs  AppState ↔ config.json 读写（字段搬运，越界值回落默认；从 ui_state 拆出）
 │   ├── follow_runtime.rs      日志流运行时：建流（单流 / 分组合并多流共享取消信号）/退避重连/探针判定/保活降级/结局分类（从 ui_state 拆出）
@@ -90,7 +90,7 @@ docker-panel/
 │   ├── ui_update/update.rs    自动更新消息 → AppState / DrainResult（从 ui_update 拆出）
 │   ├── ui_apply.rs            apply_drawer / refresh_lists_now（搜索排序即时重建）+ clear_log_panel / clear_log_status / toast
 │   │
-│   ├── callbacks.rs           回调绑定中枢 + restore_config（含启动焦点引导 boot_tick）
+│   ├── callbacks/             回调绑定中枢 + restore_config（含启动焦点引导 boot_tick）
 │   ├── callbacks_container.rs 容器启停/重启/删除/logs/inspect（AppActions global）
 │   ├── callbacks_drawer.rs    抽屉 Tab 切换（切到日志 Tab 触发 ensure_follow）
 │   ├── callbacks_image.rs     镜像删除 / 选中（AppActions global）
@@ -188,15 +188,15 @@ docker-panel/
 
 ```text
 main.rs
-  ├── consumer.rs    → ui_state + ui_update + ui_rows + detail_fmt + render + ui_apply + slint_gen
-  ├── bootstrap.rs   → docker::{fetch_stats, inspect_container, list_*, version, with_timeout}
-  ├── ui_state.rs    → models.rs + docker::{inspect_container, list_*, with_timeout} + follow_runtime
+  ├── consumer/mod.rs → ui_state + ui_update + ui_rows + detail_fmt + render + ui_apply + slint_gen
+  ├── bootstrap/mod.rs → docker::{fetch_stats, inspect_container, list_*, version, with_timeout}
+  ├── ui_state/mod.rs → models/ + docker::{inspect_container, list_*, with_timeout} + follow_runtime
   │                   └ ui_state/log_sync.rs（子模块：日志窗口裁剪 + 行模型同步账）
   ├── follow_runtime.rs → docker::{follow_logs, probe_container, retry_delay, LogError, LogStreamEnd, ContainerReach} + log_status + models::Msg
   ├── ui_update.rs   → ui_state + models::Msg + docker::compute_cpu_delta
   ├── ui_apply.rs    → slint_gen (MainWindow) + detail_fmt::DrawerData + render + ui_state::SharedState
-  ├── callbacks.rs   → slint_gen + ui_state::SharedState + docker + config
-  ├── callbacks_container.rs / callbacks_image.rs / callbacks_hosts.rs → 同 callbacks.rs
+  ├── callbacks/mod.rs → slint_gen + ui_state::SharedState + docker + config
+  ├── callbacks_container.rs / callbacks_image.rs / callbacks_hosts.rs → 同 callbacks/mod.rs
   ├── host_switch/   → hosts（注册表 / connect_runtime / probe）+ docker::{set_active, ActiveTarget} + bootstrap / event_watch 的代际参数
   ├── hosts/         → docker::{ActiveTarget, local_socket_path} + bollard（unix / ssh 建连）；不反依赖 ui_*
   ├── callbacks_update.rs → update（spawn_check / spawn_install）+ ui_apply（toast / 浮层提示）

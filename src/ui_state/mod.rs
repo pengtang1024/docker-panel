@@ -6,7 +6,7 @@
 //!   → consumer 的 recv() 永远不阻塞主线程拿 state 锁
 //! - 详情字段格式化见 detail_fmt.rs；consumer 泵见 consumer.rs
 //!
-//! impl AppState 归属规则：本系列（ui_state.rs / ui_state/*）只放**改状态 / 查状态**的方法
+//! impl AppState 归属规则：本系列（ui_state/mod.rs / ui_state/*）只放**改状态 / 查状态**的方法
 //! （如 new / select / refresh / cleanup_counts / apply_container_sizes）；消费 Msg、
 //! 产出 DrainResult 的方法一律归 ui_update 系列（ui_update.rs / ui_update/*），不要混放。
 
@@ -25,6 +25,8 @@ use crate::models::{
     VolumeInfo,
 };
 
+/// 清理弹窗候选数量估算（按当前列表）
+mod cleanup;
 /// 日志窗口裁剪 + UI 日志行模型同步账（独立模块，见 ui_state/log_sync.rs）
 pub mod config_io;
 pub mod follow_state;
@@ -34,39 +36,15 @@ pub mod log_sync;
 pub mod refresh;
 /// 行模型代际账（per-list epoch，见 ui_state/rows_epoch.rs）
 pub mod rows_epoch;
+/// 抽屉选中对象（资源类型 + 主键）
+mod selection;
 /// 自动更新状态（检查结果 / 进度 / busy）
 pub mod update;
 pub use log::LogState;
 pub use log_sync::{LogSyncPlan, LOG_ROWS_MAX};
 pub use rows_epoch::{RowsEpoch, ROWS_CONTAINERS, ROWS_IMAGES, ROWS_NETWORKS, ROWS_VOLUMES};
+pub use selection::{SelKind, Selection};
 pub use update::UpdateState;
-
-/// 抽屉当前展示的资源类型（决定详情区渲染哪份数据）
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum SelKind {
-    #[default]
-    Container,
-    Image,
-    Network,
-    Volume,
-    /// 分组合并日志：抽屉只展示日志（没有单个容器的详情页）
-    Group,
-}
-
-/// 抽屉当前选中的资源（类型 + 主键必须同生同灭）
-///
-/// 容器 id / 镜像 key / 网络 id / 卷名 / 分组键；`key` 为空 = 尚未选中。
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Selection {
-    pub kind: SelKind,
-    pub key: String,
-}
-
-impl Selection {
-    pub fn is_empty(&self) -> bool {
-        self.key.is_empty()
-    }
-}
 
 /// 磁盘占用采样周期：`/system/df` 要遍历卷目录 / 容器可写层（I/O 成本高），
 /// 只做低频采样，绝不跟着列表刷新跑
@@ -405,109 +383,9 @@ impl AppState {
             }
         });
     }
-
-    /// 清理弹窗各类候选数量（按当前列表估算，供弹窗 .cnt 展示）
-    ///
-    /// 返回 6 元组：
-    ///   (stopped, dangling, unused_images, unused_net, unused_vol, keep_latest_names)
-    /// - `unused_images`: 所有未被容器引用的镜像（对应 `docker image prune -a`）
-    /// - `keep_latest_names`: 每个镜像名是否有 ≥2 个 tag（只有这种才需要瘦
-    ///   身），所以这里返回"需要瘦身的镜像名数量"，供用户一眼看出效果
-    pub fn cleanup_counts(&self) -> (usize, usize, usize, usize, usize, usize) {
-        let stopped = self.containers.iter().filter(|c| !c.is_running()).count();
-        let dangling = self.images.iter().filter(|i| i.dangling).count();
-
-        // unused_images: 没被任何容器引用的镜像（镜像级，每个 ImageInfo 算 1）
-        // 容器关联用 image_id（sha256:xxx digest），与 ImageInfo.id 同源
-        let used_image_ids: std::collections::HashSet<&str> = self
-            .containers
-            .iter()
-            .map(|c| c.image_id.as_str())
-            .collect();
-        let unused_images = self
-            .images
-            .iter()
-            .filter(|img| !used_image_ids.contains(img.id.as_str()))
-            .count();
-
-        // 网络：bollard 不返回连接数，由容器列表反推（与卡片计数同源）
-        let counts = crate::detail_fmt::network_counts(self);
-        let unused_net = self
-            .networks
-            .iter()
-            .filter(|n| !n.builtin && *counts.get(n.name.as_str()).unwrap_or(&0) == 0)
-            .count();
-
-        // 卷：无引用信息，用"匿名卷"近似可清理候选
-        let anonymous_vol = self.volumes.iter().filter(|v| v.anonymous).count();
-
-        // keep_latest: 需要瘦身的镜像名数（同一个 name 下 ≥2 个 tag）
-        let mut name_tags: std::collections::HashMap<&str, usize> =
-            std::collections::HashMap::new();
-        for img in &self.images {
-            *name_tags.entry(img.name.as_str()).or_insert(0) += img.tags.len();
-        }
-        let keep_latest = name_tags.values().filter(|&&n| n >= 2).count();
-
-        (
-            stopped,
-            dangling,
-            unused_images,
-            unused_net,
-            anonymous_vol,
-            keep_latest,
-        )
-    }
 }
 
 pub type SharedState = Arc<Mutex<AppState>>;
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn container_sizes_come_from_df_cache() {
-        let (state, _rx) = AppState::new_test();
-        let mut s = state.lock().unwrap();
-        s.containers = vec![
-            crate::models::ContainerInfo {
-                id: "a".to_string(),
-                ..Default::default()
-            },
-            crate::models::ContainerInfo {
-                id: "b".to_string(),
-                ..Default::default()
-            },
-        ];
-        s.container_sizes.insert("a".to_string(), 4096);
-        s.volume_sizes.insert("data".to_string(), 39_000);
-        s.containers[0].volumes = vec!["data".to_string()];
-        s.apply_container_sizes();
-        // size_rw 保持可写层本义；disk_used = 镜像（测试无镜像 → 0）+ 可写层 + 挂载卷
-        assert_eq!(s.containers[0].size_rw, 4096);
-        assert_eq!(s.containers[0].disk_used, 4096 + 39_000);
-        // 没采到的容器归零，不残留上一轮数字
-        assert_eq!(s.containers[1].size_rw, 0);
-        assert_eq!(s.containers[1].disk_used, 0);
-    }
-
-    #[test]
-    fn follow_alive_flag_controls_idempotence() {
-        let (state, _rx) = AppState::new_test();
-        let mut s = state.lock().unwrap();
-        assert!(!s.follow_is_alive());
-        s.log.follow_active = vec![Arc::new(AtomicBool::new(true))];
-        assert!(s.follow_is_alive());
-        // 多路合并流：只要还有一条在跑就仍然存活
-        s.log.follow_active = vec![
-            Arc::new(AtomicBool::new(false)),
-            Arc::new(AtomicBool::new(true)),
-        ];
-        assert!(s.follow_is_alive());
-        s.log.follow_active = vec![Arc::new(AtomicBool::new(false))];
-        assert!(!s.follow_is_alive());
-        s.log.follow_active.clear();
-        assert!(!s.follow_is_alive());
-    }
-}
+mod tests;

@@ -1,47 +1,14 @@
-//! SSH 交互认证的 askpass helper + broker。
-//!
-//! - 应用主进程启动 broker：在 `$XDG_RUNTIME_DIR/docker-panel/askpass-<pid>.sock`
-//!   监听（目录 0700、socket 0600），给每次连接注册随机 token；
-//! - 需要认证的 `ssh` 子进程带 `SSH_ASKPASS=<本可执行文件>`、`SSH_ASKPASS_REQUIRE=force`
-//!   与 token/socket 环境变量；
-//! - ssh 触发 askpass 时，本可执行文件在 `main` 最前面识别 `DP_ASKPASS_MODE`，
-//!   以辅助进程模式把 prompt 发给 broker，broker 用应用内弹窗向用户要密码/口令/OTP；
-//! - 凭据默认只在内存（按主机 + prompt 分类，OTP 不缓存），不写磁盘、不进日志。
-//!
-//! 这个模块只处理 Unix 域套接字；项目本身已限定 Unix 环境。
-
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::Duration;
 
-use serde::{Deserialize, Serialize};
-
-use crate::models::SshPromptView;
 use crate::ssh::prompt::PromptAnswer;
 
-/// 辅助进程模式开关；只有 ssh 子进程的 env 里会出现。
-pub const ENV_MODE: &str = "DP_ASKPASS_MODE";
-pub const ENV_SOCKET: &str = "DP_ASKPASS_SOCKET";
-pub const ENV_TOKEN: &str = "DP_ASKPASS_TOKEN";
-
-const PROMPT_TIMEOUT: Duration = Duration::from_secs(120);
-
-#[derive(Serialize, Deserialize)]
-struct AskpassRequest {
-    token: String,
-    prompt: String,
-}
-
-#[derive(Serialize, Deserialize)]
-struct AskpassResponse {
-    ok: bool,
-    secret: Option<String>,
-    error: Option<String>,
-}
+use super::prompt_view::{prompt_class, prompt_view};
+use super::{AskpassRequest, AskpassResponse, ENV_MODE, ENV_SOCKET, ENV_TOKEN};
 
 struct Session {
     host_id: String,
@@ -60,49 +27,6 @@ struct Broker {
 }
 
 static BROKER: OnceLock<Arc<Broker>> = OnceLock::new();
-
-/// `main` 最前面调用；识别辅助进程模式后处理 prompt 并以退出码结束。
-pub fn helper_main() -> Option<i32> {
-    std::env::var_os(ENV_MODE)?;
-    Some(run_helper())
-}
-
-fn run_helper() -> i32 {
-    let Ok(socket) = std::env::var(ENV_SOCKET) else {
-        return 1;
-    };
-    let Ok(token) = std::env::var(ENV_TOKEN) else {
-        return 1;
-    };
-    let prompt = std::env::args().nth(1).unwrap_or_default();
-    let Ok(stream) = UnixStream::connect(socket) else {
-        return 1;
-    };
-    let _ = stream.set_read_timeout(Some(PROMPT_TIMEOUT + Duration::from_secs(5)));
-    let _ = stream.set_write_timeout(Some(Duration::from_secs(10)));
-    let request = AskpassRequest { token, prompt };
-    let Ok(text) = serde_json::to_string(&request) else {
-        return 1;
-    };
-    let mut writer = &stream;
-    if writeln!(writer, "{text}").is_err() || writer.flush().is_err() {
-        return 1;
-    }
-    let mut reader = BufReader::new(stream);
-    let mut line = String::new();
-    if reader.read_line(&mut line).is_err() {
-        return 1;
-    }
-    let Ok(response) = serde_json::from_str::<AskpassResponse>(line.trim()) else {
-        return 1;
-    };
-    if !response.ok {
-        return 1;
-    }
-    // OpenSSH 读取 askpass 输出的第一行；secret 本身不允许含换行（协议层限制）。
-    println!("{}", response.secret.unwrap_or_default());
-    0
-}
 
 /// 启动 broker（由 `main` 在 i18n / AppState 就绪后调用一次）。
 pub fn init() -> Result<(), String> {
@@ -315,55 +239,6 @@ impl Broker {
     }
 }
 
-fn prompt_view(host_label: &str, prompt: &str) -> SshPromptView {
-    let lower = prompt.to_ascii_lowercase();
-    let input_label = if lower.contains("passphrase") {
-        crate::i18n::t("Key passphrase")
-    } else if is_otp_prompt(&lower) {
-        crate::i18n::t("Verification code")
-    } else {
-        crate::i18n::t("Password")
-    };
-    let message = if host_label.trim().is_empty() {
-        prompt.to_string()
-    } else {
-        format!("{} · {}", host_label.trim(), prompt)
-    };
-    SshPromptView {
-        title: crate::i18n::t("Authentication required"),
-        message,
-        detail: String::new(),
-        input_label,
-        confirm_label: crate::i18n::t("Connect"),
-        cancel_label: crate::i18n::t("Cancel"),
-        show_input: true,
-        mask_input: true,
-    }
-}
-
-fn is_otp_prompt(lower: &str) -> bool {
-    [
-        "verification code",
-        "one-time",
-        "one time",
-        "otp",
-        "challenge",
-        "passcode",
-    ]
-    .iter()
-    .any(|needle| lower.contains(needle))
-}
-
-/// prompt 缓存分类：密码/口令可按主机缓存（仅会话内），OTP/验证码不缓存。
-fn prompt_class(prompt: &str) -> (String, bool) {
-    let lower = prompt.trim().to_ascii_lowercase();
-    if is_otp_prompt(&lower) {
-        return (format!("otp:{lower}"), false);
-    }
-    let cacheable = true;
-    (lower, cacheable)
-}
-
 fn random_token() -> String {
     use std::io::Read;
     let mut bytes = [0u8; 16];
@@ -376,24 +251,6 @@ fn random_token() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn classifies_otp_prompts_as_non_cacheable() {
-        let (key, cacheable) = prompt_class("Verification code:");
-        assert!(key.starts_with("otp:"));
-        assert!(!cacheable);
-        let (_, cacheable) = prompt_class("deploy@host's password:");
-        assert!(cacheable);
-    }
-
-    #[test]
-    fn prompt_view_uses_host_and_prompt() {
-        let view = prompt_view("Prod", "deploy@host's password:");
-        assert!(view.show_input);
-        assert!(view.mask_input);
-        assert!(view.message.contains("Prod"));
-        assert!(view.message.contains("password"));
-    }
 
     #[test]
     fn session_answers_are_committed_only_on_success() {

@@ -241,7 +241,7 @@ Slint MCP 已降级为**调试数据暴露**通道：只在需要读元素树 / 
 
 ## 代码规范
 
-1. **单文件 ≤ 300 行**——统计口径见顶部硬约束 R2（去除头部与注释后计正文）。R2 口径实测（覆盖 src/**/*.rs 与 ui/**/*.slint）：3 个文件正文 > 300 行待拆分（src/ui_update/tests.rs 326 / src/event_watch.rs 305 / src/update/version.rs 305），其余文件均合规。
+1. **单文件 ≤ 300 行**——统计口径见顶部硬约束 R2（去除头部与注释后计正文）。R2 口径实测（覆盖 src/**/*.rs 与 ui/**/*.slint）：全仓合规，所有文件正文 ≤300 行；历史超长文件已按职责拆分为目录模块/子文件。
 2. **Mutex 锁持有最小化**——锁内**绝不**做任何可能耗时的操作（await、invoke_from_event_loop、长时间迭代）。锁内只做 clone / 取字段 / spawn 启动。锁中毒（`PoisonError`）**禁止静默吞掉**：`let Ok(..) = .. else` 分支用 `crate::lock::poison("上下文")` 留痕，`if let` / `match` / `.unwrap_or` 站点用 `crate::lock::acquire(&state, "上下文")`。
 3. **Receiver 不进 Mutex**——`mpsc::Receiver` 由 consumer 线程独占所有权，绝不能放回 `AppState`。
 4. **所有 spawn 都走 state.rt**——`let (rt, tx) = { let Ok(s) = state.lock() else { return }; (s.rt.handle().clone(), s.tx.clone()) }; drop(s); rt.spawn(async move { ... });`

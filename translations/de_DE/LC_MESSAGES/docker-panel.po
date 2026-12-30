@@ -1662,3 +1662,10 @@ msgstr "Shell öffnen"
 
 msgid "Failed to start container shell"
 msgstr "Container-Shell konnte nicht gestartet werden"
+
+# ===== 0.23 log filter =====
+msgid "Filter logs..."
+msgstr "Protokolle filtern…"
+
+msgid "No matching logs"
+msgstr "Keine passenden Protokolle"

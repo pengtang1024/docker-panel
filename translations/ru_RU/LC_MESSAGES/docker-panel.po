@@ -1669,3 +1669,11 @@ msgstr "Фильтр журналов…"
 
 msgid "No matching logs"
 msgstr "Нет подходящих записей журнала"
+
+# ===== 0.24 language =====
+msgid "Interface language"
+msgstr "Язык интерфейса"
+
+# ===== 0.24 overview =====
+msgid "Active"
+msgstr "Активные"

@@ -2,7 +2,7 @@
 
 > **一句话**：给要改界面状态、查环境变量或确认命令行与快捷键的 Linux 桌面用户——配置只读写一个 `config.json`，字段缺失或越界只回落该字段。
 
-**对应源码**：`src/config.rs`、`src/cli.rs`、`src/i18n.rs`、`src/single_instance.rs`、`src/main.rs`、`src/models.rs`、`src/update/mod.rs`、`src/ui_update/update.rs`、`src/ui_state/config_io.rs`、`ui/app.slint`、`ui/list-area.slint`｜**相关页面**：[故障排查](troubleshooting.md)
+**对应源码**：`src/config/mod.rs`、`src/cli.rs`、`src/i18n/mod.rs`、`src/single_instance.rs`、`src/main.rs`、`src/models/mod.rs`、`src/update/mod.rs`、`src/ui_update/update.rs`、`src/ui_state/config_io.rs`、`ui/app.slint`、`ui/list-area.slint`｜**相关页面**：[故障排查](troubleshooting.md)
 
 ## 0. 本页导航
 
@@ -10,7 +10,7 @@
 
 | # | 章节 | 你会在这里找到 |
 |:--:|------|----------------|
-| 1 | [配置文件](#1-配置文件) | 路径、加载与字段级回落、写入、15 个字段、主机清单 `hosts.json`、重置 |
+| 1 | [配置文件](#1-配置文件) | 路径、加载与字段级回落、写入、16 个字段、主机清单 `hosts.json`、重置 |
 | 2 | [环境变量](#2-环境变量) | Docker socket、配置根目录、锁目录、语言检测 |
 | 3 | [命令行参数](#3-命令行参数) | `--version` / `--help` 与未知参数的处理时机 |
 | 4 | [全局快捷键](#4-全局快捷键) | 搜索、刷新、切视图、`Esc` 归还焦点 |
@@ -29,11 +29,11 @@
 | 缺失或为空 | `$HOME/.config/docker-panel/config.json` |
 
 > [!IMPORTANT]
-> 应用只写这一个文件：不常驻后台、不注册服务、不上传数据，也不写日志文件（`src/config.rs:194-201`）。写入失败是**静默**的——配置丢失不影响主流程。
+> 应用只写这一个文件：不常驻后台、不注册服务、不上传数据，也不写日志文件（`src/config/mod.rs:194-201`）。写入失败是**静默**的——配置丢失不影响主流程。
 
 ### 加载与字段级回落
 
-`src/config.rs:67-152` 按以下顺序处理，损坏的文件不会被整个丢弃：
+`src/config/mod.rs` 按以下顺序处理，损坏的文件不会被整个丢弃：
 
 | 情况 | 结果 |
 |------|------|
@@ -42,11 +42,11 @@
 | 文件存在但 JSON 损坏 | 整份按内置默认填充 |
 | 某字段类型不符、缺字段或值越界 | **该字段**回落默认值，其余字段照常生效 |
 
-校验规则：`theme` `0..=2`、`view` `0..=6`（`4`=SSH 终端、`5`=SFTP 文件、`6`=SSH 隧道）、`filter` 只接受三个字符串、`sort_field` 允许 `-1..=4`、三个资源排序字段 `0..=10`、`last_update_check` 要求非负。
+校验规则：`language` 只接受 `auto` / `en` / 六个受支持 locale、`theme` `0..=2`、`view` `0..=6`（`4`=SSH 终端、`5`=SFTP 文件、`6`=SSH 隧道）、`filter` 只接受三个字符串、`sort_field` 允许 `-1..=4`、三个资源排序字段 `0..=10`、`last_update_check` 要求非负。
 
 ### 写入
 
-`src/config.rs:154-191` 手工拼 JSON（零额外依赖），先写 `config.json.tmp` 再 `rename` 原子替换；字符串做最小转义（引号 / 反斜杠 / 换行 / 制表符 / 控制字符）。
+`src/config/mod.rs` 手工拼 JSON（零额外依赖），先写 `config.json.tmp` 再 `rename` 原子替换；字符串做最小转义（引号 / 反斜杠 / 换行 / 制表符 / 控制字符）。
 
 ```json
 {
@@ -70,11 +70,12 @@
 
 ### 完整字段表
 
-字段定义 `src/config.rs:11-39`，默认值 `:41-61`，全部 **15** 个字段如下（顺序与 `save()` 一致）：
+字段定义与默认值见 `src/config/mod.rs`，全部 **16** 个字段如下（顺序与 `save()` 一致）：
 
 | 字段 | 类型 | 取值 / 默认 | 说明 |
 |------|------|-------------|------|
 | `theme` | i64 | `0`=跟随系统、`1`=浅色、`2`=深色；默认 `0`；加载校验 `0..=2` | 三态主题；跟随系统靠 `gsettings`（GNOME）/ GTK `settings.ini` 检测 |
+| `language` | string | `auto` / `en` / `zh_CN` / `es_ES` / `fr_FR` / `de_DE` / `ru_RU` / `pt_PT`；默认 `auto` | 界面语言；`auto` 跟随系统 locale，设置页可手动切换并即时生效 |
 | `view` | i64 | `0`=容器、`1`=镜像、`2`=网络、`3`=卷、`4`=SSH 终端、`5`=SFTP 文件、`6`=SSH 隧道；默认 `0`；校验 `0..=6` | 启动恢复到的视图（`4`/`5`/`6` 需 SSH 主机，本机显示空态） |
 | `filter` | String | `all` / `running` / `stopped`；默认 `"all"`；只接受这三个值 | 容器视图的状态筛选 |
 | `sort_field` | i64 | `0`=名称、`1`=CPU、`2`=内存、`3`=磁盘、`4`=状态；默认 `0`；允许 `-1..=4` | 容器台账排序；`-1` 表示按 Compose 分组排序 |
@@ -90,7 +91,7 @@
 | `auto_restart` | bool | 默认 `true` | 安装成功后自动重启应用 |
 | `last_update_check` | i64 | unix 秒；默认 `0` | 上次检查时间，用于 1h 节流 |
 
-三个资源排序字段共用 `ResourceSort` 编码：**低 3 位 = 列下标，第 3 位（值 `8`）= 降序标记**（`src/models.rs:302-349`，Slint 侧由 `ui/list-area.slint` 的 `SortCodec` 解包），越界回落默认；三个视图各自独立，切走再回来仍保留。
+三个资源排序字段共用 `ResourceSort` 编码：**低 3 位 = 列下标，第 3 位（值 `8`）= 降序标记**（`src/models/sort.rs`，Slint 侧由 `ui/list-area.slint` 的 `SortCodec` 解包），越界回落默认；三个视图各自独立，切走再回来仍保留。
 
 > [!NOTE]
 > 口径提示：上表是配置文件字段**缺失或越界时的回落默认**（`AppConfig::default()`）。首次启动且完全没有配置文件时，界面实际默认按 Compose 分组排序、升序（`src/ui_state/config_io.rs:42-63`，对应 `sort_field=-1` / `sort_desc=false`），与表中口径不同但互不冲突。
@@ -180,7 +181,7 @@ rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/docker-panel/hosts.json"
 | `DOCKER_SSH_KEY` | 旧 `DOCKER_HOST=ssh://` 路径的私钥 | 仅在没有活动主机配置时生效；主机栏里的 SSH 主机用 `hosts.json` 的 `identity_file` |
 | `XDG_CONFIG_HOME` | 配置文件根目录 | 缺失或为空回退 `$HOME/.config`，完整路径见「路径」 |
 | `XDG_RUNTIME_DIR` | **不再影响单实例锁路径** | 锁文件按 uid 派生：`/run/user/<uid>/docker-panel-<uid>.sock`（该目录不存在时回退 `/tmp`）。此前跟随此变量，桌面与终端启动时取值不同会各拿一把锁，导致多开 |
-| `LANG` / `LC_ALL` / `LC_MESSAGES` | 界面语言检测 | `zh*` → 简体中文（zh_CN）；其它一律回落英文 msgid 源串。优先级 `LC_ALL` > `LC_MESSAGES` > `LANG`（`src/i18n.rs:84-102`） |
+| `LANG` / `LC_ALL` / `LC_MESSAGES` | 界面语言检测 | `zh*` → 简体中文（zh_CN）；其它一律回落英文 msgid 源串。优先级 `LC_ALL` > `LC_MESSAGES` > `LANG`（`src/i18n/mod.rs:84-102`） |
 | `WAYLAND_DISPLAY` | 桌面坞图标匹配 | 仅当该变量存在时调用 `slint::set_xdg_app_id("docker-panel")`，让坞正确匹配应用图标（`src/main.rs:126-130`） |
 
 ## 3. 命令行参数

@@ -115,11 +115,11 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 
 - 浅色 / 深色 / 跟随系统 三态主题，完整的浅 / 深双套色板（语义色 + 状态 / 微条 / 日志等辅助色）
 - 内置 Material 3 组件库（`@material` 的 ScrollView / ListView）的色板由项目令牌映射而来，跟随**应用**主题而非系统主题
-- 界面文案支持 **7 种语言**：简体中文 / 英语 / 西班牙语 / 法语 / 德语 / 俄语 / 葡萄牙语，跟随系统 locale 自动选择，缺失译文回落英语
+- 界面文案支持 **7 种语言**：简体中文 / 英语 / 西班牙语 / 法语 / 德语 / 俄语 / 葡萄牙语；默认跟随系统 locale 自动选择，也可在设置页手动切换并持久化，缺失译文回落英语；切换后 `@tr` 与 Rust 文案即时生效
 
 ### 2.7 配置持久化
 
-主题 / 视图 / 筛选 / 排序 / 搜索词 / 日志跟随 / 台账内联树的收起分组 / 三个资源列表各自的排序，全部持久化到用户配置目录并在启动时恢复。字段含义与手动修改方式见 [配置手册](docs/configuration.md)。
+主题 / 界面语言 / 视图 / 筛选 / 排序 / 搜索词 / 日志跟随 / 台账内联树的收起分组 / 三个资源列表各自的排序，全部持久化到用户配置目录并在启动时恢复。字段含义与手动修改方式见 [配置手册](docs/configuration.md)。
 
 ### 2.8 自动更新
 
@@ -133,7 +133,7 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 
 ### 2.9 设置页与连接状态
 
-- 侧栏底部齿轮图标打开设置弹窗：外观（跟随系统 / 浅色 / 深色）+ 自动更新三个开关
+- 侧栏底部齿轮图标打开设置弹窗：外观（跟随系统 / 浅色 / 深色）+ 界面语言（跟随系统 / 7 语言，实时生效）+ 自动更新三个开关
 - 侧栏品牌区连接状态：● 已连接 / ○ 未连接
 - 底栏：连接状态 + Docker 版本
 
@@ -375,8 +375,8 @@ docker-panel/
 │   ├── single_instance.rs  # 单实例锁（抽象 socket 互斥 + 文件 socket raise IPC；锁文件被删仍拦截，陈旧锁自动清理，Drop 时释放）
 │   ├── slint_gen.rs        # slint::include_modules!() 集中入口
 │   ├── stale.rs            # 采样过期判定：连续多轮无样本 → 边沿触发的状态位（stats 3 轮 / df 2 轮）
-│   ├── i18n.rs             # locale 检测（zh*→zh_CN）+ Rust 侧 t()/trf()/trfp() + slint_language()
-│   ├── config.rs           # AppConfig 持久化（directories + 手写 JSON 原子写）
+│   ├── i18n/               # locale 检测 + 运行时语言切换（mod / po）+ Rust 侧 t()/trf()/trfp()
+│   ├── config/             # AppConfig 持久化（directories + 手写 JSON 原子写）
 │   ├── theme.rs            # 系统主题检测（gsettings / GTK settings.ini）
 │   ├── lock.rs             # 共享状态锁中毒诊断（poison / acquire，禁止静默吞掉）
 │   ├── format.rs           # 中立格式化工具（format_bytes，UI 与 Docker 层共用）

@@ -90,6 +90,7 @@ export component Overlays inherits Rectangle {
     // 设置弹窗动作（app.slint 注入 AppActions）
     callback settings_close();
     callback set_theme(int);
+    callback set_language(string);
     // 主机弹窗动作
     callback host_dialog_close();
     callback host_test();
@@ -227,6 +228,7 @@ export component Overlays inherits Rectangle {
         open <=> SettingsState.open;
         close => { root.settings_close(); }
         set_theme(v) => { root.set_theme(v); }
+        set_language(v) => { root.set_language(v); }
         set_auto_check(v) => { root.update_set_auto_check(v); }
         set_auto_install(v) => { root.update_set_auto_install(v); }
         set_auto_restart(v) => { root.update_set_auto_restart(v); }

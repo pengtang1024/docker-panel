@@ -16,7 +16,7 @@ use super::callbacks_update::bind_update;
 
 use slint::{ComponentHandle, SharedString};
 
-use crate::slint_gen::{AppActions, MainWindow, UiState};
+use crate::slint_gen::{AppActions, MainWindow, SettingsState, UiState};
 use crate::ui_state::SharedState;
 
 mod confirm_dialog;
@@ -60,6 +60,8 @@ fn restore_config(ui: &MainWindow, state: &SharedState) {
         return;
     };
     ui.set_theme_mode(s.theme as i32);
+    ui.global::<SettingsState>()
+        .set_language(SharedString::from(s.language.as_str()));
     ui.set_view(s.view as i32);
     ui.set_filter(SharedString::from(s.filter.as_str()));
     ui.set_sort_field(s.sort_field.to_ui_index() as i32);

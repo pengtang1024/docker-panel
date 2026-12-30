@@ -9,6 +9,7 @@ import { VCenterText } from "components-align.slint";
 import { TextButton, CheckBox } from "components-interact.slint";
 import { DialogShell } from "components-dialog.slint";
 import { UpdateState } from "update-state.slint";
+import { SettingsState } from "settings-state.slint";
 
 // 勾选行：CheckBox 的 checked 与 UpdateState global 双向绑定，点击后回调只负责持久化。
 component ToggleRow inherits Rectangle {
@@ -36,14 +37,15 @@ component ToggleRow inherits Rectangle {
 
 export component SettingsDialog inherits DialogShell {
     callback set_theme(int);
+    callback set_language(string);
     callback set_auto_check(bool);
     callback set_auto_install(bool);
     callback set_auto_restart(bool);
 
     // 宽窗沿用 420px；DialogShell 会按 win-width - 2*pad-x 收敛，窄窗不溢出。
-    card_width: 420px;
+    card_width: 480px;
     // short 档（高<480）收矮；DialogShell 另按 win-height 收敛。
-    card_height: Layout.short ? 280px : 330px;
+    card_height: Layout.short ? 360px : 442px;
 
     VerticalLayout {
         width: 100%; height: 100%; spacing: 0px;
@@ -91,6 +93,57 @@ export component SettingsDialog inherits DialogShell {
                         label: @tr("Dark");
                         filled: Theme.theme_mode == 2;
                         clicked => { root.set_theme(2); }
+                    }
+                }
+
+                VCenterText {
+                    text: @tr("Interface language");
+                    font-size: Theme.fs_sm; font-weight: 700; color: Theme.ink_3;
+                }
+                HorizontalLayout {
+                    width: 100%; spacing: 6px; alignment: start;
+                    TextButton {
+                        label: @tr("Follow system");
+                        filled: SettingsState.language == "auto";
+                        clicked => { root.set_language("auto"); }
+                    }
+                    TextButton {
+                        label: "English";
+                        filled: SettingsState.language == "en";
+                        clicked => { root.set_language("en"); }
+                    }
+                    TextButton {
+                        label: "简体中文";
+                        filled: SettingsState.language == "zh_CN";
+                        clicked => { root.set_language("zh_CN"); }
+                    }
+                    TextButton {
+                        label: "Español";
+                        filled: SettingsState.language == "es_ES";
+                        clicked => { root.set_language("es_ES"); }
+                    }
+                }
+                HorizontalLayout {
+                    width: 100%; spacing: 6px; alignment: start;
+                    TextButton {
+                        label: "Français";
+                        filled: SettingsState.language == "fr_FR";
+                        clicked => { root.set_language("fr_FR"); }
+                    }
+                    TextButton {
+                        label: "Deutsch";
+                        filled: SettingsState.language == "de_DE";
+                        clicked => { root.set_language("de_DE"); }
+                    }
+                    TextButton {
+                        label: "Русский";
+                        filled: SettingsState.language == "ru_RU";
+                        clicked => { root.set_language("ru_RU"); }
+                    }
+                    TextButton {
+                        label: "Português";
+                        filled: SettingsState.language == "pt_PT";
+                        clicked => { root.set_language("pt_PT"); }
                     }
                 }
 

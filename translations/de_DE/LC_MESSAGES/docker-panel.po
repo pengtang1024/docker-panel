@@ -1669,3 +1669,11 @@ msgstr "Protokolle filtern…"
 
 msgid "No matching logs"
 msgstr "Keine passenden Protokolle"
+
+# ===== 0.24 language =====
+msgid "Interface language"
+msgstr "Oberflächensprache"
+
+# ===== 0.24 overview =====
+msgid "Active"
+msgstr "Aktiv"

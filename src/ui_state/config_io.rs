@@ -19,6 +19,7 @@ pub struct UiConfig {
     pub filter: String,
     pub view: i64,
     pub theme: i64,
+    pub language: String,
     pub log_follow: bool,
     pub query: String,
     /// 台账内联树里**收起**的分组键
@@ -48,6 +49,7 @@ impl Default for UiConfig {
             filter: "all".into(),
             view: 0,
             theme: 0,
+            language: "auto".into(),
             log_follow: true,
             query: String::new(),
             compose_collapsed: BTreeSet::new(),
@@ -74,6 +76,7 @@ impl UiConfig {
             filter: c.filter.clone(),
             view: c.view,
             theme: c.theme,
+            language: c.language.clone(),
             log_follow: c.log_follow,
             query: c.search.clone(),
             // 内联树：收起的分组（缺字段 = 全展开）
@@ -93,6 +96,7 @@ impl UiConfig {
 fn app_config_from_state(s: &AppState) -> AppConfig {
     AppConfig {
         theme: s.theme,
+        language: s.language.clone(),
         view: s.view,
         filter: s.filter.clone(),
         sort_field: s.sort_field.to_config_index(),

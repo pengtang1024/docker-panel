@@ -1669,3 +1669,11 @@ msgstr "Filtrer les journaux…"
 
 msgid "No matching logs"
 msgstr "Aucun journal correspondant"
+
+# ===== 0.24 language =====
+msgid "Interface language"
+msgstr "Langue de l'interface"
+
+# ===== 0.24 overview =====
+msgid "Active"
+msgstr "Actifs"

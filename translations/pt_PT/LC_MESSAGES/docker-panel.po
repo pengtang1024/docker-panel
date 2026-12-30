@@ -1669,3 +1669,11 @@ msgstr "Filtrar registros…"
 
 msgid "No matching logs"
 msgstr "Nenhum registro correspondente"
+
+# ===== 0.24 language =====
+msgid "Interface language"
+msgstr "Idioma da interface"
+
+# ===== 0.24 overview =====
+msgid "Active"
+msgstr "Ativos"

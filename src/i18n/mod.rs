@@ -9,41 +9,68 @@
 //! - 占位符约定：`{0}` `{1}` …，与 .slint 中 @tr 的编号保持一致。
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::RwLock;
 
 // build.rs 生成：本机构建时实际存在的 (locale, .po 内容) 列表。
 // 受支持 locale 的 .po 尚未落地时，该项为空串（运行时回落英文）。
 include!(concat!(env!("OUT_DIR"), "/i18n_catalogs.rs"));
 
+mod po;
+use po::parse_po;
+
 /// 受支持的非英语 locale；顺序与生成常量表一致，英语由 msgid 源串直接承担。
 pub const SUPPORTED_LOCALES: &[&str] = &["zh_CN", "es_ES", "fr_FR", "de_DE", "ru_RU", "pt_PT"];
 
 /// 运行时选中的 locale：始终是 SUPPORTED_LOCALES 之一或 "en"。
-static LOCALE: OnceLock<&'static str> = OnceLock::new();
+static LOCALE: RwLock<&'static str> = RwLock::new("en");
 /// 对应 locale 的 msgid → msgstr 表；英语为 None（直接返回 msgid）。
-static TABLE: OnceLock<Option<HashMap<String, String>>> = OnceLock::new();
+static TABLE: RwLock<Option<HashMap<String, String>>> = RwLock::new(None);
 
-/// 启动时调用：检测系统语言并初始化查表。
+/// 启动时调用：按系统语言初始化查表。
 pub fn init() {
-    let locale = detect_locale();
-    let table = if locale == "en" {
-        None
-    } else {
-        CATALOGS
-            .iter()
-            .find(|(name, po)| *name == locale && !po.is_empty())
-            .map(|(_, po)| parse_po(po))
-    };
-    let _ = LOCALE.set(if table.is_some() { locale } else { "en" });
-    let _ = TABLE.set(table);
+    let _ = apply("auto");
 }
 
-/// Slint bundled translations 需要的语言代码：英文返回 None（Slint 使用 msgid 原串）。
-pub fn slint_language() -> Option<&'static str> {
-    match LOCALE.get().copied().unwrap_or("en") {
-        "en" => None,
-        locale => Some(locale),
+/// 应用语言并同步 Slint 的 @tr 绑定（必须在 MainWindow::new() 之后调用）。
+pub fn apply_to_ui(preference: &str) -> &'static str {
+    let target = apply(preference);
+    if let Err(e) = slint::select_bundled_translation(target) {
+        eprintln!("select translation {target} failed: {e:?}");
     }
+    target
+}
+
+/// 运行时应用语言偏好（"auto" 跟随系统；其余为受支持 locale / "en"）。
+/// 返回最终生效的 locale；Slint 侧另需调用 `select_bundled_translation`。
+pub fn apply(preference: &str) -> &'static str {
+    let locale = resolve_locale(preference);
+    let table = table_for(locale);
+    if let Ok(mut current) = LOCALE.write() {
+        *current = locale;
+    }
+    if let Ok(mut current) = TABLE.write() {
+        *current = table;
+    }
+    locale
+}
+
+/// 把配置值解析为生效 locale；非法值回落到系统检测。
+pub fn resolve_locale(preference: &str) -> &'static str {
+    if preference == "auto" || preference.is_empty() {
+        detect_locale()
+    } else {
+        normalize_locale(preference)
+    }
+}
+
+fn table_for(locale: &'static str) -> Option<HashMap<String, String>> {
+    if locale == "en" {
+        return None;
+    }
+    CATALOGS
+        .iter()
+        .find(|(name, po)| *name == locale && !po.is_empty())
+        .map(|(_, po)| parse_po(po))
 }
 
 /// 翻译普通字符串；args 按顺序替换 {0} {1} …
@@ -59,8 +86,10 @@ pub fn trf(msgid: &str, args: &[&str]) -> String {
 /// 复数翻译，对齐 .slint 的 `@tr("sing" | "plural" % n)`：
 /// 按当前 locale 的 Plural-Forms 从 msgstr[n] 选形式；无译文时用英文 `n == 1 ? 单数 : 复数`。
 pub fn trfp(singular: &str, plural: &str, n: usize, args: &[&str]) -> String {
-    let base = match (TABLE.get(), locale_has_plural_forms()) {
-        (Some(Some(map)), true) => map
+    let guard = TABLE.read().ok();
+    let table = guard.as_ref().and_then(|g| g.as_ref());
+    let base = match (table, locale_has_plural_forms()) {
+        (Some(map), true) => map
             .get(&format!("{singular}\x00{plural}"))
             .and_then(|forms| {
                 forms
@@ -85,7 +114,7 @@ fn fallback_plural(singular: &str, plural: &str, n: usize) -> String {
 
 /// 当前 locale 的 .po 是否声明了 Plural-Forms（没有则按英文规则）。
 fn locale_has_plural_forms() -> bool {
-    let locale = LOCALE.get().copied().unwrap_or("en");
+    let locale = current_locale();
     CATALOGS
         .iter()
         .find(|(name, _)| *name == locale)
@@ -93,7 +122,7 @@ fn locale_has_plural_forms() -> bool {
 }
 
 fn current_locale() -> &'static str {
-    LOCALE.get().copied().unwrap_or("en")
+    LOCALE.read().map(|g| *g).unwrap_or("en")
 }
 
 /// 给定 locale 与数量，返回复数形式下标（纯函数，便于测边界值）。
@@ -129,10 +158,10 @@ fn fill(mut s: String, args: &[&str]) -> String {
 
 fn translate(msgid: &str) -> std::borrow::Cow<'_, str> {
     TABLE
-        .get()
-        .and_then(|t| t.as_ref())
-        .and_then(|map| map.get(msgid))
-        .map(|v| std::borrow::Cow::Borrowed(v.as_str()))
+        .read()
+        .ok()
+        .and_then(|guard| guard.as_ref().and_then(|map| map.get(msgid)).cloned())
+        .map(std::borrow::Cow::Owned)
         .unwrap_or(std::borrow::Cow::Borrowed(msgid))
 }
 
@@ -181,139 +210,6 @@ fn normalize_locale(raw: &str) -> &'static str {
         .find(|locale| locale.split('_').next().is_some_and(|l| l == language))
         .copied()
         .unwrap_or("en")
-}
-
-/// 极简 .po 解析：支持 msgid/msgstr/msgid_plural/msgstr[n] 多行条目；
-/// msgstr[n] 按序号存入以 \x00 分隔的串，供 trfp 按复数规则选择。
-#[allow(unused_assignments)] // flush!() 在文件末尾最后一次调用后，fuzzy/state 重置不再被读取
-fn parse_po(text: &str) -> HashMap<String, String> {
-    let mut map = HashMap::new();
-    let mut fuzzy = false;
-    let mut msgid = String::new();
-    let mut msgid_plural = String::new();
-    let mut msgstr = String::new();
-    let mut plural_forms: Vec<(usize, String)> = Vec::new();
-    // state: 0=idle 1=msgid 2=msgid_plural 3=msgstr(含 [n])
-    let mut state = 0u8;
-    let mut has_plural = false;
-
-    macro_rules! flush {
-        () => {{
-            let is_fuzzy = fuzzy;
-            if !msgid.is_empty() && !is_fuzzy {
-                if has_plural {
-                    let mut forms: Vec<(usize, String)> = plural_forms.clone();
-                    forms.sort_by_key(|(idx, _)| *idx);
-                    let values: Vec<String> = forms.into_iter().map(|(_, text)| text).collect();
-                    map.insert(format!("{msgid}\x00{msgid_plural}"), values.join("\x00"));
-                } else {
-                    map.entry(msgid.clone()).or_insert_with(|| msgstr.clone());
-                }
-            }
-            msgid.clear();
-            msgid_plural.clear();
-            msgstr.clear();
-            plural_forms.clear();
-            has_plural = false;
-            fuzzy = false;
-            state = 0;
-        }};
-    }
-
-    for raw in text.lines() {
-        let line = raw.trim();
-        if line.is_empty() {
-            flush!();
-            continue;
-        }
-        if line.starts_with('#') {
-            if line.contains("fuzzy") {
-                fuzzy = true;
-            }
-            continue;
-        }
-        if let Some(rest) = line.strip_prefix("msgid_plural ") {
-            msgid_plural = parse_po_string(rest);
-            has_plural = true;
-            state = 2;
-        } else if let Some(rest) = line.strip_prefix("msgid ") {
-            if state != 0 {
-                flush!();
-            }
-            msgid = parse_po_string(rest);
-            state = 1;
-        } else if let Some(rest) = line.strip_prefix("msgstr[") {
-            // msgstr[0] "..."：序号决定复数形式下标
-            if let Some((idx, _)) = rest.split_once(']') {
-                if let Ok(idx) = idx.trim().parse::<usize>() {
-                    plural_forms.push((idx, extract_quoted(rest)));
-                }
-            }
-            state = 3;
-        } else if line.starts_with("msgstr") {
-            msgstr = extract_quoted(line);
-            state = 3;
-        } else if line.starts_with('"') {
-            // 上一字符串的续行
-            let content = parse_po_string(line);
-            match state {
-                1 => msgid.push_str(&content),
-                2 => msgid_plural.push_str(&content),
-                3 if plural_forms.last().is_some() => {
-                    if let Some(last) = plural_forms.last_mut() {
-                        last.1.push_str(&content);
-                    }
-                }
-                3 => msgstr.push_str(&content),
-                _ => {}
-            }
-        }
-    }
-    flush!();
-    // 空 msgid 的 header 不应被当作翻译
-    map.remove("");
-    map
-}
-
-fn extract_quoted(line: &str) -> String {
-    let start = match line.find('"') {
-        Some(i) => i + 1,
-        None => return String::new(),
-    };
-    let body = &line[start..];
-    let end = body.rfind('"').unwrap_or(body.len());
-    unescape(&body[..end])
-}
-
-fn parse_po_string(token: &str) -> String {
-    let token = token.trim();
-    let start = token.find('"').map(|i| i + 1).unwrap_or(0);
-    let end = token.rfind('"').unwrap_or(token.len());
-    if start >= end {
-        return String::new();
-    }
-    unescape(&token[start..end])
-}
-
-fn unescape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut chars = s.chars();
-    while let Some(c) = chars.next() {
-        if c != '\\' {
-            out.push(c);
-            continue;
-        }
-        match chars.next() {
-            Some('n') => out.push('\n'),
-            Some('t') => out.push('\t'),
-            Some('r') => out.push('\r'),
-            Some('\\') => out.push('\\'),
-            Some('"') => out.push('"'),
-            Some(other) => out.push(other),
-            None => {}
-        }
-    }
-    out
 }
 
 #[cfg(test)]

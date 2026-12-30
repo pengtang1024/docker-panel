@@ -62,7 +62,7 @@ docker-panel/
 ├── src/                       Rust 层（R2 口径实测：全仓 src/**/*.rs 与 ui/**/*.slint 正文均 ≤300；历史超长文件已拆为目录模块/子文件）
 │   ├── main.rs                组装入口：i18n → AppState → MainWindow → consumer/bootstrap 启动 → ui.run() → 优雅退出
 │   ├── slint_gen.rs           include_modules!() 集中入口
-│   ├── i18n.rs                locale 检测（zh*→zh_CN）+ Rust 侧 t()/trf()/trfp()（复数，对齐 @tr 的 `"sing" | "plural" % n`）+ slint_language()
+│   ├── i18n/                  locale 检测 + 运行时语言切换（mod / po）+ Rust 侧 t()/trf()/trfp()
 │   ├── config.rs              AppConfig 持久化（directories + 手写 JSON 原子写）
 │   │
 │   ├── consumer/              consumer 线程：动态 recv_timeout(≤100ms) + 分批 drain（≤2048）+ 120ms UI 节流（列表刷新由 event_watch 事件驱动）

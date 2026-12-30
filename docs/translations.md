@@ -2,7 +2,7 @@
 
 > **一句话**：给要改界面文案、补翻译或新增语言的贡献者——界面文案全部走 gettext，支持七语言（简体中文、英语、西班牙语、法语、德语、俄语、葡萄牙语），缺翻译自动回落英文 msgid。
 
-**对应源码**：`translations/<locale>/LC_MESSAGES/docker-panel.po`、`src/i18n.rs`、`src/log_status.rs`、`build.rs`｜**相关页面**：[README](../README.md)（功能与已知限制）
+**对应源码**：`translations/<locale>/LC_MESSAGES/docker-panel.po`、`src/i18n/mod.rs`、`src/log_status.rs`、`build.rs`｜**相关页面**：[README](../README.md)（功能与已知限制）
 
 ## 0. 本页导航
 
@@ -47,9 +47,9 @@
 | 路径 | 做法 |
 |------|------|
 | **Slint 侧** | `build.rs` 调 `slint_build::CompilerConfiguration::new().with_bundled_translations("translations")`，把 `.po` 编译进二进制；Slint 的 `@tr("...")` 属性按当前语言查出译文 |
-| **Rust 侧** | `build.rs` 扫描上表六个 locale 的 `.po`（存在才嵌入，缺失用空串占位），生成 `OUT_DIR/i18n_catalogs.rs`；`src/i18n.rs` 据此把译文解析成 `HashMap<msgid, msgstr>`，运行时按需查表（零额外依赖，不引入 gettext 运行时库） |
+| **Rust 侧** | `build.rs` 扫描上表六个 locale 的 `.po`（存在才嵌入，缺失用空串占位），生成 `OUT_DIR/i18n_catalogs.rs`；`src/i18n/mod.rs` 据此把译文解析成 `HashMap<msgid, msgstr>`，运行时按需查表（零额外依赖，不引入 gettext 运行时库） |
 
-语言检测顺序（`src/i18n.rs::locale_from_env`）：`LC_ALL` → `LC_MESSAGES` → `LANG`，取第一个非空值；`C` / `POSIX` / 空值视为英文。`detect_locale()` 去掉 `.编码` / `@修饰符`、把 `-` 归一为 `_`，先精确匹配六个 locale（大小写不敏感），再按语言部分匹配（如 `es_MX.UTF-8` → `es_ES`、`pt_BR` → `pt_PT`）；未支持语言与缺译文一律回落英文。
+语言检测顺序（`src/i18n/mod.rs::locale_from_env`）：`LC_ALL` → `LC_MESSAGES` → `LANG`，取第一个非空值；`C` / `POSIX` / 空值视为英文。`apply("auto")` 按系统检测，`apply("zh_CN")` / `apply_to_ui(...)` 支持设置页实时切换并同步 Slint `@tr`；`detect_locale()` 去掉 `.编码` / `@修饰符`、把 `-` 归一为 `_`，先精确匹配六个 locale（大小写不敏感），再按语言部分匹配（如 `es_MX.UTF-8` → `es_ES`、`pt_BR` → `pt_PT`）；未支持语言与缺译文一律回落英文。
 
 `i18n::slint_language()` 返回当前生效的 locale（如 `Some("fr_FR")`），英文返回 `None`（Slint 使用 msgid 原串）。`main.rs` 在 `MainWindow::new()` **之后**调用 `slint::select_bundled_translation(lang)`；Slint 按目录名精确匹配 locale，选不到时这里会打印错误并继续用 msgid 英文，不会崩溃。
 
@@ -128,7 +128,7 @@ cp translations/zh_CN/LC_MESSAGES/docker-panel.po \
 | 改动点 | 结论 |
 |--------|------|
 | `build.rs` | **无需改动**。`with_bundled_translations("translations")` 扫描整个目录纳入 Slint 侧；本模块的目录表已列出六个非英语 locale，新文件落地即会被 `include_str!` 编译进二进制（缺失时为空串 → 回落英文） |
-| `src/i18n.rs` | **七语言范围内无需改动**。`SUPPORTED_LOCALES` 已列出六个非英语 locale，`plural_index()` 已覆盖六种复数规则；新增**超出七语言**的语种才需要同步扩展这两处 |
+| `src/i18n/mod.rs` | **七语言范围内无需改动**。`SUPPORTED_LOCALES` 已列出六个非英语 locale，`plural_index()` 已覆盖六种复数规则；新增**超出七语言**的语种才需要同步扩展这两处 |
 | 验证 | `LANG=de_DE.UTF-8 cargo run`，检查界面文案是否切换；未翻译条目应显示英文而不是空白 |
 
 **翻译 PR 请说明**：目标 locale、覆盖的 msgid 条数（对照 `docker-panel.po` 现有条目数的完成度）、占位符是否全部保留、是否已实测启动验证。
@@ -161,7 +161,8 @@ cp translations/zh_CN/LC_MESSAGES/docker-panel.po \
 |------|------|
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | 贡献流程与 PR 要求 |
 | [AGENTS.md](../AGENTS.md) | 技术栈与 Slint 1.19 已验证限制 |
-| [src/i18n.rs](../src/i18n.rs) | 运行时查表实现 |
+| [src/i18n/mod.rs](../src/i18n/mod.rs) | 运行时查表与语言切换实现 |
+| [src/i18n/po.rs](../src/i18n/po.rs) | `.po` 解析器（含复数形式） |
 | [translations/](../translations/) | 七语言目录（英语无文件） |
 
 ---

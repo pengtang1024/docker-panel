@@ -1667,3 +1667,11 @@ msgstr "过滤日志…"
 
 msgid "No matching logs"
 msgstr "没有匹配的日志"
+
+# ===== 0.24 language =====
+msgid "Interface language"
+msgstr "界面语言"
+
+# ===== 0.24 overview =====
+msgid "Active"
+msgstr "运行中"

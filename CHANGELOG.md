@@ -7,6 +7,22 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.24.0] - 2026-12-30
+
+### 新增
+
+- **界面语言实时切换**：设置弹窗新增「界面语言」选项（跟随系统 / English / 简体中文 / Español / Français / Deutsch / Русский / Português）；切换后 Slint `@tr` 与 Rust `t()` 即时生效，偏好写入 `config.json` 的 `language` 字段，重启保留。语言名以各自原生文字显示，不随当前译文变化。
+- `i18n` 改为可切换的运行时查表（`RwLock` + `apply`/`apply_to_ui`），启动时先应用配置偏好再初始化 Slint 翻译。
+- 六份 `.po` 新增「Interface language」。
+
+### 修复
+
+- 设置弹窗加宽（440→480px）避免末尾语言按钮「Português」被裁切；概览带统计块加宽（88→120px，标签 60→92px）并为「运行中」改用短译文 `Active`，避免英文 `Needs attention` 与法文长标签被省略，同时保留 CPU TOP4 展示。
+
+### 重构
+
+- `src/i18n.rs` 拆为 `src/i18n/{mod,po}.rs`，`src/config.rs` 测试拆为 `src/config/tests.rs`；全仓 `src/**/*.rs` 与 `ui/**/*.slint` 继续保持正文 ≤300 行。
+
 ## [0.23.0] - 2026-12-30
 
 ### 新增
@@ -947,6 +963,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.24.0]: https://github.com/pengtang1024/docker-panel/compare/0.23.0...0.24.0
 [0.23.0]: https://github.com/pengtang1024/docker-panel/compare/0.22.0...0.23.0
 [0.22.0]: https://github.com/pengtang1024/docker-panel/compare/0.21.0...0.22.0
 [0.21.0]: https://github.com/pengtang1024/docker-panel/compare/0.20.1...0.21.0

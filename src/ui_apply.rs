@@ -91,6 +91,8 @@ pub fn open_drawer(ui: &MainWindow, tab: i32, log_only: bool) {
 pub fn clear_log_panel(ui: &MainWindow) {
     ui.set_log_rows(crate::render::clear_logs());
     ui.set_log_status(SharedString::from(""));
+    ui.set_log_matches(0);
+    ui.set_log_total(0);
 }
 
 /// 只清空状态提示，保留日志内容。

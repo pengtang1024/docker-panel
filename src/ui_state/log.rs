@@ -16,6 +16,8 @@ use super::LOG_ROWS_MAX;
 pub struct LogState {
     pub logs: Vec<String>,
     pub logs_cap: usize,
+    /// 日志关键字过滤（空 = 不过滤；只在显示层生效，不改日志窗口/游标）
+    pub filter: String,
     /// 日志流累计进窗口的行数：给窗口在全局行流中定位（窗口 = 末尾 logs.len() 行）
     pub logs_total: u64,
     /// UI 日志行模型已同步到的累计行数
@@ -54,6 +56,7 @@ impl Default for LogState {
         Self {
             logs: Vec::new(),
             logs_cap: LOG_ROWS_MAX,
+            filter: String::new(),
             logs_total: 0,
             model_total: 0,
             model_rows: 0,

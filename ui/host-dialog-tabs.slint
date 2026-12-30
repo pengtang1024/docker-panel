@@ -1,0 +1,33 @@
+// host-dialog-tabs.slint — 主机弹窗页签（导入 / 连接 / 认证 / 高级）。
+import { HostsState } from "hosts-state.slint";
+import { ChoiceTile } from "host-dialog-parts.slint";
+
+export component HostDialogTabs inherits HorizontalLayout {
+    in property <int> tab: 0;
+
+    spacing: 4px;
+    if HostsState.editing == false : ChoiceTile {
+        label: @tr("Import");
+        selected: root.tab == 0;
+        horizontal-stretch: 1;
+        clicked => { HostsState.form_tab = 0; }
+    }
+    ChoiceTile {
+        label: @tr("Connection");
+        selected: root.tab == 1;
+        horizontal-stretch: 1;
+        clicked => { HostsState.form_tab = 1; }
+    }
+    ChoiceTile {
+        label: @tr("Auth");
+        selected: root.tab == 2;
+        horizontal-stretch: 1;
+        clicked => { HostsState.form_tab = 2; }
+    }
+    ChoiceTile {
+        label: @tr("Advanced");
+        selected: root.tab == 3;
+        horizontal-stretch: 1;
+        clicked => { HostsState.form_tab = 3; }
+    }
+}

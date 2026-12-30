@@ -1,5 +1,7 @@
 //! Drawer 回调绑定（Tab 切换 + 日志工具条：跟随/复制/清空）
 
+use std::sync::atomic::Ordering;
+
 use slint::{ComponentHandle, SharedString};
 
 use crate::slint_gen::*;
@@ -59,12 +61,31 @@ pub fn bind_drawer(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
         let s = state.clone();
         actions.on_log_copy(move || {
             let Some(ui) = ui_d.upgrade() else { return };
-            let text = match crate::lock::acquire(&s, "callbacks_drawer::log_copy") {
-                Some(st) => st.log.logs.join("\n"),
+            let (text, filtered) = match crate::lock::acquire(&s, "callbacks_drawer::log_copy") {
+                Some(st) => {
+                    let q = st.log.filter.trim().to_lowercase();
+                    let text = if q.is_empty() {
+                        st.log.logs.join("\n")
+                    } else {
+                        st.log
+                            .logs
+                            .iter()
+                            .filter(|line| line.to_lowercase().contains(&q))
+                            .cloned()
+                            .collect::<Vec<_>>()
+                            .join("\n")
+                    };
+                    (text, !q.is_empty())
+                }
                 None => return,
             };
             if text.is_empty() {
-                crate::ui_apply::toast(&ui, &s, &crate::i18n::t("Log is empty"));
+                let msg = if filtered {
+                    crate::i18n::t("No matching logs")
+                } else {
+                    crate::i18n::t("Log is empty")
+                };
+                crate::ui_apply::toast(&ui, &s, &msg);
                 return;
             }
             let n = text.lines().count();
@@ -87,6 +108,33 @@ pub fn bind_drawer(ui: &MainWindow, actions: &AppActions, state: &SharedState) {
             crate::ui_apply::toast(&ui, &s, &crate::i18n::t("Log cleared"));
         });
     }
+    // 日志关键字过滤：只重建显示模型（Reset），bump log_epoch 丢弃迟到的旧批次。
+    {
+        let ui_d = ui.as_weak();
+        let s = state.clone();
+        actions.on_log_filter(move |q: SharedString| {
+            let Some(ui) = ui_d.upgrade() else { return };
+            let query = q.to_string();
+            let (rows, matches, total) = {
+                let Some(mut st) = crate::lock::acquire(&s, "callbacks_drawer::log_filter") else {
+                    return;
+                };
+                st.log.filter = query;
+                st.log.log_epoch.fetch_add(1, Ordering::AcqRel);
+                let rows = crate::render::filtered_log_rows(&st.log.logs, &st.log.filter);
+                let matches = rows.len() as i32;
+                let total = st.log.logs.len() as i32;
+                st.commit_log_sync();
+                (rows, matches, total)
+            };
+            ui.set_log_rows(crate::render::logs_sync(
+                crate::render::LogModelSync::Reset(rows),
+            ));
+            ui.set_log_matches(matches);
+            ui.set_log_total(total);
+        });
+    }
+
     {
         let ui_d = ui.as_weak();
         let s = state.clone();

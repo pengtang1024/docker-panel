@@ -11,8 +11,9 @@
 //   切勿再包一层 Rectangle + height:parent.height —— 那样 viewport 高度会解析失败。
 import { Theme } from "theme.slint";
 import { Layout } from "layout.slint";
-import { VCenterText } from "components-align.slint";
+import { CenterText, VCenterText } from "components-align.slint";
 import { IconBtn, TextButton } from "components-interact.slint";
+import { TextField } from "components-form.slint";
 import { TabItem } from "components-nav.slint";
 import { DetailPair, LogRow } from "models.slint";
 import { DetailRow } from "drawer-detail-row.slint";
@@ -36,6 +37,9 @@ export component Drawer inherits Rectangle {
     in-out property <[LogRow]> log_rows: [];
     /// 日志流状态提示（重连中 / 已恢复 / 已停止）
     in-out property <string> log_status: "";
+    in-out property <string> log_filter: "";
+    in property <int> log_matches: 0;
+    in property <int> log_total: 0;
 
     /// 镜像多 tag 清理区：仅多 tag 镜像的详情 tab 显示
     in-out property <bool> tag_cleanup_show: false;
@@ -46,12 +50,15 @@ export component Drawer inherits Rectangle {
     callback log_follow_click();
     callback log_copy_click();
     callback log_clear_click();
+    callback log_filter_change(string);
     callback value_copy(string);
     callback tag_cleanup_click();
 
     // 宽度与位置由 app.slint 的覆盖层统一决定（drawer_w / x / y / height），本组件不再自行
     // 计算宽度：覆盖层与左侧阴影条必须用同一个宽度值对齐，宽度只能有一个真相源。
     // 响应式规则（micro/mini 全宽、narrow 340px、其余 Theme.drawer_w）见 app.slint。
+    changed log_filter => { root.log_filter_change(root.log_filter); }
+
     background: Theme.card;
     // 子元素溢出 Drawer 矩形时裁剪：ListView 内容超出视口时，
     // 溢出行默认会穿透 Drawer 右边界画到窗口外（Slint Rectangle 默认不裁剪）
@@ -165,6 +172,7 @@ export component Drawer inherits Rectangle {
                 height: Theme.drawer_logbar;
                 HorizontalLayout {
                     width: 100%; height: 100%; spacing: Theme.s2; padding-left: Theme.s6; padding-right: Theme.s6;
+                    cross-axis-alignment: center;
                     IconBtn {
                         size: 26px; icon_size: 11px; icon_name: root.log_follow ? "pause" : "play"; active: root.log_follow; tip: @tr("Follow logs");
                         clicked => {
@@ -177,6 +185,27 @@ export component Drawer inherits Rectangle {
                     }
                     IconBtn { size: 26px; icon_size: 12px; icon_name: "copy"; tip: @tr("Copy logs"); clicked => { root.log_copy_click(); } }
                     IconBtn { size: 26px; icon_size: 12px; icon_name: "trash"; tip: @tr("Clear logs"); clicked => { root.log_clear_click(); } }
+                    TextField {
+                        width: 128px;
+                        height: 28px;
+                        font_size: Theme.fs_sm;
+                        text <=> root.log_filter;
+                        placeholder: @tr("Filter logs...");
+                    }
+                    if root.log_filter != "" : IconBtn {
+                        size: 22px;
+                        icon_size: 11px;
+                        icon_name: "x";
+                        flat: true;
+                        tip: @tr("Clear");
+                        clicked => { root.log_filter = ""; }
+                    }
+                    if root.log_filter != "" : VCenterText {
+                        text: root.log_matches + "/" + root.log_total;
+                        font-size: Theme.fs_xs;
+                        font-family: Theme.mono;
+                        color: Theme.ink_3;
+                    }
                     // 日志流状态提示：重连中 / 已恢复 / 已停止（独立于底部状态栏）
                     VCenterText {
                         text: root.log_status;
@@ -184,6 +213,7 @@ export component Drawer inherits Rectangle {
                         font-size: Theme.fs_sm;
                         visible: root.log_status != "";
                         horizontal-stretch: 1;
+                        overflow: elide;
                     }
                 }
             }
@@ -213,6 +243,16 @@ export component Drawer inherits Rectangle {
                     for row[i] in root.log_rows : LogLineRow {
                         data: row; width: 100%;
                         height: self.min-height;
+                    }
+                }
+                if root.log_filter != "" && root.log_matches == 0 : VerticalLayout {
+                    width: 100%;
+                    height: 100%;
+                    alignment: center;
+                    CenterText {
+                        text: @tr("No matching logs");
+                        font-size: Theme.fs_sm;
+                        color: Theme.ink_3;
                     }
                 }
             }

@@ -1,0 +1,67 @@
+// host-dialog-auth.slint — 主机弹窗「认证」页。
+import { Theme } from "theme.slint";
+import { HostsState } from "hosts-state.slint";
+import { VCenterText } from "components-align.slint";
+import { TextArea } from "components-form.slint";
+import { ChoiceTile } from "host-dialog-parts.slint";
+
+export component HostDialogAuth inherits VerticalLayout {
+    spacing: 8px;
+    VCenterText { text: @tr("Authentication method"); font-size: Theme.fs; color: Theme.ink_2; }
+    HorizontalLayout {
+        spacing: 6px;
+        ChoiceTile {
+            label: @tr("Auto");
+            selected: HostsState.form_auth == 0;
+            horizontal-stretch: 1;
+            clicked => { HostsState.form_auth = 0; }
+        }
+        ChoiceTile {
+            label: @tr("Agent");
+            selected: HostsState.form_auth == 1;
+            horizontal-stretch: 1;
+            clicked => { HostsState.form_auth = 1; }
+        }
+        ChoiceTile {
+            label: @tr("Key");
+            selected: HostsState.form_auth == 2;
+            horizontal-stretch: 1;
+            clicked => { HostsState.form_auth = 2; }
+        }
+    }
+    HorizontalLayout {
+        spacing: 6px;
+        ChoiceTile {
+            label: @tr("Password");
+            selected: HostsState.form_auth == 3;
+            horizontal-stretch: 1;
+            clicked => { HostsState.form_auth = 3; }
+        }
+        ChoiceTile {
+            label: @tr("Keyboard-interactive");
+            selected: HostsState.form_auth == 4;
+            horizontal-stretch: 1;
+            clicked => { HostsState.form_auth = 4; }
+        }
+    }
+    VCenterText { text: @tr("Private key paths (one per line, optional)"); font-size: Theme.fs; color: Theme.ink_2; }
+    TextArea {
+        text <=> HostsState.form_identity;
+        placeholder: "~/.ssh/id_ed25519";
+        font_family: Theme.mono;
+        area_height: 76px;
+    }
+    VCenterText { text: @tr("Certificate files (one per line, optional)"); font-size: Theme.fs; color: Theme.ink_2; }
+    TextArea {
+        text <=> HostsState.form_certificates;
+        placeholder: "~/.ssh/id_ed25519-cert.pub";
+        font_family: Theme.mono;
+        area_height: 52px;
+    }
+    VCenterText {
+        text: @tr("Passwords and passphrases are requested in the app and only kept in memory for this session. Unknown host keys are confirmed in the app before connecting.");
+        font-size: Theme.fs_xs;
+        color: Theme.ink_3;
+        wrap: word-wrap;
+    }
+}

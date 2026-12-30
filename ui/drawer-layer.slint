@@ -39,6 +39,9 @@ export component DrawerLayer inherits Rectangle {
     in-out property <[DetailPair]> env_rows: [];
     in-out property <[LogRow]> log_rows: [];
     in-out property <string> log_status: "";
+    in-out property <string> log_filter: "";
+    in property <int> log_matches: 0;
+    in property <int> log_total: 0;
 
     // —— 镜像多 tag 清理区 ——
     in-out property <bool> tag_cleanup_show: false;
@@ -49,6 +52,7 @@ export component DrawerLayer inherits Rectangle {
     callback log_follow_click();
     callback log_copy_click();
     callback log_clear_click();
+    callback log_filter_change(string);
     callback value_copy(string);
     callback tag_cleanup_click();
 
@@ -90,6 +94,9 @@ export component DrawerLayer inherits Rectangle {
         log_follow <=> root.log_follow;
         log_rows <=> root.log_rows;
         log_status <=> root.log_status;
+        log_filter <=> root.log_filter;
+        log_matches <=> root.log_matches;
+        log_total <=> root.log_total;
         title <=> root.title;
         sub <=> root.sub;
         tabs_visible <=> root.tabs_visible;
@@ -103,6 +110,7 @@ export component DrawerLayer inherits Rectangle {
         log_follow_click => { root.log_follow_click(); }
         log_copy_click => { root.log_copy_click(); }
         log_clear_click => { root.log_clear_click(); }
+        log_filter_change(v) => { root.log_filter_change(v); }
         value_copy(v) => { root.value_copy(v); }
         tag_cleanup_click => { root.tag_cleanup_click(); }
     }

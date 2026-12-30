@@ -1,0 +1,54 @@
+// host-dialog-footer.slint — 主机弹窗页脚：删除 / 测试连接 / 取消 / 保存。
+import { Theme } from "theme.slint";
+import { HostsState } from "hosts-state.slint";
+import { TextButton } from "components-interact.slint";
+
+export component HostDialogFooter inherits Rectangle {
+    in property <bool> can_submit: false;
+    callback cancel();
+    callback test();
+    callback save();
+    callback delete();
+
+    height: 58px;
+    HorizontalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        spacing: 8px;
+        alignment: end;
+        cross-axis-alignment: center;
+
+        if HostsState.editing && HostsState.form_is_local == false : TextButton {
+            label: HostsState.form_confirm_delete ? @tr("Confirm Remove") : @tr("Remove");
+            danger: true;
+            enabled: HostsState.form_busy == false;
+            clicked => {
+                if (HostsState.form_confirm_delete) {
+                    root.delete();
+                } else {
+                    HostsState.form_confirm_delete = true;
+                }
+            }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        TextButton {
+            label: @tr("Test Connection");
+            outline: true;
+            enabled: HostsState.form_busy == false && root.can_submit && HostsState.form_is_local == false;
+            clicked => { root.test(); }
+        }
+        TextButton {
+            label: @tr("Cancel");
+            ghost: true;
+            clicked => { root.cancel(); }
+        }
+        TextButton {
+            label: HostsState.form_busy ? @tr("Saving…") : @tr("Save");
+            filled: true;
+            enabled: HostsState.form_busy == false && root.can_submit;
+            clicked => { root.save(); }
+        }
+    }
+}

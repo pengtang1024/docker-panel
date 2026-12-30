@@ -16,20 +16,20 @@ component StatBlock inherits Rectangle {
     in property <string> label: "";
     in property <string> value: "";
     in property <color> value_color: Theme.ink;
-    width: 88px; height: 100%;
+    width: 120px; height: 100%;
     Rectangle {
         x: parent.width - 1px; y: 12px;
         width: 1px; height: parent.height - 24px;
         background: Theme.line_2;
     }
     VCenterText {
-        x: 16px; y: 14px; width: 60px; height: 12px;
+        x: 16px; y: 14px; width: 92px; height: 12px;
         text: root.label;
         font-size: Theme.fs_xs; color: Theme.ink_3;
         overflow: elide;
     }
     VCenterText {
-        x: 16px; y: 27px; width: 60px; height: 24px;
+        x: 16px; y: 27px; width: 92px; height: 24px;
         text: root.value;
         font-size: Theme.fs_2xl; font-weight: 600; font-family: Theme.mono;
         color: root.value_color;
@@ -91,7 +91,7 @@ export component LedgerBand inherits Rectangle {
             value_color: Theme.ink;
         }
         StatBlock {
-            label: @tr("Running"); value: root.data.running;
+            label: @tr("Active"); value: root.data.running;
             value_color: Theme.ok;
         }
         StatBlock {

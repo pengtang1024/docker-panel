@@ -246,12 +246,12 @@
 | `ui/app.slint` | 去掉 `compose_nodes` 绑定；新增三个资源列表的排序状态（打包 int） |
 | `ui/models.slint` | `ContainerRow` 加 `kind` / `depth` / `expanded` / `group_n`；`ComposeRow` 移除 |
 | `ui/sub-bar.slint` | chips 计数改为「可见容器集合」口径；chips / 排序菜单 / 多选按钮**只在容器视图出现** |
-| `src/models.rs` | 新增 `ResourceSort`（列下标 + 方向，打包 / 解包） |
+| `src/models/mod.rs` | 新增 `ResourceSort`（列下标 + 方向，打包 / 解包） |
 | `src/compose_scope.rs` | 砍掉 `ComposeScope`（不再有范围筛选），只留展开集合 + epoch |
 | `src/ui_rows/containers.rs` | 行构建改为「带 + 行」混合列表，组内排序 |
 | `src/ui_rows/images.rs` / `netvol.rs` | 加排序；行模型适配新列表 |
 | `src/callbacks_compose.rs` | 改为「展开 / 收起」回调（不再是范围筛选） |
-| `src/config.rs` | 去掉 `compose_kind` / `compose_project` / `compose_service`；新增三个排序字段持久化 |
+| `src/config/mod.rs` | 去掉 `compose_kind` / `compose_project` / `compose_service`；新增三个排序字段持久化 |
 | `src/ui_state.rs` / `config_io.rs` | `compose_collapsed` + 三个 `ResourceSort` 状态与读写 |
 | `src/consumer.rs` / `render.rs` / `ui_apply.rs` | 行模型同步适配新结构 |
 | `src/app-actions.slint` | 回调收敛为 `compose_toggle(string)` |

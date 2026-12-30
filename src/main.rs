@@ -138,6 +138,16 @@ fn main() {
     // Receiver 交给 consumer 线程独占，绝不进 Mutex（防死锁关键）。
     let (state, rx) = AppState::new();
 
+    // 先应用持久化语言偏好（影响 Rust 侧 t() 启动消息），Slint 侧在组件创建后同步。
+    let initial_language = match state.lock() {
+        Ok(st) => st.language.clone(),
+        Err(_) => {
+            crate::lock::poison("main::initial_language");
+            "auto".to_string()
+        }
+    };
+    i18n::apply(&initial_language);
+
     // SSH 交互认证 broker：先于主机连接启动，让 askpass helper 有套接字可连。
     match state.lock() {
         Ok(s) => {
@@ -173,11 +183,7 @@ fn main() {
     // select_bundled_translation 必须在第一个组件创建之后调用
     //（GLOBAL_CONTEXT 随组件创建而初始化，之前调用只会得到 NoTranslationsBundled）；
     // 切换后 translations_dirty 会标脏，@tr 绑定的属性自动重新求值。
-    if let Some(lang) = i18n::slint_language() {
-        if let Err(e) = slint::select_bundled_translation(lang) {
-            eprintln!("select translation {lang} failed: {e:?}");
-        }
-    }
+    i18n::apply_to_ui(&initial_language);
 
     // 检测系统主题偏好，灌给 Theme.system_dark —
     // 必须在 bind_callbacks（restore_config 会设置 theme_mode）之前，

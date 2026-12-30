@@ -113,6 +113,8 @@ pub struct AppState {
     pub view: i64,
     /// 主题模式 0=auto 1=light 2=dark
     pub theme: i64,
+    /// 界面语言偏好：auto / en / 受支持 locale
+    pub language: String,
     /// 日志自动跟随
     pub log_follow: bool,
     pub batch: BatchState,
@@ -173,6 +175,7 @@ impl AppState {
         let filter = cfg.filter;
         let view = cfg.view;
         let theme = cfg.theme;
+        let language = cfg.language;
         let log_follow = cfg.log_follow;
         let query = cfg.query.clone();
         let compose_collapsed = cfg.compose_collapsed;
@@ -215,6 +218,7 @@ impl AppState {
             filter,
             view,
             theme,
+            language,
             log_follow,
             batch: BatchState::default(),
             compose_collapsed,

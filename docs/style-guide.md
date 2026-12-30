@@ -20,7 +20,7 @@
 
 > **一句话**：这页回答什么问题 / 给谁看（不超过两行）。
 
-**对应源码**：`src/config.rs`、`ui/app.slint`｜**相关页面**：[故障排查](troubleshooting.md)
+**对应源码**：`src/config/mod.rs`、`ui/app.slint`｜**相关页面**：[故障排查](troubleshooting.md)
 ```
 
 - 标题只用 `#` 一次，不做「一级标题 + 副标题」两级重复。

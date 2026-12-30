@@ -107,7 +107,7 @@ R3 / R4 / R5 作为硬性约束覆盖从需求解析到最终校验的完整链�
 | 功能特性变更（新增 / 删除 / 修改用户可见功能） | CHANGELOG.md、README 功能特性、AGENTS.md 当前已知限制、Wiki Home / Usage |
 | 新增 bollard 类型坑条 | docs/arch/docker-bollard.md（唯一权威源） |
 | 规则 / 红线变更 | 本文件对应章节 + AGENTS.md 规则地图同步 |
-| 配置文件字段增删（src/config.rs） | docs/configuration.md 字段表 + Wiki Usage 设置段 |
+| 配置文件字段增删（src/config/mod.rs） | docs/configuration.md 字段表 + Wiki Usage 设置段 |
 | 命令行参数 / 全局快捷键变更（src/cli.rs、ui/app.slint） | docs/configuration.md + Wiki Usage |
 | 用户可感知的错误文案 / 安装与卸载路径变更 | docs/troubleshooting.md 报错对照表 + Wiki FAQ |
 | 新增翻译条目或新增语言支持 | docs/translations.md（msgid 计数）+ CONTRIBUTING.md 翻译入口 |
@@ -129,7 +129,7 @@ R3 / R4 / R5 作为硬性约束覆盖从需求解析到最终校验的完整链�
 | `docs/agents-rules.md` | 规则配置层：规则地图 + 红线约束 + 四阶段门禁 + 冲突记录 + 文档同步规范 | ✅ **规则唯一权威源**（本文件） |
 | `docs/architecture.md` | 架构总纲：技术栈、模块地图与依赖方向、文件规范 + 主题文档导航 | ✅ 总纲权威源 |
 | `docs/arch/*.md` | 架构主题文档：threading（线程/消息/回调）· ui-interaction（Slint 交互/拆分原则）· list-layout（列表布局与列宽契约）· docker-bollard（Docker 接入 + bollard 坑条）· update-manifest（更新清单与 CDN 分发） | ✅ 各主题权威源 |
-| `docs/configuration.md` | 面向使用者：config.json 15 个字段全表、环境变量、命令行参数、快捷键、自动更新调度 | ✅ 配置项权威源（字段以 src/config.rs 为准） |
+| `docs/configuration.md` | 面向使用者：config.json 16 个字段全表、环境变量、命令行参数、快捷键、自动更新调度 | ✅ 配置项权威源（字段以 src/config/mod.rs 为准） |
 | `docs/troubleshooting.md` | 面向使用者：按症状排查（启动/连接/列表/日志/更新/安装卸载/数据安全）+ 真实报错文案对照表 | ✅ 排障权威源（文案以 src/ 内 i18n 调用为准） |
 | `docs/translations.md` | 翻译机制与贡献流程：274 条 msgid、t/trf/trfp 用法、新增语言步骤 | ✅ 翻译权威源 |
 | `docs/roadmap.md` | 路线图：当前阶段、候选方向（未排期，不构成承诺）、明确不做的事 | ✅ 方向权威源（只写已想清楚的方向，不写日期） |

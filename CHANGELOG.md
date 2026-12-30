@@ -7,6 +7,23 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
+## [0.23.0] - 2026-12-30
+
+### 新增
+
+- **抽屉日志关键字过滤**：日志工具栏新增过滤输入框（大小写不敏感子串），实时显示「匹配/总数」计数、清空 X，以及无匹配时的「没有匹配的日志」空态。
+- **过滤感知复制**：日志过滤激活时「复制日志」只复制当前匹配行；无匹配时提示「没有匹配的日志」，无过滤时行为不变。
+- **显示模型与窗口解耦**：过滤激活时按过滤结果 Reset 显示模型、每批新日志重算；清空过滤恢复原 2000 行 Append/Reset 镜像。过滤变化递增 `log_epoch`，丢弃迟到的旧批次；日志窗口、游标、跟随与清空语义不变。
+- 新增 `render::filtered_log_rows` 纯函数与单元测试。
+
+### 依赖安全
+
+- 修复 `RUSTSEC-2026-0740`（D-Bus 单消息可耗尽内存或断开连接）：`zbus 6.9.0 → 6.10.0`，随附 `zbus_macros 6.11.0`、`zbus_utils 6.2.1`、`zruntime 0.3.1` 并新增 `zocket 0.3.0`；未新增 `deny.toml` ignore，在线 `cargo deny` advisories/bans/licenses 全绿。
+
+### 重构
+
+- **全仓消除超大文件**：将 14 个历史正文 >300 行文件按职责拆分为目录模块/子文件（`callbacks` / `consumer` / `models` / `ui_state` / `host_switch/form` / `ssh/askpass` / `ssh/terminal/manager` / `hosts/ssh_probe` / `event_watch` / `bootstrap` / `update/version` / `ui_update/tests` / `app.slint` / `host-dialog.slint`），`src/**/*.rs` 与 `ui/**/*.slint` 全部 ≤300 行；公共 API、快捷键、日志过滤与容器 Shell 行为不变。
+
 ## [0.22.0] - 2026-12-30
 
 ### 新增
@@ -930,6 +947,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.23.0]: https://github.com/pengtang1024/docker-panel/compare/0.22.0...0.23.0
 [0.22.0]: https://github.com/pengtang1024/docker-panel/compare/0.21.0...0.22.0
 [0.21.0]: https://github.com/pengtang1024/docker-panel/compare/0.20.1...0.21.0
 [0.20.1]: https://github.com/pengtang1024/docker-panel/compare/0.20.0...0.20.1

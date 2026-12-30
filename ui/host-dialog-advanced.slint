@@ -1,0 +1,41 @@
+// host-dialog-advanced.slint — 主机弹窗「高级」页。
+import { Theme } from "theme.slint";
+import { HostsState } from "hosts-state.slint";
+import { VCenterText } from "components-align.slint";
+import { TextField, TextArea } from "components-form.slint";
+
+export component HostDialogAdvanced inherits VerticalLayout {
+    spacing: 8px;
+    VCenterText { text: @tr("Remote Docker socket"); font-size: Theme.fs; color: Theme.ink_2; }
+    TextField {
+        text <=> HostsState.form_socket;
+        placeholder: "/var/run/docker.sock";
+        font_family: Theme.mono;
+    }
+    VCenterText { text: @tr("Extra ssh_config options (one per line)"); font-size: Theme.fs; color: Theme.ink_2; }
+    TextArea {
+        text <=> HostsState.form_extra_options;
+        placeholder: "ServerAliveInterval 30\nCompression yes";
+        font_family: Theme.mono;
+        area_height: 124px;
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 6px;
+            VCenterText { text: @tr("Connect timeout (seconds)"); font-size: Theme.fs; color: Theme.ink_2; }
+            TextField {
+                text <=> HostsState.form_timeout;
+                placeholder: "8";
+            }
+        }
+        Rectangle { horizontal-stretch: 1; }
+    }
+    VCenterText {
+        text: @tr("Extra options are written inside this host's ssh_config block; Host, Match and Include are not allowed.");
+        font-size: Theme.fs_xs;
+        color: Theme.ink_3;
+        wrap: word-wrap;
+    }
+}

@@ -1,11 +1,6 @@
 // app.slint — 主窗口骨架
 // 布局：HorizontalLayout(Sidebar, VerticalLayout(PageHeader, 页面内容, FootBar)) + Drawer
 import { Theme } from "theme.slint";
-import { CardMenu } from "components-align.slint";
-import { MainArea } from "main-area.slint";
-import { FootBar } from "foot-bar.slint";
-import { DrawerLayer } from "drawer-layer.slint";
-import { Overlays } from "overlays.slint";
 import { DetailPair, LogRow } from "models.slint";
 import { AppActions } from "app-actions.slint";
 import { UpdateState } from "update-state.slint";
@@ -16,11 +11,14 @@ import { SshPromptState } from "ssh-prompt-state.slint";
 import { TerminalState } from "terminal-state.slint";
 import { SftpState } from "sftp-state.slint";
 import { TunnelState } from "tunnel-state.slint";
-import { Sidebar } from "sidebar.slint";
 import { MaterialTheme } from "material-theme.slint";
 import { MaterialPalette, MaterialSchemes } from "@material";
 import { Palette } from "std-widgets.slint";
 import { Layout } from "layout.slint";
+import { AppShortcuts } from "app-shortcuts.slint";
+import { AppContent } from "app-content.slint";
+import { AppDrawer } from "app-drawer.slint";
+import { AppOverlays } from "app-overlays.slint";
 // 再导出：Slint 只把「主文件导出的类型」暴露给 Rust（否则 AppActions 变成内部类型，
 // Rust 侧 ui.global::<AppActions>() 找不到符号）
 export { AppActions, UpdateState, SettingsState, UiState, HostsState, SshPromptState, TerminalState, SftpState, TunnelState }
@@ -87,10 +85,17 @@ export component MainWindow inherits Window {
     in-out property <int> theme_mode <=> Theme.theme_mode;
     in-out property <bool> system_dark <=> Theme.system_dark;
 
+    // —— 内部共享状态（子组件间的开关/聚焦计数，由 app-content / app-overlays 双向传递）——
+    in-out property <bool> sort_open: false;
+    in-out property <int> focus_tick: 0;
+
     // —— 全局状态 ——
     /// 日志流状态提示（重连中 / 已恢复 / 已停止）——独立通道，不占用底部状态栏
     /// 只喂抽屉工具栏，随抽屉一起留在根属性（UiState 只装列表工作区与底栏的显示态）
     in-out property <string> log_status: "";
+    in-out property <string> log_filter: "";
+    in-out property <int> log_matches: 0;
+    in-out property <int> log_total: 0;
 
     // —— 数据 ——
     // 日志行列表（虚拟化渲染：只实例化视口内的行）
@@ -156,301 +161,91 @@ export component MainWindow inherits Window {
     in-out property <string> confirm_data: "";
     in-out property <bool> confirm_destructive: true;
 
-    // —— 全局快捷键（capture 阶段拦截：必须是所有可聚焦元素的祖先，
-    //    否则捕获路径不含此 FocusScope，搜索框聚焦时收不到组合键）——
-    global-shortcuts := FocusScope {
-        width: 100%;
-        height: 100%;
-        capture-key-pressed(e) => {
-            if (root.view == 4) {
-                // 终端视图：按键全部交给终端，避免 Esc/Ctrl+C/Ctrl+R 等被全局快捷键吞掉
-                reject
-            } else if (e.modifiers.control) {
-                if (e.text == "k" && root.view <= 3) {
-                    main-area.focus_tick = main-area.focus_tick + 1;
-                    accept
-                } else if (e.text == "r") {
-                    if (root.view == 5) { AppActions.sftp_refresh(); }
-                    else if (root.view == 6) { AppActions.tunnel_refresh(); }
-                    else { AppActions.refresh(); }
-                    accept
-                } else if (e.text == "1" || e.text == "2" || e.text == "3" || e.text == "4"
-                    || e.text == "5" || e.text == "6" || e.text == "7") {
-                    if (e.text == "1") { root.view = 0; }
-                    else if (e.text == "2") { root.view = 1; }
-                    else if (e.text == "3") { root.view = 2; }
-                    else if (e.text == "4") { root.view = 3; }
-                    else if (e.text == "5") { root.view = 4; }
-                    else if (e.text == "6") { root.view = 5; }
-                    else { root.view = 6; }
-                    AppActions.set_view(root.view);
-                    accept
-                } else {
-                    reject
-                }
-            } else if (root.view <= 3 && e.text == "/") {
-                // spec 3.5：`/` 直接聚焦搜索框（已在搜索框内输入时由 TextInput 先消费）
-                main-area.focus_tick = main-area.focus_tick + 1;
-                accept
-            } else if (e.text == Key.Escape) {
-                main-area.sort_open = false;
-                CardMenu.close();
-                if (root.drawer_open || root.pull_open || root.cleanup_open || UpdateState.open || SettingsState.open) {
-                    root.drawer_open = false;
-                    root.pull_open = false;
-                    root.cleanup_open = false;
-                    UpdateState.open = false;
-                    SettingsState.open = false;
-                } else if (UiState.batch_count > 0) {
-                    // sel-mode 退出：清空多选 → 复选框随之隐藏
-                    AppActions.batch_clear();
-                    UiState.sel_mode = false;
-                } else if (UiState.sel_mode) {
-                    // sel-mode=true 但还没选任何项 → 直接退出
-                    UiState.sel_mode = false;
-                }
-                // 弹窗/抽屉被条件渲染移除后其内部焦点会悬空，把焦点收回全局快捷键层
-                global-shortcuts.focus();
-                accept
-            } else {
-                reject
-            }
+    // —— 窗口内容：快捷键 FocusScope 包裹主布局 + 抽屉 + 窗口级浮层 ——
+    global-shortcuts := AppShortcuts {
+        view: root.view;
+        drawer_open: root.drawer_open;
+        pull_open: root.pull_open;
+        cleanup_open: root.cleanup_open;
+        set_view(v) => { root.view = v; AppActions.set_view(v); }
+        focus_search => { root.focus_tick = root.focus_tick + 1; }
+        close_sort => { root.sort_open = false; }
+        close_overlays => {
+            root.drawer_open = false;
+            root.pull_open = false;
+            root.cleanup_open = false;
+            UpdateState.open = false;
+            SettingsState.open = false;
         }
 
-    // 根横向布局：主机栏 + 内容列（stretch:1）。抽屉是覆盖层、**不参与**这里的宽度分配，
-    // 所以抽屉开关不会改变内容列宽度（旧实现把抽屉当布局子元素 → 列表被挤窄、列宽跳动）。
-    HorizontalLayout {
-        width: 100%; height: 100%;
-        spacing: 0px;
-
-        // 统一侧栏：主机 + 资源/SSH 导航 + 全局工具入口
-        Sidebar {
-            view: root.view;
-            host_select(id) => { CardMenu.close(); AppActions.host_select(id); }
-            host_add => { AppActions.host_add_open(); }
-            host_menu(id, active, local, mx, my) => {
-                if (CardMenu.id == id) {
-                    CardMenu.close();
-                } else {
-                    CardMenu.kind = 5;
-                    CardMenu.host_active = active;
-                    CardMenu.host_local = local;
-                    CardMenu.mx = mx;
-                    CardMenu.my = my;
-                    CardMenu.id = id;
-                }
-            }
-            set_view(v) => { AppActions.set_view(v); }
-            theme_click => { AppActions.toggle_theme(); }
-            settings_click => { AppActions.settings_open(); }
-            update_click => { AppActions.update_check(); }
-            cleanup_click => { AppActions.cleanup(); }
+        // 根横向布局：主机栏 + 内容列（stretch:1）。抽屉是覆盖层、不参与宽度分配。
+        content := AppContent {
+            view <=> root.view;
+            filter <=> root.filter;
+            sort_field <=> root.sort_field;
+            sort_desc <=> root.sort_desc;
+            search_q <=> root.search_q;
+            focus_tick: root.focus_tick;
+            sort_open <=> root.sort_open;
         }
 
-        content-column := VerticalLayout {
-            horizontal-stretch: 1;
-            // 内容列始终独占剩余宽度；抽屉覆盖在它之上，不再要求它让位
-            min-width: 0px;
-            spacing: 0px;
-
-            // 页面内容：PageHeader + 容器筛选/批量条 + 资源/SSH 工作区收在 main-area.slint
-            main-area := MainArea {
-                horizontal-stretch: 1;
-                min-width: 0px;
-                view <=> root.view;
-                filter <=> root.filter;
-                sort_field <=> root.sort_field;
-                sort_desc <=> root.sort_desc;
-                search_q <=> root.search_q;
-                set_view(v) => { AppActions.set_view(v); }
-                search(val) => { AppActions.search(val); }
-                refresh_all => { AppActions.refresh(); }
-                pull_click => { AppActions.pull(); }
-                host_add => { AppActions.host_add_open(); }
-                set_filter(f) => { AppActions.set_filter(f); }
-                set_sort(f) => { AppActions.set_sort(f); }
-                set_sort_dir() => { AppActions.set_sort_dir(); }
-                compose_toggle(k) => { AppActions.compose_toggle(k); }
-                compose_start(k) => { CardMenu.close(); AppActions.compose_start(k); }
-                compose_restart(k) => { CardMenu.close(); AppActions.compose_restart(k); }
-                compose_logs(k) => { CardMenu.close(); AppActions.compose_logs(k); }
-                sort_images_pick(f) => { AppActions.sort_images(f); }
-                sort_networks_pick(f) => { AppActions.sort_networks(f); }
-                sort_volumes_pick(f) => { AppActions.sort_volumes(f); }
-                sel_toggle() => { UiState.sel_mode = UiState.sel_mode == false; if (UiState.sel_mode == false) { AppActions.batch_clear(); } }
-                batch_start => { AppActions.batch_start(); }
-                batch_stop => { AppActions.batch_stop(); }
-                batch_restart => { AppActions.batch_restart(); }
-                batch_remove => { AppActions.batch_remove(); }
-                batch_clear => { AppActions.batch_clear(); }
-                c_select(id) => { CardMenu.close(); AppActions.container_select(id); }
-                c_toggle(id) => { AppActions.container_toggle(id); }
-                c_restart(id) => { AppActions.container_restart(id); }
-                c_logs(id) => { AppActions.container_logs(id); }
-                c_remove(id) => { AppActions.container_remove(id); }
-                c_box(id) => { AppActions.container_toggle_select(id); }
-                i_select(id) => { CardMenu.close(); AppActions.image_select(id); }
-                i_run(id) => { AppActions.image_run(id); }
-                i_remove(id) => { AppActions.image_remove(id); }
-                i_box(id) => { AppActions.image_toggle_select(id); }
-                n_select(id) => { CardMenu.close(); AppActions.network_select(id); }
-                n_remove(id) => { AppActions.network_remove(id); }
-                n_box(id) => { AppActions.network_toggle_select(id); }
-                v_select(id) => { CardMenu.close(); AppActions.volume_select(id); }
-                v_remove(id) => { AppActions.volume_remove(id); }
-                v_box(id) => { AppActions.volume_toggle_select(id); }
-                terminal_open => { AppActions.terminal_open(); }
-                terminal_close => { AppActions.terminal_close(); }
-                terminal_key(text, ctrl, alt, shift) => { AppActions.terminal_key(text, ctrl, alt, shift); }
-                terminal_resized(w, h) => { AppActions.terminal_resized(w, h); }
-                terminal_new_tab => { AppActions.terminal_new_tab(); }
-                terminal_tab_select(id) => { AppActions.terminal_tab_select(id); }
-                terminal_copy => { AppActions.terminal_copy(); }
-                terminal_paste => { AppActions.terminal_paste(); }
-                terminal_clear => { AppActions.terminal_clear(); }
-                terminal_zoom(d) => { AppActions.terminal_zoom(d); }
-                terminal_scroll(d) => { AppActions.terminal_scroll(d); }
-                sftp_refresh => { AppActions.sftp_refresh(); }
-                sftp_up => { AppActions.sftp_up(); }
-                sftp_open => { AppActions.sftp_open(); }
-                sftp_row_click(name, is_dir) => { AppActions.sftp_row_click(name, is_dir); }
-                sftp_upload => { AppActions.sftp_upload(); }
-                sftp_download => { AppActions.sftp_download(); }
-                sftp_mkdir => { AppActions.sftp_mkdir(); }
-                sftp_rename => { AppActions.sftp_rename(); }
-                sftp_remove => { AppActions.sftp_remove(); }
-                sftp_chmod => { AppActions.sftp_chmod(); }
-                sftp_cancel => { AppActions.sftp_cancel(); }
-                sftp_cancel_job(id) => { AppActions.sftp_cancel_job(id); }
-                sftp_clear_jobs => { AppActions.sftp_clear_jobs(); }
-                sftp_toggle_hidden(value) => { AppActions.sftp_toggle_hidden(value); }
-                tunnel_refresh => { AppActions.tunnel_refresh(); }
-                tunnel_save => { AppActions.tunnel_save(); }
-                tunnel_start(id) => { AppActions.tunnel_start(id); }
-                tunnel_stop(id) => { AppActions.tunnel_stop(id); }
-                tunnel_delete(id) => { AppActions.tunnel_delete(id); }
-            }
-
-            FootBar {
-            }
+        // ====== 抽屉覆盖层 ======
+        if root.drawer_open : AppDrawer {
+            open <=> root.drawer_open;
+            win_width: root.width;
+            layer_width: root.drawer_w;
+            tab <=> root.drawer_tab;
+            log_follow <=> root.log_follow;
+            log_rows <=> root.log_rows;
+            log_status <=> root.log_status;
+            log_filter <=> root.log_filter;
+            log_matches <=> root.log_matches;
+            log_total <=> root.log_total;
+            title <=> root.drawer_title;
+            sub <=> root.drawer_sub;
+            tabs_visible <=> root.drawer_tabs;
+            log_only <=> root.drawer_log_only;
+            detail_rows <=> root.detail_rows;
+            env_rows <=> root.env_rows;
+            tag_cleanup_show <=> root.drawer_tag_cleanup_show;
+            tag_cleanup_hint <=> root.drawer_tag_cleanup_hint;
         }
 
-    }
-
-    // ====== 抽屉覆盖层 ======
-    // 浮在内容之上、**不参与**布局宽度分配：打开抽屉不会挤压列表、不会引起列宽跳动。
-    // 内部三层（点击外部关闭 / 投影渐变 / 抽屉本体）与交互语义见 drawer-layer.slint。
-    if root.drawer_open : DrawerLayer {
-        width: 100%;
-        height: 100%;
-        open <=> root.drawer_open;
-        win_width: root.width;
-        layer_width: root.drawer_w;
-        tab <=> root.drawer_tab;
-        log_follow <=> root.log_follow;
-        log_rows <=> root.log_rows;
-        log_status <=> root.log_status;
-        title <=> root.drawer_title;
-        sub <=> root.drawer_sub;
-        tabs_visible <=> root.drawer_tabs;
-        log_only <=> root.drawer_log_only;
-        detail_rows <=> root.detail_rows;
-        env_rows <=> root.env_rows;
-        tag_cleanup_show <=> root.drawer_tag_cleanup_show;
-        tag_cleanup_hint <=> root.drawer_tag_cleanup_hint;
-        close => { AppActions.drawer_close(); }
-        set_tab(t) => { AppActions.drawer_tab(t); }
-        log_follow_click => { AppActions.log_toggle_follow(); }
-        log_copy_click => { AppActions.log_copy(); }
-        log_clear_click => { AppActions.log_clear(); }
-        value_copy(v) => { AppActions.value_copy(v); }
-        tag_cleanup_click => { AppActions.drawer_tag_cleanup(); }
-    }
-
-    // 窗口级浮层（排序菜单 / 卡片菜单 / 弹窗 / 全局提示）：必须声明在内容布局之后
-    // （同层、后声明 → 在最上层），否则会被列表覆盖 / 裁掉。
-    // 布局无关的浮层收在 overlays.slint（R2：app.slint 正文 ≤300 行）。
-    Overlays {
-        sort_open <=> main-area.sort_open;
-        menu_x: main-area.menu_x;
-        menu_y: main-area.menu_y;
-        sort_field: root.sort_field;
-        sort_desc: root.sort_desc;
-        pull_open <=> root.pull_open;
-        pull_input <=> root.pull_input;
-        pull_busy <=> root.pull_busy;
-        pull_progress <=> root.pull_progress;
-        pull_status <=> root.pull_status;
-        cleanup_open <=> root.cleanup_open;
-        cleanup_stopped <=> root.cleanup_stopped;
-        cleanup_dangling <=> root.cleanup_dangling;
-        cleanup_unused_net <=> root.cleanup_unused_net;
-        cleanup_unused_vol <=> root.cleanup_unused_vol;
-        cleanup_unused_images <=> root.cleanup_unused_images;
-        cleanup_keep_latest <=> root.cleanup_keep_latest;
-        cleanup_cnt_stopped <=> root.cleanup_cnt_stopped;
-        cleanup_cnt_dangling <=> root.cleanup_cnt_dangling;
-        cleanup_cnt_unused_net <=> root.cleanup_cnt_unused_net;
-        cleanup_cnt_unused_vol <=> root.cleanup_cnt_unused_vol;
-        cleanup_cnt_unused_images <=> root.cleanup_cnt_unused_images;
-        cleanup_cnt_keep_latest <=> root.cleanup_cnt_keep_latest;
-        cleanup_result <=> root.cleanup_result;
-        cleanup_busy <=> root.cleanup_busy;
-        cleanup_hint <=> root.cleanup_hint;
-        confirm_open <=> root.confirm_open;
-        confirm_title <=> root.confirm_title;
-        confirm_body <=> root.confirm_body;
-        confirm_detail <=> root.confirm_detail;
-        confirm_primary <=> root.confirm_primary;
-        confirm_cancel_label <=> root.confirm_cancel_label;
-        confirm_destructive <=> root.confirm_destructive;
-        sort_pick(f) => { AppActions.set_sort(f); }
-        card_stop(id) => { AppActions.container_toggle(id); }
-        card_shell(id) => { AppActions.container_shell(id); }
-        card_logs(id) => { AppActions.container_logs(id); }
-        card_details(id) => {
-            if (CardMenu.kind == 1) { AppActions.image_select(id); }
-            else if (CardMenu.kind == 2) { AppActions.network_select(id); }
-            else { AppActions.volume_select(id); }
+        // 窗口级浮层（排序菜单 / 卡片菜单 / 弹窗 / 全局提示）：必须声明在内容布局之后
+        AppOverlays {
+            sort_open <=> root.sort_open;
+            menu_x: content.menu_x;
+            menu_y: content.menu_y;
+            sort_field: root.sort_field;
+            sort_desc: root.sort_desc;
+            pull_open <=> root.pull_open;
+            pull_input <=> root.pull_input;
+            pull_busy <=> root.pull_busy;
+            pull_progress <=> root.pull_progress;
+            pull_status <=> root.pull_status;
+            cleanup_open <=> root.cleanup_open;
+            cleanup_stopped <=> root.cleanup_stopped;
+            cleanup_dangling <=> root.cleanup_dangling;
+            cleanup_unused_net <=> root.cleanup_unused_net;
+            cleanup_unused_vol <=> root.cleanup_unused_vol;
+            cleanup_unused_images <=> root.cleanup_unused_images;
+            cleanup_keep_latest <=> root.cleanup_keep_latest;
+            cleanup_cnt_stopped <=> root.cleanup_cnt_stopped;
+            cleanup_cnt_dangling <=> root.cleanup_cnt_dangling;
+            cleanup_cnt_unused_net <=> root.cleanup_cnt_unused_net;
+            cleanup_cnt_unused_vol <=> root.cleanup_cnt_unused_vol;
+            cleanup_cnt_unused_images <=> root.cleanup_cnt_unused_images;
+            cleanup_cnt_keep_latest <=> root.cleanup_cnt_keep_latest;
+            cleanup_result <=> root.cleanup_result;
+            cleanup_busy <=> root.cleanup_busy;
+            cleanup_hint <=> root.cleanup_hint;
+            confirm_open <=> root.confirm_open;
+            confirm_title <=> root.confirm_title;
+            confirm_body <=> root.confirm_body;
+            confirm_detail <=> root.confirm_detail;
+            confirm_primary <=> root.confirm_primary;
+            confirm_cancel_label <=> root.confirm_cancel_label;
+            confirm_destructive <=> root.confirm_destructive;
         }
-        card_remove(id) => {
-            if (CardMenu.kind == 0) { AppActions.container_remove(id); }
-            else if (CardMenu.kind == 1) { AppActions.image_remove(id); }
-            else if (CardMenu.kind == 2) { AppActions.network_remove(id); }
-            else { AppActions.volume_remove(id); }
-        }
-        group_stop(id) => { AppActions.compose_stop(id); }
-        group_restart(id) => { AppActions.compose_restart(id); }
-        group_logs(id) => { AppActions.compose_logs(id); }
-        group_remove(id) => { AppActions.compose_remove(id); }
-        pull_close => { AppActions.pull_close(); }
-        pull_submit(v) => { AppActions.pull_submit(v); }
-        cleanup_close => { AppActions.cleanup_close(); }
-        cleanup_submit(a,b,c,d,e,f) => { AppActions.cleanup_submit(a,b,c,d,e,f); }
-        update_close => { AppActions.update_close(); }
-        update_check => { AppActions.update_check(); }
-        update_install => { AppActions.update_install(); }
-        update_open_page => { AppActions.update_open_page(); }
-        update_restart => { AppActions.update_restart(); }
-        update_set_auto_check(v) => { AppActions.update_set_auto_check(v); }
-        update_set_auto_install(v) => { AppActions.update_set_auto_install(v); }
-        update_set_auto_restart(v) => { AppActions.update_set_auto_restart(v); }
-        settings_close => { AppActions.settings_close(); }
-        set_theme(v) => { AppActions.set_theme(v); }
-        host_dialog_close => { AppActions.host_dialog_close(); }
-        host_test => { AppActions.host_test(); }
-        host_save => { AppActions.host_save(); }
-        host_delete => { AppActions.host_delete(); }
-        host_candidate_action(alias) => { AppActions.host_candidate_action(alias); }
-        host_menu_switch(id) => { AppActions.host_select(id); }
-        host_menu_reprobe(id) => { AppActions.host_reprobe(id); }
-        host_menu_edit(id) => { AppActions.host_edit_open(id); }
-        host_menu_remove(id) => { AppActions.host_remove(id); }
-        host_candidates_refresh => { AppActions.host_candidates_refresh(); }
-        ssh_prompt_confirm => { AppActions.ssh_prompt_confirm(); }
-        ssh_prompt_cancel => { AppActions.ssh_prompt_cancel(); }
-        confirm_confirm => { AppActions.confirm_confirm(); }
-        confirm_cancel => { AppActions.confirm_cancel(); }
-    }
     }
 }

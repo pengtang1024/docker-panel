@@ -14,7 +14,7 @@
 
 use std::rc::Rc;
 
-use slint::{Model, ModelRc, VecModel};
+use slint::{Model, ModelRc, SharedString, VecModel};
 
 use crate::slint_gen::{
     ContainerRow, DetailPair, HostCandidateRow, HostRow, ImageRow, LogRow, NetworkRow, VolumeRow,
@@ -128,9 +128,38 @@ pub fn logs_sync(sync: LogModelSync) -> ModelRc<LogRow> {
 }
 
 /// 清空日志行缓存模型（Clear / 切换容器时调用，须在 UI 线程）
+/// 日志关键字过滤（显示层）：大小写不敏感子串；空查询返回全部窗口行。
+pub fn filtered_log_rows(logs: &[String], filter: &str) -> Vec<LogRow> {
+    let q = filter.trim().to_lowercase();
+    logs.iter()
+        .filter(|line| q.is_empty() || line.to_lowercase().contains(&q))
+        .map(|line| LogRow {
+            text: SharedString::from(line.as_str()),
+        })
+        .collect()
+}
+
 pub fn clear_logs() -> ModelRc<LogRow> {
     LOGS.with(|m| {
         m.clear();
         ModelRc::from(Rc::clone(m))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn filtered_log_rows_matches_substring_ignoring_case() {
+        let logs = vec![
+            "GET /health 200".to_string(),
+            "ERROR database timeout".to_string(),
+            "warn: retry error".to_string(),
+        ];
+        assert_eq!(filtered_log_rows(&logs, "").len(), 3);
+        assert_eq!(filtered_log_rows(&logs, "ERROR").len(), 2);
+        assert_eq!(filtered_log_rows(&logs, "  timeout  ").len(), 1);
+        assert_eq!(filtered_log_rows(&logs, "nope").len(), 0);
+    }
 }

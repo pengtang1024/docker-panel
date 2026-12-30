@@ -1,0 +1,38 @@
+// host-dialog-header.slint — 主机弹窗头部：标题、副标题与关闭按钮。
+import { Theme } from "theme.slint";
+import { HostsState } from "hosts-state.slint";
+import { VCenterText } from "components-align.slint";
+import { TextButton } from "components-interact.slint";
+
+export component HostDialogHeader inherits Rectangle {
+    callback cancel();
+
+    height: 60px;
+    HorizontalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        alignment: space-between;
+        cross-axis-alignment: center;
+        VerticalLayout {
+            VCenterText {
+                text: HostsState.editing ? @tr("Edit Host") : @tr("Add Host");
+                font-size: Theme.fs_lg;
+                font-weight: 700;
+                color: Theme.ink;
+            }
+            VCenterText {
+                text: HostsState.form_is_local ? @tr("Local machine (connection settings are fixed)")
+                    : HostsState.editing ? @tr("Edit connection settings")
+                    : @tr("Pick a host from ~/.ssh/config or fill in the details");
+                font-size: Theme.fs;
+                color: Theme.ink_3;
+                overflow: elide;
+            }
+        }
+        TextButton {
+            label: @tr("Close");
+            ghost: true;
+            clicked => { root.cancel(); }
+        }
+    }
+}

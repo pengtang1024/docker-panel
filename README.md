@@ -87,7 +87,7 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 
 ### 2.3 右侧抽屉（详情 / 日志 / 环境）
 
-- 点击容器台账行 → inspect 详情（概览 / 资源 / 时间 / 网络 / 配置五组）+ 实时日志流（虚拟化列表，滚动窗口 2000 行）+ 环境变量 Tab（环境变量 / 端口映射 / 网络 / 挂载）
+- 点击容器台账行 → inspect 详情（概览 / 资源 / 时间 / 网络 / 配置五组）+ 实时日志流（虚拟化列表，滚动窗口 2000 行；工具栏支持关键字过滤、匹配计数/清空、无匹配空态；复制日志遵循当前过滤）+ 环境变量 Tab（环境变量 / 端口映射 / 网络 / 挂载）
 - 点击镜像 / 网络 / 卷行 → 对应资源详情（单页，无 Tab）
 
 ### 2.4 操作
@@ -274,6 +274,7 @@ cargo check --all-targets
 | `DOCKER_HOST` 为 tcp / http 明文地址 | 刻意不支持（安全边界）；本机 unix 与侧栏主机区里的 SSH 主机均可用 |
 | SFTP 传输并发 | 目录递归上传/下载与可见传输队列已支持，但队列当前为串行（一次一个任务），不支持并行上限配置 |
 | 容器 Shell | 通过 `docker exec -it <id> sh` 实现；依赖目标环境 `docker` CLI 与容器内 `sh`，无 shell 镜像（distroless）不可用；本机与 SSH 主机均支持 |
+| 日志过滤 | 只对当前 2000 行日志窗口做大小写不敏感子串过滤；不支持正则 / 历史全文检索；过滤词不持久化，切换资源后保留直到清空或应用退出 |
 | 隧道认证与进程模型 | 每条规则独立 `ssh -N` 进程，不共享 master；密码认证在未命中主机会话缓存时每条规则都会询问一次；应用被 systemd 单元回收时其 cgroup 内子进程随单元结束 |
 | ProxyJump 目标主机密钥发现 | 0.19.0 起跳板机（含链式跳板）首次/变更主机密钥会在应用内逐跳确认；但若目标主机仅经跳板可达且密钥未知，`ssh-keyscan` 无法直连目标，仍需先写入目标 `known_hosts`（或先在终端确认一次） |
 | SSH 主机要求远端装 `docker` CLI | bollard 的 ssh 传输在远端执行 `docker system dial-stdio`，纯 socket 转发在多数发行版默认被 sshd 禁用，因此不做端口转发备选 |
@@ -368,7 +369,7 @@ docker-panel/
 │   ├── prototype.html      # HTML 视觉原型（可运行的交互/视觉演示，非上线产物）
 │   └── PROTOTYPE_SPEC.md   # 原型设计定稿：Slint 落地的唯一视觉与交互规范源（对应 prototype.html）
 │
-├── src/                    # Rust 层（R2 口径实测：3 个文件正文 > 300 行待拆分——src/ui_update/tests.rs 326 / src/event_watch.rs 305 / src/update/version.rs 305；其余均合规）
+├── src/                    # Rust 层（R2 口径实测：全仓 src/**/*.rs 与 ui/**/*.slint 正文均 ≤300；大文件已拆为目录模块/子文件）
 │   ├── main.rs             # 组装入口：CLI 参数（--version/-V/--help/--status）→ 单实例锁 → i18n → AppState → MainWindow → consumer/bootstrap 启动 → ui.run() → 优雅退出
 │   ├── cli.rs              # 命令行参数解析（纯函数 + 单测）：--version / -V / --help / --status；未知参数照常启动 GUI
 │   ├── single_instance.rs  # 单实例锁（抽象 socket 互斥 + 文件 socket raise IPC；锁文件被删仍拦截，陈旧锁自动清理，Drop 时释放）
@@ -379,13 +380,13 @@ docker-panel/
 │   ├── theme.rs            # 系统主题检测（gsettings / GTK settings.ini）
 │   ├── lock.rs             # 共享状态锁中毒诊断（poison / acquire，禁止静默吞掉）
 │   ├── format.rs           # 中立格式化工具（format_bytes，UI 与 Docker 层共用）
-│   ├── consumer.rs         # consumer 线程：分批 drain + 120ms UI 节流 + 变化区域重建（列表刷新由 event_watch 事件驱动）
-│   ├── event_watch.rs      # Docker /events 订阅：噪声黑名单过滤 + 400ms 合并 + 断流退避重连（列表刷新唯一来源；连接建立补一次全量刷新，空闲零请求）
-│   ├── consumer/throttle.rs # UI 节流窗口（常规 120ms / 纯日志 250ms，从 consumer.rs 拆出）
-│   ├── bootstrap.rs        # 6s stats 采样 interval（整轮一次投递） + 首屏四列表加载 + inspect 首容器 + 守护进程版本查询（独立任务）
-│   ├── models.rs           # Msg(+StatsBatch/LogBatch/DockerVersion/UpdateCheckDone/UpdateProgress/UpdateDone) / ContainerInfo / ImageInfo / ContainerDetail / ResourceSort 等
+│   ├── consumer/           # consumer 线程：分批 drain + UI 节流 + 变化区域重建（mod / snapshot / log / sessions / ui / throttle）
+│   ├── event_watch/        # Docker /events 订阅：噪声黑名单过滤 + 双沿合并 + 断流退避重连（mod / filter / debounce）
+│   ├── consumer/throttle.rs # UI 节流窗口（常规 8ms / 日志混批 120ms / 纯日志 250ms）
+│   ├── bootstrap/          # 6s stats / 30s 磁盘采样 + 首屏加载 + 主题监听（mod / initial_load / theme_monitor）
+│   ├── models/             # 数据结构与消息（mod / resource / image_tags / msg / view / sort / update）
 │   ├── models/update.rs    # 自动更新类型：UpdateInfo / InstallPlan / UnsupportedReason（models 层，避免反向依赖）
-│   ├── ui_state.rs         # AppState 骨架 + 四列表刷新（去重/超时）+ cleanup_counts + persist
+│   ├── ui_state/           # AppState 与状态子模块（mod / log / log_sync / follow_state / refresh / rows_epoch / update / config_io / selection / cleanup / tests）
 │   ├── ui_state/log.rs     # 日志面板状态：滚动窗口 + 跟随流账本（14 字段）
 │   ├── ui_state/update.rs  # 自动更新状态：检查结果 / 进度 / 双向 busy 标志
 │   ├── ui_state/follow_state.rs # 日志跟随状态机：单容器 / 分组合并日志的建流、Clear、幂等判定
@@ -405,7 +406,7 @@ docker-panel/
 │   ├── ui_update/update.rs # 自动更新消息 → AppState / DrainResult（从 ui_update 拆出，满足 R2）
 │   ├── ui_apply.rs         # apply_drawer / refresh_lists_now / clear_log_panel / clear_log_status / toast
 │   ├── batch.rs            # BatchState 多选状态
-│   ├── callbacks.rs        # 回调绑定中枢 + restore_config
+│   ├── callbacks/          # 回调绑定中枢 + restore_config（mod / top_bar / sub_bar / dialogs / confirm_dialog）
 │   ├── callbacks_container.rs  # AppActions container_* 回调
 │   ├── callbacks_drawer.rs     # 抽屉 Tab 切换（日志 Tab 触发 ensure_follow）+ 跟随/复制/清空
 │   ├── callbacks_image.rs      # AppActions image_* 回调
@@ -462,7 +463,7 @@ docker-panel/
 │   └── docker-panel.svg
 ├── material-1.1.0/         # Slint Material Components（第三方，MIT / SixtyFPS GmbH）
 ├── vendor/bollard/         # bollard 0.22.0 本地补丁（第三方，Apache-2.0；只加 SshOptions::with_remote_command）
-├── vendor/i-slint-backend-winit/ # Slint 1.19.1 winit 后端本地补丁（zbus 6.9 适配，Slint 许可）
+├── vendor/i-slint-backend-winit/ # Slint 1.19.1 winit 后端本地补丁（zbus 6 适配，锁 6.10.0；Slint 许可）
 ├── licenses/               # 第三方许可全文（Apache-2.0 / BSD / ISC / Zlib / Unicode / Slint RF）
 ├── LICENSE                 # 自有代码 MIT
 ├── LICENSING.md            # 许可选择记录（Slint Royalty-free 2.0）

@@ -1,0 +1,64 @@
+// app-drawer.slint — 抽屉覆盖层装配（属性转发 + 动作直连 AppActions）
+//
+// 浮在内容之上、不参与布局宽度分配：打开抽屉不会挤压列表、不会引起列宽跳动。
+// 内部三层（点击外部关闭 / 投影渐变 / 抽屉本体）与交互语义见 drawer-layer.slint。
+import { DrawerLayer } from "drawer-layer.slint";
+import { DetailPair, LogRow } from "models.slint";
+import { AppActions } from "app-actions.slint";
+
+export component AppDrawer inherits Rectangle {
+    in-out property <bool> open: false;
+    /// 窗口宽度：用于右对齐定位与判断是否还留有"外部"可点击区域
+    in property <length> win_width: 1280px;
+    /// 抽屉宽度（唯一真相源来自 app.slint.drawer_w）
+    in property <length> layer_width: 400px;
+    in-out property <int> tab: 0;
+    in-out property <bool> log_follow: true;
+    in-out property <[LogRow]> log_rows: [];
+    in-out property <string> log_status: "";
+    in-out property <string> log_filter: "";
+    in-out property <int> log_matches: 0;
+    in-out property <int> log_total: 0;
+    in-out property <string> title: "";
+    in-out property <string> sub: "";
+    in-out property <bool> tabs_visible: true;
+    in-out property <bool> log_only: false;
+    in-out property <[DetailPair]> detail_rows: [];
+    in-out property <[DetailPair]> env_rows: [];
+    in-out property <bool> tag_cleanup_show: false;
+    in-out property <string> tag_cleanup_hint: "";
+
+    width: 100%;
+    height: 100%;
+
+    DrawerLayer {
+        width: 100%;
+        height: 100%;
+        open <=> root.open;
+        win_width: root.win_width;
+        layer_width: root.layer_width;
+        tab <=> root.tab;
+        log_follow <=> root.log_follow;
+        log_rows <=> root.log_rows;
+        log_status <=> root.log_status;
+        log_filter <=> root.log_filter;
+        log_matches <=> root.log_matches;
+        log_total <=> root.log_total;
+        title <=> root.title;
+        sub <=> root.sub;
+        tabs_visible <=> root.tabs_visible;
+        log_only <=> root.log_only;
+        detail_rows <=> root.detail_rows;
+        env_rows <=> root.env_rows;
+        tag_cleanup_show <=> root.tag_cleanup_show;
+        tag_cleanup_hint <=> root.tag_cleanup_hint;
+        close => { AppActions.drawer_close(); }
+        set_tab(t) => { AppActions.drawer_tab(t); }
+        log_follow_click => { AppActions.log_toggle_follow(); }
+        log_copy_click => { AppActions.log_copy(); }
+        log_clear_click => { AppActions.log_clear(); }
+        log_filter_change(v) => { AppActions.log_filter(v); }
+        value_copy(v) => { AppActions.value_copy(v); }
+        tag_cleanup_click => { AppActions.drawer_tag_cleanup(); }
+    }
+}

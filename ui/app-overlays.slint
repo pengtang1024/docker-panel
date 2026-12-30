@@ -1,0 +1,133 @@
+// app-overlays.slint — 窗口级浮层装配（属性转发 + 动作直连 AppActions）
+//
+// 浮层必须声明在内容布局之后（同层、后声明 → 在最上层），否则会被列表覆盖 / 裁掉。
+// 布局无关的浮层本体收在 overlays.slint（R2：单文件正文 ≤300 行）。
+import { CardMenu } from "components-align.slint";
+import { AppActions } from "app-actions.slint";
+import { Overlays } from "overlays.slint";
+
+export component AppOverlays inherits Rectangle {
+    // —— 排序菜单 ——
+    in-out property <bool> sort_open: false;
+    in property <length> menu_x: 0;
+    in property <length> menu_y: 0;
+    in property <int> sort_field: 0;
+    in property <bool> sort_desc: true;
+    // —— 拉取弹窗 ——
+    in-out property <bool> pull_open: false;
+    in-out property <string> pull_input: "";
+    in-out property <bool> pull_busy: false;
+    in-out property <int> pull_progress: 0;
+    in-out property <string> pull_status: "";
+    // —— 清理弹窗 ——
+    in-out property <bool> cleanup_open: false;
+    in-out property <bool> cleanup_stopped: true;
+    in-out property <bool> cleanup_dangling: true;
+    in-out property <bool> cleanup_unused_net: false;
+    in-out property <bool> cleanup_unused_vol: false;
+    in-out property <bool> cleanup_unused_images: true;
+    in-out property <bool> cleanup_keep_latest: true;
+    in-out property <string> cleanup_cnt_stopped: "";
+    in-out property <string> cleanup_cnt_dangling: "";
+    in-out property <string> cleanup_cnt_unused_net: "";
+    in-out property <string> cleanup_cnt_unused_vol: "";
+    in-out property <string> cleanup_cnt_unused_images: "";
+    in-out property <string> cleanup_cnt_keep_latest: "";
+    in-out property <string> cleanup_result: "";
+    in-out property <bool> cleanup_busy: false;
+    in-out property <string> cleanup_hint: "";
+    // —— 统一确认弹窗 ——
+    in-out property <bool> confirm_open: false;
+    in-out property <string> confirm_title: "";
+    in-out property <string> confirm_body: "";
+    in-out property <string> confirm_detail: "";
+    in-out property <string> confirm_primary: "";
+    in-out property <string> confirm_cancel_label: "";
+    in-out property <bool> confirm_destructive: true;
+
+    width: 100%;
+    height: 100%;
+
+    Overlays {
+        sort_open <=> root.sort_open;
+        menu_x: root.menu_x;
+        menu_y: root.menu_y;
+        sort_field: root.sort_field;
+        sort_desc: root.sort_desc;
+        pull_open <=> root.pull_open;
+        pull_input <=> root.pull_input;
+        pull_busy <=> root.pull_busy;
+        pull_progress <=> root.pull_progress;
+        pull_status <=> root.pull_status;
+        cleanup_open <=> root.cleanup_open;
+        cleanup_stopped <=> root.cleanup_stopped;
+        cleanup_dangling <=> root.cleanup_dangling;
+        cleanup_unused_net <=> root.cleanup_unused_net;
+        cleanup_unused_vol <=> root.cleanup_unused_vol;
+        cleanup_unused_images <=> root.cleanup_unused_images;
+        cleanup_keep_latest <=> root.cleanup_keep_latest;
+        cleanup_cnt_stopped <=> root.cleanup_cnt_stopped;
+        cleanup_cnt_dangling <=> root.cleanup_cnt_dangling;
+        cleanup_cnt_unused_net <=> root.cleanup_cnt_unused_net;
+        cleanup_cnt_unused_vol <=> root.cleanup_cnt_unused_vol;
+        cleanup_cnt_unused_images <=> root.cleanup_cnt_unused_images;
+        cleanup_cnt_keep_latest <=> root.cleanup_cnt_keep_latest;
+        cleanup_result <=> root.cleanup_result;
+        cleanup_busy <=> root.cleanup_busy;
+        cleanup_hint <=> root.cleanup_hint;
+        confirm_open <=> root.confirm_open;
+        confirm_title <=> root.confirm_title;
+        confirm_body <=> root.confirm_body;
+        confirm_detail <=> root.confirm_detail;
+        confirm_primary <=> root.confirm_primary;
+        confirm_cancel_label <=> root.confirm_cancel_label;
+        confirm_destructive <=> root.confirm_destructive;
+        sort_pick(f) => { AppActions.set_sort(f); }
+        card_stop(id) => { AppActions.container_toggle(id); }
+        card_shell(id) => { AppActions.container_shell(id); }
+        card_logs(id) => { AppActions.container_logs(id); }
+        card_details(id) => {
+            if (CardMenu.kind == 1) { AppActions.image_select(id); }
+            else if (CardMenu.kind == 2) { AppActions.network_select(id); }
+            else { AppActions.volume_select(id); }
+        }
+        card_remove(id) => {
+            if (CardMenu.kind == 0) { AppActions.container_remove(id); }
+            else if (CardMenu.kind == 1) { AppActions.image_remove(id); }
+            else if (CardMenu.kind == 2) { AppActions.network_remove(id); }
+            else { AppActions.volume_remove(id); }
+        }
+        group_stop(id) => { AppActions.compose_stop(id); }
+        group_restart(id) => { AppActions.compose_restart(id); }
+        group_logs(id) => { AppActions.compose_logs(id); }
+        group_remove(id) => { AppActions.compose_remove(id); }
+        pull_close => { AppActions.pull_close(); }
+        pull_submit(v) => { AppActions.pull_submit(v); }
+        cleanup_close => { AppActions.cleanup_close(); }
+        cleanup_submit(a,b,c,d,e,f) => { AppActions.cleanup_submit(a,b,c,d,e,f); }
+        update_close => { AppActions.update_close(); }
+        update_check => { AppActions.update_check(); }
+        update_install => { AppActions.update_install(); }
+        update_open_page => { AppActions.update_open_page(); }
+        update_restart => { AppActions.update_restart(); }
+        update_set_auto_check(v) => { AppActions.update_set_auto_check(v); }
+        update_set_auto_install(v) => { AppActions.update_set_auto_install(v); }
+        update_set_auto_restart(v) => { AppActions.update_set_auto_restart(v); }
+        settings_close => { AppActions.settings_close(); }
+        set_theme(v) => { AppActions.set_theme(v); }
+        host_dialog_close => { AppActions.host_dialog_close(); }
+        host_test => { AppActions.host_test(); }
+        host_save => { AppActions.host_save(); }
+        host_delete => { AppActions.host_delete(); }
+        host_candidate_action(alias) => { AppActions.host_candidate_action(alias); }
+        host_menu_switch(id) => { AppActions.host_select(id); }
+        host_menu_reprobe(id) => { AppActions.host_reprobe(id); }
+        host_menu_edit(id) => { AppActions.host_edit_open(id); }
+        host_menu_remove(id) => { AppActions.host_remove(id); }
+        host_candidates_refresh => { AppActions.host_candidates_refresh(); }
+        ssh_prompt_confirm => { AppActions.ssh_prompt_confirm(); }
+        ssh_prompt_cancel => { AppActions.ssh_prompt_cancel(); }
+        confirm_confirm => { AppActions.confirm_confirm(); }
+        confirm_cancel => { AppActions.confirm_cancel(); }
+    }
+}

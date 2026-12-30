@@ -6,14 +6,16 @@
 import { Theme } from "theme.slint";
 import { HostsState } from "hosts-state.slint";
 import { VCenterText } from "components-align.slint";
-import { TextField, TextArea } from "components-form.slint";
-import { IconBtn, TextButton } from "components-interact.slint";
+import { TextField } from "components-form.slint";
 import { DialogShell } from "components-dialog.slint";
-import { ScrollView } from "@material";
-import { CandidateRow, ChoiceTile } from "host-dialog-parts.slint";
+import { HostDialogHeader } from "host-dialog-header.slint";
+import { HostDialogTabs } from "host-dialog-tabs.slint";
+import { HostDialogImport } from "host-dialog-import.slint";
+import { HostDialogConnection } from "host-dialog-connection.slint";
+import { HostDialogAuth } from "host-dialog-auth.slint";
+import { HostDialogAdvanced } from "host-dialog-advanced.slint";
+import { HostDialogFooter } from "host-dialog-footer.slint";
 
-// 候选行：点行把别名填进表单并跳到「连接」页，右侧按钮按状态做「检测 / 添加并连接 / 重试 / 打开」。
-// TouchArea 必须声明在内容布局之前，否则会盖住布局内的按钮热区（规范 #19）。
 export component HostDialog inherits DialogShell {
     open: HostsState.dialog_open;
     card_width: 580px;
@@ -37,35 +39,8 @@ export component HostDialog inherits DialogShell {
         height: 100%;
 
         // Header
-        Rectangle {
-            height: 60px;
-            HorizontalLayout {
-                padding-left: 20px;
-                padding-right: 20px;
-                alignment: space-between;
-                cross-axis-alignment: center;
-                VerticalLayout {
-                    VCenterText {
-                        text: HostsState.editing ? @tr("Edit Host") : @tr("Add Host");
-                        font-size: Theme.fs_lg;
-                        font-weight: 700;
-                        color: Theme.ink;
-                    }
-                    VCenterText {
-                        text: HostsState.form_is_local ? @tr("Local machine (connection settings are fixed)")
-                            : HostsState.editing ? @tr("Edit connection settings")
-                            : @tr("Pick a host from ~/.ssh/config or fill in the details");
-                        font-size: Theme.fs;
-                        color: Theme.ink_3;
-                        overflow: elide;
-                    }
-                }
-                TextButton {
-                    label: @tr("Close");
-                    ghost: true;
-                    clicked => { root.cancel(); }
-                }
-            }
+        HostDialogHeader {
+            cancel => { root.cancel(); }
         }
 
         Rectangle { height: 1px; background: Theme.line; }
@@ -77,32 +52,8 @@ export component HostDialog inherits DialogShell {
             spacing: 12px;
 
             // 页签（本机主机只有名称，不需要页签）
-            if HostsState.form_is_local == false : HorizontalLayout {
-                spacing: 4px;
-                if HostsState.editing == false : ChoiceTile {
-                    label: @tr("Import");
-                    selected: root.tab == 0;
-                    horizontal-stretch: 1;
-                    clicked => { HostsState.form_tab = 0; }
-                }
-                ChoiceTile {
-                    label: @tr("Connection");
-                    selected: root.tab == 1;
-                    horizontal-stretch: 1;
-                    clicked => { HostsState.form_tab = 1; }
-                }
-                ChoiceTile {
-                    label: @tr("Auth");
-                    selected: root.tab == 2;
-                    horizontal-stretch: 1;
-                    clicked => { HostsState.form_tab = 2; }
-                }
-                ChoiceTile {
-                    label: @tr("Advanced");
-                    selected: root.tab == 3;
-                    horizontal-stretch: 1;
-                    clicked => { HostsState.form_tab = 3; }
-                }
+            if HostsState.form_is_local == false : HostDialogTabs {
+                tab: root.tab;
             }
 
             // 本机：只有名称
@@ -116,210 +67,19 @@ export component HostDialog inherits DialogShell {
             }
 
             // 导入页（仅新增）
-            if HostsState.form_is_local == false && HostsState.editing == false && root.tab == 0 : VerticalLayout {
-                spacing: 10px;
-                HorizontalLayout {
-                    spacing: 6px;
-                    cross-axis-alignment: center;
-                    VCenterText {
-                        text: @tr("{0} hosts found in ~/.ssh/config", HostsState.candidates.length);
-                        font-size: Theme.fs;
-                        font-weight: 600;
-                        color: Theme.ink_2;
-                        horizontal-stretch: 1;
-                    }
-                    IconBtn {
-                        icon_name: "refresh";
-                        flat: true;
-                        size: 22px;
-                        icon_size: 12px;
-                        tip: @tr("Refresh");
-                        clicked => { root.candidates_refresh(); }
-                    }
-                }
-
-                if HostsState.candidates.length > 0 : Rectangle {
-                    height: 240px;
-                    border-radius: Theme.r_md;
-                    background: Theme.bg;
-                    border-width: 1px;
-                    border-color: Theme.line;
-                    clip: true;
-
-                    sv := ScrollView {
-                        width: 100%;
-                        height: 100%;
-                        vertical-scrollbar-policy: as-needed;
-                        horizontal-scrollbar-policy: always-off;
-                        content_width: self.visible_width;
-                        content_height: HostsState.candidates.length * 60px;
-                        mouse_drag_pan_enabled: false;
-
-                        VerticalLayout {
-                            width: sv.visible_width;
-                            for cand in HostsState.candidates : CandidateRow {
-                                width: parent.width;
-                                candidate: cand;
-                                selected: HostsState.form_destination == cand.destination;
-                                action => { root.candidate_action(cand.key); }
-                            }
-                        }
-                    }
-                }
-
-                if HostsState.candidates.length == 0 : VCenterText {
-                    text: @tr("No host aliases found in ~/.ssh/config. Fill in the details below.");
-                    font-size: Theme.fs_sm;
-                    color: Theme.ink_3;
-                    wrap: word-wrap;
-                }
-
-                TextButton {
-                    label: @tr("Manual connection");
-                    ghost: true;
-                    clicked => { HostsState.form_tab = 1; }
-                }
+            if HostsState.form_is_local == false && HostsState.editing == false && root.tab == 0 : HostDialogImport {
+                candidate_action(key) => { root.candidate_action(key); }
+                candidates_refresh => { root.candidates_refresh(); }
             }
 
             // 连接页
-            if HostsState.form_is_local == false && root.tab == 1 : VerticalLayout {
-                spacing: 8px;
-                VCenterText { text: @tr("Host name"); font-size: Theme.fs; color: Theme.ink_2; }
-                TextField {
-                    text <=> HostsState.form_label;
-                    placeholder: @tr("Leave empty to use the SSH target");
-                }
-                VCenterText { text: @tr("SSH target"); font-size: Theme.fs; color: Theme.ink_2; }
-                TextField {
-                    text <=> HostsState.form_destination;
-                    placeholder: @tr("user@host, ~/.ssh/config alias, or a pasted ssh command");
-                }
-                HorizontalLayout {
-                    spacing: 10px;
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 6px;
-                        VCenterText { text: @tr("User (optional)"); font-size: Theme.fs; color: Theme.ink_2; }
-                        TextField {
-                            text <=> HostsState.form_user;
-                            placeholder: @tr("Leave empty to follow ssh config");
-                        }
-                    }
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 6px;
-                        VCenterText { text: @tr("Port"); font-size: Theme.fs; color: Theme.ink_2; }
-                        TextField {
-                            text <=> HostsState.form_port;
-                            placeholder: "22";
-                        }
-                    }
-                }
-                VCenterText { text: @tr("ProxyJump (optional)"); font-size: Theme.fs; color: Theme.ink_2; }
-                TextField {
-                    text <=> HostsState.form_proxy_jump;
-                    placeholder: @tr("bastion or user@host:port");
-                }
-            }
+            if HostsState.form_is_local == false && root.tab == 1 : HostDialogConnection { }
 
             // 认证页
-            if HostsState.form_is_local == false && root.tab == 2 : VerticalLayout {
-                spacing: 8px;
-                VCenterText { text: @tr("Authentication method"); font-size: Theme.fs; color: Theme.ink_2; }
-                HorizontalLayout {
-                    spacing: 6px;
-                    ChoiceTile {
-                        label: @tr("Auto");
-                        selected: HostsState.form_auth == 0;
-                        horizontal-stretch: 1;
-                        clicked => { HostsState.form_auth = 0; }
-                    }
-                    ChoiceTile {
-                        label: @tr("Agent");
-                        selected: HostsState.form_auth == 1;
-                        horizontal-stretch: 1;
-                        clicked => { HostsState.form_auth = 1; }
-                    }
-                    ChoiceTile {
-                        label: @tr("Key");
-                        selected: HostsState.form_auth == 2;
-                        horizontal-stretch: 1;
-                        clicked => { HostsState.form_auth = 2; }
-                    }
-                }
-                HorizontalLayout {
-                    spacing: 6px;
-                    ChoiceTile {
-                        label: @tr("Password");
-                        selected: HostsState.form_auth == 3;
-                        horizontal-stretch: 1;
-                        clicked => { HostsState.form_auth = 3; }
-                    }
-                    ChoiceTile {
-                        label: @tr("Keyboard-interactive");
-                        selected: HostsState.form_auth == 4;
-                        horizontal-stretch: 1;
-                        clicked => { HostsState.form_auth = 4; }
-                    }
-                }
-                VCenterText { text: @tr("Private key paths (one per line, optional)"); font-size: Theme.fs; color: Theme.ink_2; }
-                TextArea {
-                    text <=> HostsState.form_identity;
-                    placeholder: "~/.ssh/id_ed25519";
-                    font_family: Theme.mono;
-                    area_height: 76px;
-                }
-                VCenterText { text: @tr("Certificate files (one per line, optional)"); font-size: Theme.fs; color: Theme.ink_2; }
-                TextArea {
-                    text <=> HostsState.form_certificates;
-                    placeholder: "~/.ssh/id_ed25519-cert.pub";
-                    font_family: Theme.mono;
-                    area_height: 52px;
-                }
-                VCenterText {
-                    text: @tr("Passwords and passphrases are requested in the app and only kept in memory for this session. Unknown host keys are confirmed in the app before connecting.");
-                    font-size: Theme.fs_xs;
-                    color: Theme.ink_3;
-                    wrap: word-wrap;
-                }
-            }
+            if HostsState.form_is_local == false && root.tab == 2 : HostDialogAuth { }
 
             // 高级页
-            if HostsState.form_is_local == false && root.tab == 3 : VerticalLayout {
-                spacing: 8px;
-                VCenterText { text: @tr("Remote Docker socket"); font-size: Theme.fs; color: Theme.ink_2; }
-                TextField {
-                    text <=> HostsState.form_socket;
-                    placeholder: "/var/run/docker.sock";
-                    font_family: Theme.mono;
-                }
-                VCenterText { text: @tr("Extra ssh_config options (one per line)"); font-size: Theme.fs; color: Theme.ink_2; }
-                TextArea {
-                    text <=> HostsState.form_extra_options;
-                    placeholder: "ServerAliveInterval 30\nCompression yes";
-                    font_family: Theme.mono;
-                    area_height: 124px;
-                }
-                HorizontalLayout {
-                    spacing: 10px;
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 6px;
-                        VCenterText { text: @tr("Connect timeout (seconds)"); font-size: Theme.fs; color: Theme.ink_2; }
-                        TextField {
-                            text <=> HostsState.form_timeout;
-                            placeholder: "8";
-                        }
-                    }
-                    Rectangle { horizontal-stretch: 1; }
-                }
-                VCenterText {
-                    text: @tr("Extra options are written inside this host's ssh_config block; Host, Match and Include are not allowed.");
-                    font-size: Theme.fs_xs;
-                    color: Theme.ink_3;
-                    wrap: word-wrap;
-                }
-            }
+            if HostsState.form_is_local == false && root.tab == 3 : HostDialogAdvanced { }
 
             // 占位：把页脚固定在弹窗底部（旧布局同样依赖这个 spacer）
             Rectangle { vertical-stretch: 1; }
@@ -345,48 +105,12 @@ export component HostDialog inherits DialogShell {
         Rectangle { height: 1px; background: Theme.line; }
 
         // Footer
-        Rectangle {
-            height: 58px;
-            HorizontalLayout {
-                padding-left: 20px;
-                padding-right: 20px;
-                spacing: 8px;
-                alignment: end;
-                cross-axis-alignment: center;
-
-                if HostsState.editing && HostsState.form_is_local == false : TextButton {
-                    label: HostsState.form_confirm_delete ? @tr("Confirm Remove") : @tr("Remove");
-                    danger: true;
-                    enabled: HostsState.form_busy == false;
-                    clicked => {
-                        if (HostsState.form_confirm_delete) {
-                            root.delete();
-                        } else {
-                            HostsState.form_confirm_delete = true;
-                        }
-                    }
-                }
-
-                Rectangle { horizontal-stretch: 1; }
-
-                TextButton {
-                    label: @tr("Test Connection");
-                    outline: true;
-                    enabled: HostsState.form_busy == false && root.can_submit && HostsState.form_is_local == false;
-                    clicked => { root.test(); }
-                }
-                TextButton {
-                    label: @tr("Cancel");
-                    ghost: true;
-                    clicked => { root.cancel(); }
-                }
-                TextButton {
-                    label: HostsState.form_busy ? @tr("Saving…") : @tr("Save");
-                    filled: true;
-                    enabled: HostsState.form_busy == false && root.can_submit;
-                    clicked => { root.save(); }
-                }
-            }
+        HostDialogFooter {
+            can_submit: root.can_submit;
+            cancel => { root.cancel(); }
+            test => { root.test(); }
+            save => { root.save(); }
+            delete => { root.delete(); }
         }
     }
 }

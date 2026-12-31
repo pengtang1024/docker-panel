@@ -40,10 +40,10 @@ component VolumeRowView inherits Rectangle {
         cross-axis-alignment: center;
 
         // 多选 checkbox
-        Rectangle {
-            width: 18px; height: 18px;
-            if root.sel_mode : CheckCell {
-                width: 18px; height: 18px;
+        if root.sel_mode : Rectangle {
+            width: ListCols.check_w; height: 18px;
+            CheckCell {
+                width: ListCols.check_w; height: 18px;
                 box: 18px;
                 checked: root.data.is_selected;
                 toggled => { root.box(root.data.name); }
@@ -83,7 +83,6 @@ component VolumeRowView inherits Rectangle {
 
 export component VolumeList inherits TableShell {
     in-out property <[VolumeRow]> rows: [];
-    in property <bool> sel_mode: false;
 
     callback select(string);
     callback box(string);

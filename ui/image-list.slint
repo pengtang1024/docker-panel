@@ -54,10 +54,10 @@ component ImageRowView inherits Rectangle {
         cross-axis-alignment: center;
 
         // 多选 checkbox
-        Rectangle {
-            width: 18px; height: 18px;
-            if root.sel_mode : CheckCell {
-                width: 18px; height: 18px;
+        if root.sel_mode : Rectangle {
+            width: ListCols.check_w; height: 18px;
+            CheckCell {
+                width: ListCols.check_w; height: 18px;
                 box: 18px;
                 checked: root.data.is_selected;
                 toggled => { root.box(root.data.id); }
@@ -134,7 +134,6 @@ component ImageRowView inherits Rectangle {
 
 export component ImageList inherits TableShell {
     in-out property <[ImageRow]> rows: [];
-    in property <bool> sel_mode: false;
 
     callback select(string);
     callback run(string);

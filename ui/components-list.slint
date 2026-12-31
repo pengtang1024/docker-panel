@@ -13,6 +13,7 @@ export global ListCols {
     out property <length> gap: 14px;      // 列间距
     out property <length> pad_x: 24px;    // 左右内边距
     out property <length> scrollbar_slot: 8px; // 滚动条槽（表头在滚动区外，要额外让出）
+    out property <length> check_w: 18px;   // 多选列宽（选中模式下行首勾选框，表头留同宽占位）
     out property <length> row_h: 34px;    // 行高
     out property <length> head_h: 32px;   // 表头行高
 }
@@ -114,6 +115,8 @@ export component ListHeadCell inherits Rectangle {
 ///
 /// ⚠️ Slint 不允许前向引用：本组件依赖 ListHeadCell，必须声明在其之后。
 export component TableShell inherits Rectangle {
+    /// 选中模式（行首多选列显形）：表头与行必须同步计入该列宽（规范 #20）
+    in property <bool> sel_mode: false;
     in property <string> name_label: "";
     in property <string> col2_label: "";
     in property <string> col3_label: "";
@@ -127,8 +130,9 @@ export component TableShell inherits Rectangle {
     in-out property <bool> sort_desc: true;
     /// 名称列宽度：表头与行共用（弹性列必须由父级统一算出，规范 #20）
     out property <length> name_w: max(0px, root.width - ListCols.scrollbar_slot
+        - (root.sel_mode ? ListCols.check_w : 0px)
         - ListCols.pad_x * 2 - root.col2_w - root.col3_w - root.act_w
-        - ListCols.gap * (2 + (root.act_w > 0px ? 1 : 0)));
+        - ListCols.gap * (2 + (root.act_w > 0px ? 1 : 0) + (root.sel_mode ? 1 : 0)));
     callback sort_pick(int);
 
     VerticalLayout {
@@ -152,6 +156,8 @@ export component TableShell inherits Rectangle {
                 padding-right: ListCols.pad_x + ListCols.scrollbar_slot;
                 cross-axis-alignment: center;
 
+                // 多选列占位：与行首勾选框同宽，选中模式切换时列起点不漂移
+                if root.sel_mode : Rectangle { width: ListCols.check_w; height: 1px; }
                 ListHeadCell {
                     text: root.name_label;
                     cell_w: root.name_w;

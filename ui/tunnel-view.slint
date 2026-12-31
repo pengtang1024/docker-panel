@@ -71,8 +71,9 @@ export component TunnelView inherits Rectangle {
                     HorizontalLayout {
                         width: 100%;
                         height: 100%;
-                        padding-left: 27px;
-                        padding-right: 10px;
+                        // 行首 = 16px 内边距 + 7px 状态点 + 8px 间距；右侧让出 8px 滚动条槽
+                        padding-left: 31px;
+                        padding-right: 18px;
                         spacing: 8px;
                         cross-axis-alignment: center;
                         VCenterText { width: 56px; text: @tr("Type"); font-size: Theme.fs_xs; font-weight: 600; color: Theme.ink_3; }

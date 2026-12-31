@@ -232,7 +232,8 @@ export component SftpView inherits Rectangle {
                 width: 100%;
                 height: 100%;
                 padding-left: 24px;
-                padding-right: 24px;
+                // 行在 ListView 内（视口宽 = 卡片宽 - 8px 滚动条槽），表头让出同宽
+                padding-right: 32px;
                 spacing: 10px;
                 cross-axis-alignment: center;
                 Rectangle { width: 16px; height: 16px; }

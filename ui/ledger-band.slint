@@ -59,19 +59,19 @@ component TopRow inherits Rectangle {
     in property <string> name: "";
     in property <string> pct: "";
     in property <float> ratio: 0;
-    width: 416px; height: 13px;
+    width: 380px; height: 13px;
     HorizontalLayout {
         width: 100%; height: 100%;
         spacing: 8px;
         cross-axis-alignment: center;
         VCenterText {
             text: root.name;
-            width: 120px; horizontal-stretch: 0;
+            width: 112px; horizontal-stretch: 0;
             font-size: Theme.fs_xs; color: Theme.ink_2;
             overflow: elide;
         }
         MicroBar {
-            bar_w: 240px; bar_h: 4px;
+            bar_w: 212px; bar_h: 4px;
             ratio: root.ratio;
             fill: Theme.bar_cpu;
         }
@@ -88,9 +88,9 @@ export component LedgerBand inherits Rectangle {
     in property <LedgerSummary> data;
     // CPU TOP4 显隐：档位到 standard（non-narrow，即 Layout.narrow == false）起保留，
     // 同时用本带自身宽度兜底 —— 抽屉打开 / 窗口较窄时本带被挤窄，TOP4 需要
-    // 4×120(统计块) + 118+416(TOP 行) = 1014px，留 6px 余量取 1020px，
+    // 4×120(统计块) + 104+380(TOP 行) = 964px，留 16px 余量取 980px，
     // 不够就整块隐藏并把四列统计块按宽度平分占满（避免半截溢出与右侧大片空白）。
-    private property <bool> show_top4: Layout.narrow == false && root.width >= 1020px;
+    private property <bool> show_top4: Layout.narrow == false && root.width >= 980px;
     private property <length> stat_w: root.show_top4 ? 120px : root.width / 4;
     private property <length> stat_pad: Layout.micro ? 9px : Layout.narrow ? 12px : 16px;
     private property <bool> stat_compact: Layout.micro || Layout.mini;
@@ -99,7 +99,7 @@ export component LedgerBand inherits Rectangle {
     private property <color> attention_color: root.data.attention > 0 ? Theme.warn : Theme.ink_3;
     // 无 TOP4 时收紧为 50px 紧凑条；显示 TOP4（4 行 13px 条 + 标签）时需要 66px
     height: root.show_top4 ? 66px : 50px;
-    background: Theme.card;
+    background: transparent;
     Rectangle {
         y: parent.height - 1px;
         width: 100%; height: 1px;
@@ -152,14 +152,14 @@ export component LedgerBand inherits Rectangle {
             height: 100%;
             clip: true;
             VCenterText {
-                x: 18px; width: 92px; height: 100%;
+                x: 14px; width: 86px; height: 100%;
                 text: @tr("CPU TOP");
                 font-size: Theme.fs_xs; color: Theme.ink_3;
             }
-            TopRow { x: 118px; y: 4px;  name: root.data.top_name1; pct: root.data.top_pct1; ratio: root.data.top_ratio1; }
-            TopRow { x: 118px; y: 19px; name: root.data.top_name2; pct: root.data.top_pct2; ratio: root.data.top_ratio2; }
-            TopRow { x: 118px; y: 34px; name: root.data.top_name3; pct: root.data.top_pct3; ratio: root.data.top_ratio3; }
-            TopRow { x: 118px; y: 49px; name: root.data.top_name4; pct: root.data.top_pct4; ratio: root.data.top_ratio4; }
+            TopRow { x: 104px; y: 4px;  name: root.data.top_name1; pct: root.data.top_pct1; ratio: root.data.top_ratio1; }
+            TopRow { x: 104px; y: 19px; name: root.data.top_name2; pct: root.data.top_pct2; ratio: root.data.top_ratio2; }
+            TopRow { x: 104px; y: 34px; name: root.data.top_name3; pct: root.data.top_pct3; ratio: root.data.top_ratio3; }
+            TopRow { x: 104px; y: 49px; name: root.data.top_name4; pct: root.data.top_pct4; ratio: root.data.top_ratio4; }
         }
     }
 }

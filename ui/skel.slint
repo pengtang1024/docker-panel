@@ -137,7 +137,7 @@ component SkeletonHead inherits Rectangle {
     in property <int> kind: 1;
     vertical-stretch: 0;
     height: ListCols.head_h;
-    background: Theme.bg;
+    background: transparent;
     Rectangle {
         y: parent.height - 1px;
         width: 100%; height: 1px;
@@ -158,7 +158,7 @@ export component TableSkeleton inherits Rectangle {
     in property <int> kind: 1;
     width: 100%;
     height: 100%;
-    background: Theme.card;
+    background: transparent;
     VerticalLayout {
         width: 100%; height: 100%;
         spacing: 0px;

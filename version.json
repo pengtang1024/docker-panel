@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "version": "0.24.0",
-  "version_code": 24000,
+  "version": "0.24.1",
+  "version_code": 24001,
   "channel": "stable",
-  "released_at": "2026-12-30T04:53:40Z",
+  "released_at": "2026-12-31T15:26:10Z",
   "mandatory": false,
-  "notes_url": "https://github.com/pengtang1024/docker-panel/releases/tag/0.24.0",
+  "notes_url": "https://github.com/pengtang1024/docker-panel/releases/tag/0.24.1",
   "assets": {
-    "deb": { "name": "docker-panel_0.24.0_amd64.deb", "size": 6680172, "sha256": "773ace0f47789b722494c73190dffcd11bc216b13afb83cb6d547a4e34f9dbd4" },
-    "binary": { "name": "docker-panel", "size": 17195976, "sha256": "485b1147f0baa1d422608ee831bb667b5f01b5ed4d10c9dda78f89519d6f2849" }
+    "deb": { "name": "docker-panel_0.24.1_amd64.deb", "size": 6774274, "sha256": "307c8839b73da36d6c3a3b0be78dde7c901acf6789afef1628943ac0d96f7a22" },
+    "binary": { "name": "docker-panel", "size": 17692776, "sha256": "582c8bb3d26ca69e8d44d7aa32a2ca162f8b9096241a187e25ec12d4348bb4ea" }
   }
 }

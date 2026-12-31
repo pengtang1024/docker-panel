@@ -1,0 +1,106 @@
+// page-header-search.slint — 页头搜索框（独立组件，供宽/窄两种页头布局复用）。
+import { Theme } from "theme.slint";
+import { VCenterText } from "components-align.slint";
+import { IconBtn } from "components-interact.slint";
+import { IconPaths } from "icon-paths.slint";
+
+export component SearchField inherits Rectangle {
+    in-out property <string> query: "";
+    in property <string> placeholder: "";
+    in property <bool> enabled: true;
+    in property <int> focus_tick: 0;
+    in property <bool> show_shortcut: false;
+
+    callback edited(string);
+    callback submitted(string);
+
+    height: 36px;
+    border-radius: Theme.r_md;
+    background: input.has-focus ? Theme.card : Theme.field_bg;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.line;
+    clip: true;
+
+    changed focus_tick => { input.focus(); }
+    public function focus_input() { input.focus(); }
+
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+
+        Rectangle {
+            width: 15px;
+            height: 15px;
+            background: transparent;
+            Path {
+                width: 15px;
+                height: 15px;
+                commands: IconPaths.search;
+                viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+                stroke: input.has-focus ? Theme.accent : Theme.ink_3;
+                stroke-width: 1.6px;
+                stroke-line-cap: round;
+                stroke-line-join: round;
+                fill: transparent;
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            height: 100%;
+            VCenterText {
+                width: 100%;
+                height: 100%;
+                visible: input.text == "";
+                text: root.placeholder;
+                color: Theme.ink_4;
+                font-size: Theme.fs;
+                overflow: elide;
+            }
+            input := TextInput {
+                width: 100%;
+                height: 100%;
+                vertical-alignment: center;
+                text <=> root.query;
+                color: Theme.ink;
+                font-size: Theme.fs;
+                enabled: root.enabled;
+                accepted() => { root.submitted(root.query); }
+                edited() => { root.edited(root.query); }
+            }
+        }
+        if root.query != "" : IconBtn {
+            icon_name: "x";
+            size: 22px;
+            icon_size: 11px;
+            flat: true;
+            tip: @tr("Clear");
+            clicked => {
+                root.query = "";
+                root.edited("");
+                input.focus();
+            }
+        }
+        if root.show_shortcut && root.query == "" : Rectangle {
+            width: 44px;
+            height: 22px;
+            border-radius: Theme.r_xs;
+            border-width: 1px;
+            border-color: Theme.line;
+            VerticalLayout {
+                width: 100%;
+                height: 100%;
+                alignment: center;
+                VCenterText {
+                    text: "Ctrl+K";
+                    font-size: Theme.fs_xs;
+                    font-family: Theme.mono;
+                    color: Theme.ink_3;
+                }
+            }
+        }
+    }
+}

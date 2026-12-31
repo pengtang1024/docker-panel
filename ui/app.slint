@@ -87,7 +87,10 @@ export component MainWindow inherits Window {
 
     // —— 内部共享状态（子组件间的开关/聚焦计数，由 app-content / app-overlays 双向传递）——
     in-out property <bool> sort_open: false;
+    in-out property <bool> filter_open: false;
     in-out property <int> focus_tick: 0;
+    // 切视图时收起排序 / 筛选菜单（SubBar 只存在于容器视图，避免残留浮层）
+    changed view => { root.sort_open = false; root.filter_open = false; }
 
     // —— 全局状态 ——
     /// 日志流状态提示（重连中 / 已恢复 / 已停止）——独立通道，不占用底部状态栏
@@ -169,7 +172,7 @@ export component MainWindow inherits Window {
         cleanup_open: root.cleanup_open;
         set_view(v) => { root.view = v; AppActions.set_view(v); }
         focus_search => { root.focus_tick = root.focus_tick + 1; }
-        close_sort => { root.sort_open = false; }
+        close_sort => { root.sort_open = false; root.filter_open = false; }
         close_overlays => {
             root.drawer_open = false;
             root.pull_open = false;
@@ -187,6 +190,7 @@ export component MainWindow inherits Window {
             search_q <=> root.search_q;
             focus_tick: root.focus_tick;
             sort_open <=> root.sort_open;
+            filter_open <=> root.filter_open;
         }
 
         // ====== 抽屉覆盖层 ======
@@ -214,11 +218,15 @@ export component MainWindow inherits Window {
         // 窗口级浮层（排序菜单 / 卡片菜单 / 弹窗 / 全局提示）：必须声明在内容布局之后
         AppOverlays {
             view: root.view;
+            filter: root.filter;
             sort_open <=> root.sort_open;
             menu_x: content.menu_x;
             menu_y: content.menu_y;
             sort_field: root.sort_field;
             sort_desc: root.sort_desc;
+            filter_open <=> root.filter_open;
+            filter_x: content.filter_x;
+            filter_y: content.filter_y;
             pull_open <=> root.pull_open;
             pull_input <=> root.pull_input;
             pull_busy <=> root.pull_busy;

@@ -3,6 +3,7 @@ import { Theme } from "theme.slint";
 import { VCenterText } from "components-align.slint";
 import { IconBtn } from "components-interact.slint";
 import { UiState } from "ui-state.slint";
+import { Layout } from "layout.slint";
 
 export component BatchBar inherits Rectangle {
     in property <int> view: 0;
@@ -18,9 +19,9 @@ export component BatchBar inherits Rectangle {
     HorizontalLayout {
         width: 100%;
         height: 100%;
-        spacing: Theme.s3;
-        padding-left: Theme.s5;
-        padding-right: Theme.s5;
+        spacing: Layout.narrow ? Theme.s2 : Theme.s3;
+        padding-left: Layout.narrow ? Theme.s4 : Theme.s5;
+        padding-right: Layout.narrow ? Theme.s4 : Theme.s5;
 
         VCenterText {
             text: @tr("{0} selected", UiState.batch_count);

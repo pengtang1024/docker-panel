@@ -148,9 +148,11 @@ docker-panel/
     ├── rail-menu.slint        窄屏图标轨浮出菜单（SSH 工作台 / 更多）+ 窗口级浮层宿主
     ├── rail-menu-state.slint  RailMenu global：浮出菜单开关与锚点（图标轨 → 浮层）
     ├── host-dialog.slint      主机新增 / 编辑弹窗：导入 / 连接 / 认证 / 高级四页 + 测试连接与保存
-    ├── page-header.slint      页面头部：标题/当前主机上下文 + 搜索(Ctrl+K/清空) + 多选/刷新/拉取动作
+    ├── page-header.slint      页面头部：标题/当前主机上下文 + 搜索 + 多选/刷新/拉取动作；<640px 两行式
+    ├── page-header-search.slint 搜索框组件（放大镜/占位/清空/Ctrl+K 徽标），宽/窄页头共用
     ├── ssh-guard.slint        本机主机下 SSH 工作台引导页（终端/文件/隧道；添加主机入口）
-    ├── sub-bar.slint          容器筛选/排序条：状态分段 chips + 排序（仅容器视图；视图导航已移至侧栏）
+    ├── sub-bar.slint          容器筛选/排序条：状态分段 chips + 排序；窄条收成过滤按钮（仅容器视图）
+    ├── filter-menu.slint      容器状态筛选浮出菜单：全部 / 运行中 / 已停止 + 计数
     ├── list-area.slint        资源列表区：容器视图走台账，镜像/网络/卷走表格列表（含空状态 + 背景点击层）
     ├── main-area.slint        页面容器：PageHeader + 容器筛选/批量条 + ListArea / SshTerminal / SftpView / TunnelView
     ├── ssh-terminal.slint     SSH 终端工作区：标签/动作合一工具条 + 圆角终端卡片 + 空态 + 焦点 + 帧显示

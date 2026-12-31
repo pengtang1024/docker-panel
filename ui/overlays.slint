@@ -16,6 +16,7 @@ import { RailMenu } from "rail-menu-state.slint";
 import { TipLayer } from "components-tip.slint";
 import { SortMenu, CardMenuLayer } from "menu-layers.slint";
 import { RailMenuHost } from "rail-menu.slint";
+import { FilterMenu } from "filter-menu.slint";
 import { PullDialog, CleanupDialog, ConfirmDialog } from "dialogs.slint";
 import { ToastLayer } from "components-feedback.slint";
 import { UiState } from "ui-state.slint";
@@ -35,6 +36,11 @@ export component Overlays inherits Rectangle {
     in property <length> menu_y: 0;
     in property <int> sort_field: 0;
     in property <bool> sort_desc: true;
+    // —— 容器状态筛选菜单（窄条 SubBar）——
+    in-out property <bool> filter_open: false;
+    in property <length> filter_x: 0;
+    in property <length> filter_y: 0;
+    in property <string> filter: "all";
     // —— 拉取弹窗 ——
     in-out property <bool> pull_open: false;
     in-out property <string> pull_input: "";
@@ -67,6 +73,7 @@ export component Overlays inherits Rectangle {
     in property <string> confirm_cancel_label: "";
     in property <bool> confirm_destructive: true;
     callback sort_pick(int);
+    callback filter_pick(string);
     // 卡片「···」菜单（容器 / 镜像 / 网络 / 卷）
     callback card_stop(string);
     callback card_shell(string);
@@ -152,6 +159,15 @@ export component Overlays inherits Rectangle {
         field: root.sort_field;
         desc: root.sort_desc;
         pick(f) => { root.sort_open = false; root.sort_pick(f); }
+    }
+
+    // 窄条容器筛选菜单（SubBar 的 chip 折叠态）
+    if root.filter_open : FilterMenu {
+        x: root.filter_x;
+        y: root.filter_y;
+        height: 118px;
+        filter: root.filter;
+        pick(f) => { root.filter_open = false; root.filter_pick(f); }
     }
 
     // 卡片 / 分组「···」菜单：锚点与目标由 CardMenu 总线携带

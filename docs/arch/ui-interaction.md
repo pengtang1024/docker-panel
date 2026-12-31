@@ -199,6 +199,10 @@ VCenterText { text: root.data.name; width: root.name_w; horizontal-stretch: 0; o
 - **顶栏**：插件态只留 logo + 状态点 + 32px 搜索图标；short 档高度 48 → 40px。
 - **底栏**：任何宽度都只显示连接状态与 Docker 版本；short 档高度 40 → 32px。
 - **台账列显隐**：由父级统一算后下发（`show_disk` ≥ 880、`show_ports` ≥ 1100、`show_bars` ≥ 760、`show_image` / `show_actions` ≥ 640），表头 / 行 / 分组带共用同一组判定（规范 #20；⚠️ 改 `ledger-row.slint` 必同步 `ledger-tree-row.slint`）。
+- **页头**：`micro`/`mini`（<640）两行式——标题 + 动作一行、搜索独占一行（高度 102 / short 90；无搜索时 60 / short 52）；≥640 单行（narrow 搜索 200px、宽屏 320px，Ctrl+K 徽标仅宽屏）。
+- **容器筛选条**：窗口 <520px（micro + mini 前段，内容宽 <456px）时三段状态 chip 放不下，收成单个过滤触发按钮（当前项 + 计数 + 下箭头），点击浮出 `FilterMenu`（全部 / 运行中 / 已停止 + 计数，`Overlays` 内渲染）；≥520px 保留 chips + 排序按钮。
+- **概览带**：<640 为 2×2 网格（高 94px，长标签不挤）；640–879 四列按本带宽度平分占满（无 TOP4）；≥880 保持 4×120 + TOP4（本带宽度 ≥900 才显示 TOP4）。
+- **资源表格列显隐**：镜像创建时间 <640 隐、网络子网与卷挂载点 <760 隐；`TableShell` 的 `col2_visible` / `col3_visible` 同时驱动表头、行与名称列宽公式（`ListCols` 的 gap 10/14、pad_x 12/16/24 随 Layout），避免名称列被固定列挤成 0 宽。
 - **抽屉**：micro/mini 全宽、tight/compact 340px、standard 及以上 400px。
 - **弹窗**：宽高收敛到 `win - 2·pad`，160px 下限。
 - **侧栏**：宽屏 236px 完整标签式侧栏；窄屏（`narrow`，<880px）收成 64px 图标轨——只平铺主机状态点、4 个资源视图（容器 / 镜像 / 网络 / 卷）与「设置 / 更多」入口；SSH 工作台折叠成单入口，点击向右浮出 Terminal / Files / Tunnels，「更多」浮出主题 / 检查更新 / 清理。图标轨内按钮一律单轴居中（旧版 `+` 与底部工具直接放纵向布局、没有横向居中容器 → 左偏 7px），图标悬停显示右侧 tooltip（`Tip.side = 1`，`ax` 传按钮右缘）；浮出菜单实体在 `overlays.slint`（`RailMenuHost`），锚点由 `rail-menu-state.slint` 的 `RailMenu` 总线携带并做窗口边界 clamp。

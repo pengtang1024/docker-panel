@@ -23,6 +23,9 @@ export component MainArea inherits Rectangle {
     in-out property <bool> sort_open: false;
     out property <length> menu_x: 0;
     out property <length> menu_y: 0;
+    in-out property <bool> filter_open: false;
+    out property <length> filter_x: 0;
+    out property <length> filter_y: 0;
 
     property <string> page_title: root.view == 0 ? @tr("Containers")
         : root.view == 1 ? @tr("Images")
@@ -147,6 +150,9 @@ export component MainArea inherits Rectangle {
             sort_open <=> root.sort_open;
             menu_x <=> root.menu_x;
             menu_y <=> root.menu_y;
+            filter_open <=> root.filter_open;
+            filter_x <=> root.filter_x;
+            filter_y <=> root.filter_y;
             set_view(v) => { root.set_view(v); }
             set_filter(f) => { root.set_filter(f); }
             set_sort(f) => { root.set_sort(f); }

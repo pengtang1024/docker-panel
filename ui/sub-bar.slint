@@ -59,6 +59,20 @@ export component SubBar inherits Rectangle {
     in-out property <bool> sort_open: false;
     in-out property <length> menu_x: 0;
     in-out property <length> menu_y: 0;
+    in-out property <bool> filter_open: false;
+    in-out property <length> filter_x: 0;
+    in-out property <length> filter_y: 0;
+
+    // 窗口 <520px（micro + mini 前段，内容宽 <456px）：三段 chip 放不下
+    // → 收成单个过滤触发按钮（浮出 FilterMenu）。用窗口宽度而非 root.width，
+    // 避免 root.width → 子布局首选宽 → root.width 的绑定环。
+    private property <bool> narrow_bar: Layout.micro || (Layout.mini && Layout.win-width < 520px);
+    private property <string> filter_label: root.filter == "all" ? @tr("All")
+        : root.filter == "running" ? @tr("Running") : @tr("Stopped");
+    private property <int> filter_count: root.filter == "all" ? UiState.chip_total
+        : root.filter == "running" ? UiState.chip_running
+        : UiState.chip_total - UiState.chip_running;
+    changed narrow_bar => { root.filter_open = false; }
 
     callback set_view(int);
     callback set_filter(string);
@@ -70,13 +84,68 @@ export component SubBar inherits Rectangle {
         width: 100%;
         height: 100%;
         spacing: 8px;
-        padding-left: Layout.narrow ? 16px : 24px;
-        padding-right: Layout.narrow ? 16px : 24px;
+        padding-left: Layout.micro ? 12px : Layout.narrow ? 16px : 24px;
+        padding-right: Layout.micro ? 12px : Layout.narrow ? 16px : 24px;
         cross-axis-alignment: center;
 
-        Chip { label: @tr("All"); n: UiState.chip_total; active: root.filter == "all"; key: "all"; clicked(k) => { root.set_filter(k); } }
-        Chip { label: @tr("Running"); n: UiState.chip_running; active: root.filter == "running"; key: "running"; clicked(k) => { root.set_filter(k); } }
-        Chip { label: @tr("Stopped"); n: UiState.chip_total - UiState.chip_running; active: root.filter == "stopped"; key: "stopped"; clicked(k) => { root.set_filter(k); } }
+        if root.narrow_bar : filter_btn := Rectangle {
+            height: 34px;
+            border-radius: Theme.r_md;
+            background: root.filter_open ? Theme.row_hover : Theme.surface_2;
+            border-width: 1px;
+            border-color: root.filter_open ? Theme.accent : Theme.line;
+
+            TouchArea {
+                width: 100%;
+                height: 100%;
+                clicked => {
+                    root.filter_open = root.filter_open == false;
+                    root.filter_x = filter_btn.absolute-position.x;
+                    root.filter_y = filter_btn.absolute-position.y + filter_btn.height + 4px;
+                }
+            }
+
+            HorizontalLayout {
+                width: 100%;
+                height: 100%;
+                alignment: center;
+                spacing: 6px;
+                padding-left: 11px;
+                padding-right: 9px;
+                cross-axis-alignment: center;
+                VCenterText {
+                    text: root.filter_label;
+                    font-size: Theme.fs;
+                    font-weight: 500;
+                    color: Theme.ink_2;
+                }
+                VCenterText {
+                    text: root.filter_count;
+                    font-size: Theme.fs_sm;
+                    font-family: Theme.mono;
+                    color: Theme.ink_3;
+                }
+                Rectangle {
+                    width: 12px;
+                    height: 12px;
+                    background: transparent;
+                    Path {
+                        width: 12px;
+                        height: 12px;
+                        commands: IconPaths.chevron_down;
+                        viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+                        stroke: Theme.ink_3;
+                        stroke-width: 1.6px;
+                        stroke-line-cap: round;
+                        stroke-line-join: round;
+                        fill: transparent;
+                    }
+                }
+            }
+        }
+        if root.narrow_bar == false : Chip { label: @tr("All"); n: UiState.chip_total; active: root.filter == "all"; key: "all"; clicked(k) => { root.set_filter(k); } }
+        if root.narrow_bar == false : Chip { label: @tr("Running"); n: UiState.chip_running; active: root.filter == "running"; key: "running"; clicked(k) => { root.set_filter(k); } }
+        if root.narrow_bar == false : Chip { label: @tr("Stopped"); n: UiState.chip_total - UiState.chip_running; active: root.filter == "stopped"; key: "stopped"; clicked(k) => { root.set_filter(k); } }
 
         Rectangle { horizontal-stretch: 1; }
 

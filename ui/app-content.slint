@@ -16,9 +16,12 @@ export component AppContent inherits HorizontalLayout {
     in-out property <bool> sort_desc: true;
     in-out property <string> search_q: "";
     in-out property <bool> sort_open: false;
+    in-out property <bool> filter_open: false;
     in property <int> focus_tick: 0;
     out property <length> menu_x: main-area.menu_x;
     out property <length> menu_y: main-area.menu_y;
+    out property <length> filter_x: main-area.filter_x;
+    out property <length> filter_y: main-area.filter_y;
 
     width: 100%;
     height: 100%;
@@ -67,6 +70,7 @@ export component AppContent inherits HorizontalLayout {
             sort_desc <=> root.sort_desc;
             search_q <=> root.search_q;
             sort_open <=> root.sort_open;
+            filter_open <=> root.filter_open;
             set_view(v) => { AppActions.set_view(v); }
             search(val) => { AppActions.search(val); }
             refresh_all => { AppActions.refresh(); }

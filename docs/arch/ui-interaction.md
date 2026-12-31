@@ -201,7 +201,7 @@ VCenterText { text: root.data.name; width: root.name_w; horizontal-stretch: 0; o
 - **台账列显隐**：由父级统一算后下发（`show_disk` ≥ 880、`show_ports` ≥ 1100、`show_bars` ≥ 760、`show_image` / `show_actions` ≥ 640），表头 / 行 / 分组带共用同一组判定（规范 #20；⚠️ 改 `ledger-row.slint` 必同步 `ledger-tree-row.slint`）。
 - **页头**：`micro`/`mini`（<640）两行式——标题 + 动作一行、搜索独占一行（高度 102 / short 90；无搜索时 60 / short 52）；≥640 单行（narrow 搜索 200px、宽屏 320px，Ctrl+K 徽标仅宽屏）。
 - **容器筛选条**：窗口 <520px（micro + mini 前段，内容宽 <456px）时三段状态 chip 放不下，收成单个过滤触发按钮（当前项 + 计数 + 下箭头），点击浮出 `FilterMenu`（全部 / 运行中 / 已停止 + 计数，`Overlays` 内渲染）；≥520px 用一体式分段筛选（`surface_2` 轨道 + 选中软底滑块，28px 选项）+ 幽灵排序按钮。
-- **概览带**：始终一行四列（高 66px，列间细分隔线）；无 TOP4 时四列按本带宽度平分占满；TOP4 需要 4×120 + 118 + 416 = 1014px，因此本带宽度 ≥1020px 才显示（否则整块隐藏并让统计块平分）；窄列只收字号（数值 fs_xl）与内边距（9 / 12 / 16px），不再折成两行；0 值用中性灰、仅在非零时使用 ok / warn 语义色。
+- **概览带**：始终一行四列（列间细分隔线）；无 TOP4 时收成 50px 紧凑条（标签 y=6 / 数值 y=19）并四列按本带宽度平分占满，显示 TOP4 时保持 66px；TOP4 需要 4×120 + 118 + 416 = 1014px，因此本带宽度 ≥1020px 才显示（否则整块隐藏并让统计块平分）；窄列只收字号（数值 fs_xl）与内边距（9 / 12 / 16px），不再折成两行；0 值用中性灰、仅在非零时使用 ok / warn 语义色。
 - **资源表格列显隐**：镜像创建时间 <640 隐、网络子网与卷挂载点 <760 隐；`TableShell` 的 `col2_visible` / `col3_visible` 同时驱动表头、行与名称列宽公式（`ListCols` 的 gap 10/14、pad_x 12/16/24 随 Layout），避免名称列被固定列挤成 0 宽。
 - **抽屉**：micro/mini 全宽、tight/compact 340px、standard 及以上 400px。
 - **弹窗**：宽高收敛到 `win - 2·pad`，160px 下限。

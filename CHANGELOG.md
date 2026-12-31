@@ -7,7 +7,7 @@
 > 历史变更记录保留在此处，但不再提供下载。
 
 
-## [Unreleased]
+## [0.24.1] - 2026-12-31
 
 ### 修复
 
@@ -19,7 +19,7 @@
 
 - **窄屏图标轨精简**：64px 图标轨不再平铺全部导航与工具——只保留主机状态点、4 个资源视图（容器 / 镜像 / 网络 / 卷）与「设置 / 更多」入口；SSH 工作台折叠为单入口，点击向右浮出 Terminal / Files / Tunnels；「更多」浮出主题（带当前模式）/ 检查更新（更新徽标点提升到入口）/ 清理。浮出菜单渲染在窗口级浮层，做窗口边界收敛，点击菜单外任意处或按 Esc 关闭。
 - **窄屏视觉精修**：页头动作改为无边框幽灵图标、标题区加连接状态点、搜索框补 Ctrl+K 徽标底色；筛选 / 排序改为 32px 幽灵工具栏按钮（筛选加漏斗图标，非「全部」筛选时以强调色高亮）；概览带补细分隔线，0 值不再使用警示色；图标轨加分组细线与 10px 圆角活动磁贴。
-- **页面设计继续优化**：容器筛选 chips 改一体式分段控件（`surface_2` 轨道 + 选中软底滑块）；概览带 TOP4 显示阈值修正为 1020px（原 900px 在 1136–1279px 窗口会被裁切），无 TOP4 时四列统计按宽度平分；宽侧栏补分组细线；导航 / 主机行 / 分段项 / 搜索框补 140–160ms 状态过渡；概览带取消 2×2 折行，统一为单行四列（小屏只收字号与内边距）。
+- **页面设计继续优化**：容器筛选 chips 改一体式分段控件（`surface_2` 轨道 + 选中软底滑块）；概览带按可用宽度显隐 TOP4（无 TOP4 时四列统计按宽度平分）；宽侧栏补分组细线；导航 / 主机行 / 分段项 / 搜索框补 140–160ms 状态过渡；概览带取消 2×2 折行，统一为单行四列（小屏只收字号与内边距）。
 - **概览带高度收紧**：无 TOP4 时由 66px 降为 50px 紧凑条（标签 / 数值上移贴紧、分隔线居中 28px）；显示 TOP4 时仍保持 66px。
 - **数据面板分层**：资源列表区（概览带 / 表头 / 行 / 空态 / 骨架）收进圆角 16px 面板，左右内边距与页头 / 筛选条对齐（12 / 16 / 24px），面板外保留背景层；面板内概览带与表头背景透明、底栏改为背景色；TOP4 行宽收紧（416→380）并把显示阈值改为 980px，1280px 窗口在面板内仍能完整显示 TOP4。
 - 拆分：`components-tip.slint` 承接 TipLayer；新增 `sidebar-rail.slint`（窄屏图标轨）、`rail-menu.slint`（浮出菜单）、`rail-menu-state.slint`（浮出菜单状态与锚点 global）。
@@ -981,6 +981,7 @@
 [0.9.3]: https://github.com/pengtang1024/docker-panel/compare/0.9.2...0.9.3
 [0.10.1]: https://github.com/pengtang1024/docker-panel/releases/tag/0.10.1
 [Unreleased]: https://github.com/pengtang1024/docker-panel/compare/0.13.3...develop
+[0.24.1]: https://github.com/pengtang1024/docker-panel/compare/0.24.0...0.24.1
 [0.24.0]: https://github.com/pengtang1024/docker-panel/compare/0.23.0...0.24.0
 [0.23.0]: https://github.com/pengtang1024/docker-panel/compare/0.22.0...0.23.0
 [0.22.0]: https://github.com/pengtang1024/docker-panel/compare/0.21.0...0.22.0

@@ -1,6 +1,6 @@
 // sidebar-parts.slint — 侧栏条目组件：导航项与主机行。
 import { Theme } from "theme.slint";
-import { VCenterText } from "components-align.slint";
+import { Tip, VCenterText } from "components-align.slint";
 import { IconBtn, Dot } from "components-interact.slint";
 
 export component NavItem inherits Rectangle {
@@ -10,6 +10,8 @@ export component NavItem inherits Rectangle {
     in property <int> idx: 0;
     in property <bool> active: false;
     in property <bool> compact: false;
+    /// 图标轨（compact）下悬停显示的文字标签
+    in property <string> tip: "";
     callback clicked(int);
 
     height: 38px;
@@ -20,6 +22,19 @@ export component NavItem inherits Rectangle {
         width: 100%;
         height: 100%;
         clicked => { root.clicked(root.idx); }
+    }
+
+    private property <bool> tip_hover: touch.has-hover;
+    changed tip_hover => {
+        if (root.tip_hover && root.tip != "") {
+            Tip.text = root.tip;
+            Tip.side = 1;
+            Tip.ax = touch.absolute-position.x + touch.width;
+            Tip.ay = touch.absolute-position.y;
+            Tip.btn_h = touch.height;
+        } else if (Tip.text == root.tip) {
+            Tip.text = "";
+        }
     }
 
     HorizontalLayout {
@@ -85,6 +100,20 @@ export component HostItem inherits Rectangle {
         width: 100%;
         height: 100%;
         clicked => { root.select(); }
+    }
+
+    private property <string> tip_text: root.compact ? root.label : "";
+    private property <bool> tip_hover: touch.has-hover;
+    changed tip_hover => {
+        if (root.tip_hover && root.tip_text != "") {
+            Tip.text = root.tip_text;
+            Tip.side = 1;
+            Tip.ax = touch.absolute-position.x + touch.width;
+            Tip.ay = touch.absolute-position.y;
+            Tip.btn_h = touch.height;
+        } else if (Tip.text == root.tip_text) {
+            Tip.text = "";
+        }
     }
 
     if root.compact : Rectangle {

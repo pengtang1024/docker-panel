@@ -39,6 +39,7 @@ component HeadCell inherits Rectangle {
     changed tip_hover => {
         if (root.tip_hover && root.tip != "") {
             Tip.text = root.tip;
+            Tip.side = 0;
             Tip.ax = area.absolute-position.x + area.width / 2;
             Tip.ay = area.absolute-position.y;
             Tip.btn_h = area.height;

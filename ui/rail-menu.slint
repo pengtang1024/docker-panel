@@ -1,0 +1,179 @@
+// rail-menu.slint — 窄屏图标轨的浮出菜单（SSH 工作台 / 更多）。
+// 由 Overlays 渲染：图标轨在内容布局里，菜单必须画在窗口浮层，按窗口绝对坐标定位。
+import { Theme } from "theme.slint";
+import { VCenterText } from "components-align.slint";
+import { IconPaths } from "icon-paths.slint";
+import { Dropdown } from "components-interact.slint";
+import { RailMenu } from "rail-menu-state.slint";
+import { UpdateState } from "update-state.slint";
+
+// ============ 菜单项（图标 + 标签 + 右侧值/状态点）============
+component RailMenuItem inherits Rectangle {
+    in property <string> icon_path: "";
+    in property <string> label: "";
+    in property <string> trailing: "";
+    in property <bool> active: false;
+    in property <bool> dot: false;
+    in property <bool> alert: false;
+    callback clicked();
+
+    height: 34px;
+    border-radius: Theme.r_sm;
+    background: root.active ? Theme.accent_soft : touch.has-hover ? Theme.row_hover : transparent;
+
+    touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+        Rectangle {
+            width: 14px;
+            height: 100%;
+            Path {
+                width: 14px;
+                height: 14px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                commands: root.icon_path;
+                viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+                stroke: root.active ? Theme.accent : Theme.ink_3;
+                stroke-width: 1.5px;
+                stroke-line-cap: round;
+                stroke-line-join: round;
+                fill: transparent;
+            }
+        }
+        VCenterText {
+            horizontal-stretch: 1;
+            text: root.label;
+            font-size: Theme.fs;
+            font-weight: root.active ? 600 : 500;
+            color: root.active ? Theme.accent : Theme.ink_2;
+            overflow: elide;
+        }
+        if root.trailing != "" : VCenterText {
+            text: root.trailing;
+            font-size: Theme.fs_xs;
+            color: Theme.ink_3;
+        }
+        if root.dot : Rectangle {
+            width: 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: root.alert ? Theme.warn : Theme.ok;
+        }
+    }
+}
+
+// ============ 浮出菜单本体 ============
+export component RailMenuLayer inherits Dropdown {
+    in property <int> kind: 1;
+    in property <int> view: 0;
+    callback pick_view(int);
+    callback theme_click();
+    callback update_click();
+    callback cleanup_click();
+
+    dw: 216px;
+
+    // —— SSH 工作台 ——
+    if root.kind == 1 : HorizontalLayout {
+        height: 22px;
+        padding-left: 10px;
+        padding-right: 10px;
+        VCenterText {
+            text: @tr("SSH Workspace");
+            font-size: Theme.fs_xs;
+            font-weight: 700;
+            color: Theme.ink_3;
+        }
+    }
+    if root.kind == 1 : RailMenuItem {
+        icon_path: IconPaths.terminal;
+        label: @tr("Terminal");
+        active: root.view == 4;
+        clicked => { root.pick_view(4); }
+    }
+    if root.kind == 1 : RailMenuItem {
+        icon_path: IconPaths.file_text;
+        label: @tr("Files");
+        active: root.view == 5;
+        clicked => { root.pick_view(5); }
+    }
+    if root.kind == 1 : RailMenuItem {
+        icon_path: IconPaths.globe;
+        label: @tr("Tunnels");
+        active: root.view == 6;
+        clicked => { root.pick_view(6); }
+    }
+
+    // —— 更多：主题 / 检查更新 / 清理 ——
+    if root.kind == 2 : RailMenuItem {
+        icon_path: Theme.theme_mode == 1 ? IconPaths.sun
+            : Theme.theme_mode == 2 ? IconPaths.moon : IconPaths.monitor;
+        label: @tr("Theme");
+        trailing: Theme.theme_mode == 1 ? @tr("Light")
+            : Theme.theme_mode == 2 ? @tr("Dark") : @tr("Follow system");
+        clicked => { root.theme_click(); }
+    }
+    if root.kind == 2 : RailMenuItem {
+        icon_path: IconPaths.box;
+        label: UpdateState.restart_needed ? @tr("Restart to apply update")
+            : UpdateState.available ? @tr("Update available")
+            : @tr("Check for updates");
+        dot: UpdateState.available || UpdateState.restart_needed;
+        alert: UpdateState.restart_needed;
+        clicked => { root.update_click(); }
+    }
+    if root.kind == 2 : RailMenuItem {
+        icon_path: IconPaths.trash;
+        label: @tr("Cleanup");
+        clicked => { root.cleanup_click(); }
+    }
+}
+
+// ============ 全窗口浮层宿主 ============
+// 菜单外任意处点击关闭（TouchArea 盖满窗口，菜单本体声明在其后 → 菜单自身可点）。
+export component RailMenuHost inherits Rectangle {
+    in property <int> view: 0;
+    callback set_view(int);
+    callback theme_click();
+    callback update_click();
+    callback cleanup_click();
+
+    width: 100%;
+    height: 100%;
+
+    TouchArea {
+        width: root.width;
+        height: root.height;
+        clicked => { RailMenu.close(); }
+    }
+
+    property <length> menu_w: 216px;
+    property <length> menu_h: RailMenu.kind == 1 ? 142px : 118px;
+    property <length> menu_x: Math.max(Theme.s1,
+        Math.min(root.width - root.menu_w - Theme.s1, RailMenu.ax));
+    property <length> menu_y: Math.max(Theme.s1,
+        Math.min(root.height - root.menu_h - Theme.s1, RailMenu.ay));
+
+    RailMenuLayer {
+        x: root.menu_x;
+        y: root.menu_y;
+        height: root.menu_h;
+        kind: RailMenu.kind;
+        view: root.view;
+        pick_view(v) => { RailMenu.close(); root.set_view(v); }
+        theme_click => { RailMenu.close(); root.theme_click(); }
+        update_click => { RailMenu.close(); root.update_click(); }
+        cleanup_click => { RailMenu.close(); root.cleanup_click(); }
+    }
+}

@@ -201,6 +201,7 @@ VCenterText { text: root.data.name; width: root.name_w; horizontal-stretch: 0; o
 - **台账列显隐**：由父级统一算后下发（`show_disk` ≥ 880、`show_ports` ≥ 1100、`show_bars` ≥ 760、`show_image` / `show_actions` ≥ 640），表头 / 行 / 分组带共用同一组判定（规范 #20；⚠️ 改 `ledger-row.slint` 必同步 `ledger-tree-row.slint`）。
 - **抽屉**：micro/mini 全宽、tight/compact 340px、standard 及以上 400px。
 - **弹窗**：宽高收敛到 `win - 2·pad`，160px 下限。
+- **侧栏**：宽屏 236px 完整标签式侧栏；窄屏（`narrow`，<880px）收成 64px 图标轨——只平铺主机状态点、4 个资源视图（容器 / 镜像 / 网络 / 卷）与「设置 / 更多」入口；SSH 工作台折叠成单入口，点击向右浮出 Terminal / Files / Tunnels，「更多」浮出主题 / 检查更新 / 清理。图标轨内按钮一律单轴居中（旧版 `+` 与底部工具直接放纵向布局、没有横向居中容器 → 左偏 7px），图标悬停显示右侧 tooltip（`Tip.side = 1`，`ax` 传按钮右缘）；浮出菜单实体在 `overlays.slint`（`RailMenuHost`），锚点由 `rail-menu-state.slint` 的 `RailMenu` 总线携带并做窗口边界 clamp。
 
 窗口最小 400×300、preferred 1280×760。验收统一走 `agkit shot` 截图（十档位），禁 X11。
 

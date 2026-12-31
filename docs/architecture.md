@@ -142,7 +142,11 @@ docker-panel/
     ├── material-theme.slint   M3 色板映射：Theme.* → MaterialScheme（49 角色全覆盖）
     ├── models.slint           ContainerRow / ImageRow / NetworkRow / VolumeRow / DetailPair / LogRow / LedgerSummary struct
     ├── hosts-state.slint      HostsState global：主机行数组 / 活动主机 / active_is_local / 切换中 + 新增编辑弹窗表单字段
-    ├── sidebar.slint          统一侧栏：品牌/连接 + 主机区 + 资源/SSH 工作台导航 + 底部工具入口；窄屏 64px 图标轨
+    ├── sidebar.slint          宽屏侧栏（236px）：品牌/连接 + 主机区 + 资源/SSH 工作台导航 + 底部工具入口
+    ├── sidebar-rail.slint     窄屏图标轨（64px）：主机状态点 + 资源导航 + 设置/更多；SSH 与工具收进浮出菜单
+    ├── sidebar-parts.slint    侧栏条目：NavItem / HostItem（compact 模式右侧 tooltip）
+    ├── rail-menu.slint        窄屏图标轨浮出菜单（SSH 工作台 / 更多）+ 窗口级浮层宿主
+    ├── rail-menu-state.slint  RailMenu global：浮出菜单开关与锚点（图标轨 → 浮层）
     ├── host-dialog.slint      主机新增 / 编辑弹窗：导入 / 连接 / 认证 / 高级四页 + 测试连接与保存
     ├── page-header.slint      页面头部：标题/当前主机上下文 + 搜索(Ctrl+K/清空) + 多选/刷新/拉取动作
     ├── ssh-guard.slint        本机主机下 SSH 工作台引导页（终端/文件/隧道；添加主机入口）

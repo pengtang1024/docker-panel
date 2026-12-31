@@ -3,6 +3,7 @@
 // capture 阶段拦截：必须是所有可聚焦元素的祖先，否则捕获路径不含此 FocusScope，
 // 搜索框聚焦时收不到组合键。动作经 AppActions 直达 Rust，状态开关交回 app.slint。
 import { CardMenu } from "components-align.slint";
+import { RailMenu } from "rail-menu-state.slint";
 import { AppActions } from "app-actions.slint";
 import { UpdateState } from "update-state.slint";
 import { SettingsState } from "settings-state.slint";
@@ -21,7 +22,11 @@ export component AppShortcuts inherits FocusScope {
     width: 100%;
     height: 100%;
     capture-key-pressed(e) => {
-        if (root.view == 4) {
+        if (RailMenu.kind != 0 && e.text == Key.Escape) {
+            // 图标轨浮出菜单优先于终端视图的按键让位
+            RailMenu.close();
+            accept
+        } else if (root.view == 4) {
             // 终端视图：按键全部交给终端，避免 Esc/Ctrl+C/Ctrl+R 等被全局快捷键吞掉
             reject
         } else if (e.modifiers.control) {
@@ -52,6 +57,7 @@ export component AppShortcuts inherits FocusScope {
             accept
         } else if (e.text == Key.Escape) {
             CardMenu.close();
+            RailMenu.close();
             root.close_sort();
             if (root.drawer_open || root.pull_open || root.cleanup_open
                 || UpdateState.open || SettingsState.open) {

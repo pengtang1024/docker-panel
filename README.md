@@ -52,7 +52,7 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 
 ### 2.1 统一列表布局 + 侧栏导航
 
-四个资源视图（容器 / 镜像 / 网络 / 卷）**全部是列表**；SSH 终端 / 文件 / 隧道在左侧「SSH 工作台」导航。左侧固定宽度**侧栏**统一承载：品牌与连接状态、多主机切换（当前在看哪台机器）、资源与工作台导航（含计数）、底部工具入口；窗口窄于 880px 时收成 64px 图标轨。内容区顶部为页面头部（标题 + 当前主机 + 搜索/多选/刷新/拉取等动作）；搜索覆盖容器 / 镜像 / 网络 / 卷，占位符随视图切换。
+四个资源视图（容器 / 镜像 / 网络 / 卷）**全部是列表**；SSH 终端 / 文件 / 隧道在左侧「SSH 工作台」导航。左侧固定宽度**侧栏**统一承载：品牌与连接状态、多主机切换（当前在看哪台机器）、资源与工作台导航（含计数）、底部工具入口；窗口窄于 880px 时收成 64px 图标轨——只保留主机状态点、4 个资源视图与「设置 / 更多」入口，SSH 工作台折叠为一个入口并向右浮出子菜单，「更多」里放主题 / 检查更新 / 清理，图标轨内所有按钮单轴居中、悬停显示右侧 tooltip。内容区顶部为页面头部（标题 + 当前主机 + 搜索/多选/刷新/拉取等动作）；搜索覆盖容器 / 镜像 / 网络 / 卷，占位符随视图切换。
 
 | 视图 | 布局 | 列 |
 |------|------|-----|
@@ -337,7 +337,11 @@ docker-panel/
 │   ├── theme.slint         # 浅/深双套色板（石墨分层 + 钴蓝强调，含 surface/field/accent 等令牌）+ 字号/间距，theme_mode 三态
 │   ├── material-theme.slint # M3 色板映射：Theme.* → MaterialScheme（@material 的 ScrollView/ListView 跟随应用主题）
 │   ├── models.slint        # ContainerRow / ImageRow / NetworkRow / VolumeRow / DetailPair / LogRow / LedgerSummary struct
-│   ├── sidebar.slint       # 侧栏：品牌/连接 + 主机区 + 资源/SSH 工作台导航 + 底部工具（主题/设置/更新/清理）
+│   ├── sidebar.slint       # 宽屏侧栏（236px）：品牌/连接 + 主机区 + 资源/SSH 工作台导航 + 底部工具（主题/设置/更新/清理）
+│   ├── sidebar-rail.slint  # 窄屏图标轨（64px）：主机点 + 4 个资源视图 + 设置/更多；SSH 与工具入口收进浮出菜单
+│   ├── sidebar-parts.slint # 侧栏条目组件：NavItem / HostItem（含图标轨右侧 tooltip）
+│   ├── rail-menu.slint     # 窄屏图标轨浮出菜单：SSH 工作台 / 更多（主题·检查更新·清理）+ 全窗口浮层宿主
+│   ├── rail-menu-state.slint # 浮出菜单状态与锚点 global（RailMenu）
 │   ├── page-header.slint   # 页面头部：标题/主机上下文 + 搜索(Ctrl+K) + 清空 + 多选/刷新/拉取
 │   ├── ssh-guard.slint     # 本机主机下 SSH 工作台引导页（需要 SSH 主机 + 添加主机按钮）
 │   ├── sub-bar.slint       # 容器筛选/排序条：状态分段 chips + 排序（仅容器视图）
@@ -365,7 +369,7 @@ docker-panel/
 │   ├── settings-dialog.slint # 设置弹窗（外观三选 + 自动更新三个开关）
 │   ├── settings-state.slint # 设置弹窗开关 global
 │   ├── menu-layers.slint   # 浮动菜单层：排序菜单 + 行「···」菜单（须在列表区之后渲染）
-│   ├── components-*.slint  # 原子组件库按职能拆分：interact / nav / form / chip / align / state / empty / feedback / dialog
+│   ├── components-*.slint  # 原子组件库按职能拆分：interact / tip / nav / form / chip / align / state / empty / feedback / dialog
 │   ├── prototype.html      # HTML 视觉原型（可运行的交互/视觉演示，非上线产物）
 │   └── PROTOTYPE_SPEC.md   # 原型设计定稿：Slint 落地的唯一视觉与交互规范源（对应 prototype.html）
 │

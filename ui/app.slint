@@ -213,6 +213,7 @@ export component MainWindow inherits Window {
 
         // 窗口级浮层（排序菜单 / 卡片菜单 / 弹窗 / 全局提示）：必须声明在内容布局之后
         AppOverlays {
+            view: root.view;
             sort_open <=> root.sort_open;
             menu_x: content.menu_x;
             menu_y: content.menu_y;

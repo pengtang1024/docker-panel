@@ -7,6 +7,7 @@ import { AppActions } from "app-actions.slint";
 import { Overlays } from "overlays.slint";
 
 export component AppOverlays inherits Rectangle {
+    in property <int> view: 0;
     // —— 排序菜单 ——
     in-out property <bool> sort_open: false;
     in property <length> menu_x: 0;
@@ -49,6 +50,7 @@ export component AppOverlays inherits Rectangle {
     height: 100%;
 
     Overlays {
+        view: root.view;
         sort_open <=> root.sort_open;
         menu_x: root.menu_x;
         menu_y: root.menu_y;
@@ -126,6 +128,10 @@ export component AppOverlays inherits Rectangle {
         host_menu_edit(id) => { AppActions.host_edit_open(id); }
         host_menu_remove(id) => { AppActions.host_remove(id); }
         host_candidates_refresh => { AppActions.host_candidates_refresh(); }
+        rail_set_view(v) => { AppActions.set_view(v); }
+        rail_theme => { AppActions.toggle_theme(); }
+        rail_update => { AppActions.update_check(); }
+        rail_cleanup => { AppActions.cleanup(); }
         ssh_prompt_confirm => { AppActions.ssh_prompt_confirm(); }
         ssh_prompt_cancel => { AppActions.ssh_prompt_cancel(); }
         confirm_confirm => { AppActions.confirm_confirm(); }

@@ -1,0 +1,186 @@
+// sidebar-rail.slint — 窄屏（<880px）图标轨：主机点 + 资源导航 + 设置/更多。
+// ≤880px 时侧栏只剩 64px：只平铺最常用的 4 个资源视图；SSH 工作台与
+// 主题/更新/清理收进浮出菜单（RailMenu），避免竖向堆满 13 个无标签图标。
+import { Theme } from "theme.slint";
+import { HostsState } from "hosts-state.slint";
+import { UiState } from "ui-state.slint";
+import { UpdateState } from "update-state.slint";
+import { IconPaths } from "icon-paths.slint";
+import { IconBtn, Dot } from "components-interact.slint";
+import { Tip, CardMenu } from "components-align.slint";
+import { RailMenu } from "rail-menu-state.slint";
+import { NavItem, HostItem } from "sidebar-parts.slint";
+
+export component NarrowRail inherits Rectangle {
+    in property <int> view: 0;
+
+    callback host_select(string);
+    callback host_add();
+    callback host_menu(string, bool, bool, length, length);
+    callback set_view(int);
+    callback settings_click();
+
+    width: 100%;
+    height: 100%;
+
+    // 打开浮出菜单：同一按钮再次点击 = 关闭；锚点取轨道右缘与按钮顶部
+    public function open_menu(k: int, ay: length) {
+        Tip.text = "";
+        CardMenu.close();
+        if (RailMenu.kind == k) {
+            RailMenu.close();
+        } else {
+            RailMenu.kind = k;
+            RailMenu.ax = root.absolute-position.x + root.width + Theme.s3;
+            RailMenu.ay = ay;
+        }
+    }
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-top: 12px;
+        padding-bottom: 10px;
+        spacing: 2px;
+
+        // 品牌
+        Rectangle {
+            width: 100%;
+            height: 48px;
+            HorizontalLayout {
+                width: 100%;
+                height: 100%;
+                alignment: center;
+                cross-axis-alignment: center;
+                Rectangle {
+                    width: 30px;
+                    height: 30px;
+                    border-radius: Theme.r_md;
+                    background: Theme.accent;
+                    Path {
+                        width: 18px;
+                        height: 18px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        commands: IconPaths.container;
+                        viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+                        stroke: Theme.accent_ink;
+                        stroke-width: 1.6px;
+                        stroke-line-cap: round;
+                        stroke-line-join: round;
+                        fill: transparent;
+                    }
+                }
+            }
+        }
+
+        Rectangle { height: 4px; }
+
+        // 主机（图标轨只显示状态点，完整信息在 tooltip 里）
+        for h in HostsState.hosts : HostItem {
+            label: h.label;
+            kind: h.kind;
+            status: h.status;
+            target: h.target;
+            running: h.running;
+            total: h.total;
+            err: h.err;
+            active: h.active;
+            compact: true;
+            select => { root.host_select(h.id); }
+            menu(mx, my) => { root.host_menu(h.id, h.active, h.kind == 0, mx, my); }
+        }
+
+        // 添加主机（整行居中，修复旧版 IconBtn 直接放 VerticalLayout 左侧对齐的问题）
+        HorizontalLayout {
+            width: 100%;
+            height: 32px;
+            alignment: center;
+            cross-axis-alignment: center;
+            IconBtn {
+                icon_name: "plus";
+                size: 30px;
+                icon_size: 14px;
+                flat: true;
+                tip_side: 1;
+                tip: @tr("Add Host");
+                clicked => { root.host_add(); }
+            }
+        }
+
+        Rectangle { height: 8px; }
+
+        // 资源导航（主要目的地，保留平铺 + tooltip）
+        NavItem { label: @tr("Containers"); icon_path: IconPaths.container; count: UiState.total_containers; idx: 0; active: root.view == 0; compact: true; tip: @tr("Containers"); clicked(i) => { root.set_view(i); } }
+        NavItem { label: @tr("Images"); icon_path: IconPaths.image; count: UiState.total_images; idx: 1; active: root.view == 1; compact: true; tip: @tr("Images"); clicked(i) => { root.set_view(i); } }
+        NavItem { label: @tr("Networks"); icon_path: IconPaths.network; count: UiState.total_networks; idx: 2; active: root.view == 2; compact: true; tip: @tr("Networks"); clicked(i) => { root.set_view(i); } }
+        NavItem { label: @tr("Volumes"); icon_path: IconPaths.volume; count: UiState.total_volumes; idx: 3; active: root.view == 3; compact: true; tip: @tr("Volumes"); clicked(i) => { root.set_view(i); } }
+
+        Rectangle { height: 8px; }
+
+        // SSH 工作台：折叠成一个入口，点击浮出 Terminal / Files / Tunnels
+        ssh_item := NavItem {
+            label: @tr("SSH Workspace");
+            icon_path: IconPaths.terminal;
+            idx: 4;
+            active: (root.view >= 4 && root.view <= 6) || RailMenu.kind == 1;
+            compact: true;
+            tip: @tr("SSH Workspace");
+            clicked(i) => {
+                root.open_menu(1, ssh_item.absolute-position.y);
+            }
+        }
+
+        Rectangle { vertical-stretch: 1; }
+
+        // 设置（高频，直接入口；整行居中）
+        HorizontalLayout {
+            width: 100%;
+            height: 32px;
+            alignment: center;
+            cross-axis-alignment: center;
+            IconBtn {
+                icon_name: "settings";
+                size: 30px;
+                icon_size: 15px;
+                flat: true;
+                tip_side: 1;
+                tip: @tr("Settings");
+                clicked => { root.settings_click(); }
+            }
+        }
+
+        // 更多：主题 / 检查更新 / 清理（更新徽标点提升到入口上，折叠后仍可见）
+        HorizontalLayout {
+            width: 100%;
+            height: 32px;
+            alignment: center;
+            cross-axis-alignment: center;
+            Rectangle {
+                width: 30px;
+                height: 30px;
+                more_btn := IconBtn {
+                    icon_name: "more";
+                    size: 30px;
+                    icon_size: 15px;
+                    flat: true;
+                    active: RailMenu.kind == 2;
+                    tip_side: 1;
+                    tip: @tr("More");
+                    clicked => {
+                        root.open_menu(2, more_btn.absolute-position.y);
+                    }
+                }
+                if UpdateState.available || UpdateState.restart_needed : Dot {
+                    x: 20px;
+                    y: 3px;
+                    dot_size: 6px;
+                    on: UpdateState.available;
+                    alert: UpdateState.restart_needed;
+                }
+            }
+        }
+    }
+}

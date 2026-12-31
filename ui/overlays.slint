@@ -12,8 +12,10 @@
 // ⚠️ 本文件不改任何业务状态：所有动作都通过 callback 交回 app.slint 的 AppActions。
 import { Theme } from "theme.slint";
 import { Tip, CardMenu } from "components-align.slint";
-import { TipLayer } from "components-interact.slint";
+import { RailMenu } from "rail-menu-state.slint";
+import { TipLayer } from "components-tip.slint";
 import { SortMenu, CardMenuLayer } from "menu-layers.slint";
+import { RailMenuHost } from "rail-menu.slint";
 import { PullDialog, CleanupDialog, ConfirmDialog } from "dialogs.slint";
 import { ToastLayer } from "components-feedback.slint";
 import { UiState } from "ui-state.slint";
@@ -25,6 +27,8 @@ import { HostDialog } from "host-dialog.slint";
 import { SshPromptDialog } from "ssh-prompt.slint";
 
 export component Overlays inherits Rectangle {
+    // —— 当前视图（窄屏图标轨浮出菜单的选中态）——
+    in property <int> view: 0;
     // —— 排序菜单 ——
     in-out property <bool> sort_open: false;
     in property <length> menu_x: 0;
@@ -104,6 +108,11 @@ export component Overlays inherits Rectangle {
     callback host_candidates_refresh();
     callback ssh_prompt_confirm();
     callback ssh_prompt_cancel();
+    // 窄屏图标轨浮出菜单动作
+    callback rail_set_view(int);
+    callback rail_theme();
+    callback rail_update();
+    callback rail_cleanup();
     // —— 确认弹窗动作（app.slint 注入 AppActions）——
     callback confirm_confirm();
     callback confirm_cancel();
@@ -172,6 +181,15 @@ export component Overlays inherits Rectangle {
         host_reprobe(id) => { root.host_menu_reprobe(id); CardMenu.close(); }
         host_edit(id) => { root.host_menu_edit(id); CardMenu.close(); }
         host_remove(id) => { root.host_menu_remove(id); CardMenu.close(); }
+    }
+
+    // 窄屏图标轨浮出菜单（SSH 工作台 / 更多）：锚点由 RailMenu 总线携带
+    if RailMenu.kind != 0 : RailMenuHost {
+        view: root.view;
+        set_view(v) => { root.rail_set_view(v); }
+        theme_click => { root.rail_theme(); }
+        update_click => { root.rail_update(); }
+        cleanup_click => { root.rail_cleanup(); }
     }
 
     PullDialog {
@@ -263,9 +281,13 @@ export component Overlays inherits Rectangle {
     // 全局提示浮层：所有组件 hover 时写 Tip，这里统一渲染并做边界收敛
     // flip=true 时向下弹（锚点上方不够空间，如 TopBar 顶部按钮）
     TipLayer {
-        flip: Tip.ay - self.height - 12px < Theme.s1;
-        x: Math.max(Theme.s1, Math.min(root.width - self.width - Theme.s1, Tip.ax - self.width / 2));
-        y: self.flip ? Tip.ay + Tip.btn_h + 4px : Math.max(Theme.s1, Tip.ay - self.height - 12px);
+        flip: Tip.side == 0 && Tip.ay - self.height - 12px < Theme.s1;
+        x: Tip.side == 1
+            ? Math.min(root.width - self.width - Theme.s1, Tip.ax + 10px)
+            : Math.max(Theme.s1, Math.min(root.width - self.width - Theme.s1, Tip.ax - self.width / 2));
+        y: Tip.side == 1
+            ? Math.max(Theme.s1, Math.min(root.height - self.height - Theme.s1, Tip.ay + (Tip.btn_h - self.height) / 2))
+            : (self.flip ? Tip.ay + Tip.btn_h + 4px : Math.max(Theme.s1, Tip.ay - self.height - 12px));
     }
 
     // 操作反馈浮层：右下角、底栏上方，绝对定位、不参与布局。

@@ -12,6 +12,8 @@ export global Tip {
     in-out property <length> ax: 0;
     in-out property <length> ay: 0;
     in-out property <length> btn_h: 32px;
+    /// 0=按钮上方/下方（默认）；1=按钮右侧（窄屏图标轨，ax 传按钮右边缘）
+    in-out property <int> side: 0;
 }
 
 export global CardMenu {

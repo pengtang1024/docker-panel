@@ -5,6 +5,9 @@
 //
 // 数字口径 = **当前筛选后的列表**（与台账行一致），与筛选栏芯片的
 // 全量计数不同 —— 选中「运行中」时这里显示的是筛选后的数。
+//
+// 布局：始终一行四列（不再折成 2×2）。没有 TOP4 时四列按本带宽度平分占满；
+// 有 TOP4 时统计块固定 120px + 右侧 TOP4（见 show_top4 阈值）。
 import { Theme } from "theme.slint";
 import { Layout } from "layout.slint";
 import { VCenterText, RightText } from "components-align.slint";
@@ -16,22 +19,37 @@ component StatBlock inherits Rectangle {
     in property <string> label: "";
     in property <string> value: "";
     in property <color> value_color: Theme.ink;
-    width: 120px; height: 100%;
+    /// 宽度由父级算好下发（TOP4 显示时 120px；否则 = 本带宽度 / 4）
+    in property <length> stat_w: 120px;
+    /// 窄列紧凑字号（数值 fs_xl，否则 fs_2xl）
+    in property <bool> compact: false;
+    in property <bool> show_divider: true;
+    in property <length> pad: 16px;
+    /// 无 TOP4 的紧凑条（高 50px）：标签 / 数值上移并贴紧，避免 66px 行高显空
+    in property <bool> slim: false;
+    width: root.stat_w;
+    height: 100%;
     Rectangle {
-        x: parent.width - 1px; y: 12px;
-        width: 1px; height: parent.height - 24px;
+        x: parent.width - 1px;
+        y: root.slim ? 11px : 12px;
+        width: 1px;
+        height: root.slim ? 28px : parent.height - 24px;
         background: Theme.line_2;
+        visible: root.show_divider;
     }
     VCenterText {
-        x: 16px; y: 14px; width: 92px; height: 12px;
+        x: root.pad; y: root.slim ? 6px : 14px;
+        width: parent.width - root.pad - 8px; height: 12px;
         text: root.label;
         font-size: Theme.fs_xs; color: Theme.ink_3;
         overflow: elide;
     }
     VCenterText {
-        x: 16px; y: 27px; width: 92px; height: 24px;
+        x: root.pad; y: root.slim ? 19px : 27px;
+        width: parent.width - root.pad - 8px; height: 24px;
         text: root.value;
-        font-size: Theme.fs_2xl; font-weight: 600; font-family: Theme.mono;
+        font-size: root.compact ? Theme.fs_xl : Theme.fs_2xl;
+        font-weight: 600; font-family: Theme.mono;
         color: root.value_color;
     }
 }
@@ -41,19 +59,19 @@ component TopRow inherits Rectangle {
     in property <string> name: "";
     in property <string> pct: "";
     in property <float> ratio: 0;
-    width: 416px; height: 13px;
+    width: 380px; height: 13px;
     HorizontalLayout {
         width: 100%; height: 100%;
         spacing: 8px;
         cross-axis-alignment: center;
         VCenterText {
             text: root.name;
-            width: 120px; horizontal-stretch: 0;
+            width: 112px; horizontal-stretch: 0;
             font-size: Theme.fs_xs; color: Theme.ink_2;
             overflow: elide;
         }
         MicroBar {
-            bar_w: 240px; bar_h: 4px;
+            bar_w: 212px; bar_h: 4px;
             ratio: root.ratio;
             fill: Theme.bar_cpu;
         }
@@ -69,12 +87,19 @@ component TopRow inherits Rectangle {
 export component LedgerBand inherits Rectangle {
     in property <LedgerSummary> data;
     // CPU TOP4 显隐：档位到 standard（non-narrow，即 Layout.narrow == false）起保留，
-    // 同时用本带自身宽度兜底 —— 抽屉打开时本带被挤窄，TOP4 内容需要
-    // 4×88(统计块) + 96+416(TOP 行) = 864px，不够就整块隐藏，避免半截溢出。
-    // 864 精确等于内容宽度：standard 档无抽屉时本带 880px 稳定显示，抽屉挤窄才隐藏。
-    private property <bool> show_top4: Layout.narrow == false && root.width >= 900px;
-    height: 66px;
-    background: Theme.card;
+    // 同时用本带自身宽度兜底 —— 抽屉打开 / 窗口较窄时本带被挤窄，TOP4 需要
+    // 4×120(统计块) + 104+380(TOP 行) = 964px，留 16px 余量取 980px，
+    // 不够就整块隐藏并把四列统计块按宽度平分占满（避免半截溢出与右侧大片空白）。
+    private property <bool> show_top4: Layout.narrow == false && root.width >= 980px;
+    private property <length> stat_w: root.show_top4 ? 120px : root.width / 4;
+    private property <length> stat_pad: Layout.micro ? 9px : Layout.narrow ? 12px : 16px;
+    private property <bool> stat_compact: Layout.micro || Layout.mini;
+    // 语义色：只有非零才高亮，0 用中性灰（避免大片警示色）
+    private property <color> active_color: root.data.running > 0 ? Theme.ok : Theme.ink_3;
+    private property <color> attention_color: root.data.attention > 0 ? Theme.warn : Theme.ink_3;
+    // 无 TOP4 时收紧为 50px 紧凑条；显示 TOP4（4 行 13px 条 + 标签）时需要 66px
+    height: root.show_top4 ? 66px : 50px;
+    background: transparent;
     Rectangle {
         y: parent.height - 1px;
         width: 100%; height: 1px;
@@ -89,18 +114,35 @@ export component LedgerBand inherits Rectangle {
         StatBlock {
             label: @tr("Containers"); value: root.data.total;
             value_color: Theme.ink;
+            stat_w: root.stat_w;
+            compact: root.stat_compact;
+            pad: root.stat_pad;
+            slim: root.show_top4 == false;
         }
         StatBlock {
             label: @tr("Active"); value: root.data.running;
-            value_color: Theme.ok;
+            value_color: root.active_color;
+            stat_w: root.stat_w;
+            compact: root.stat_compact;
+            pad: root.stat_pad;
+            slim: root.show_top4 == false;
         }
         StatBlock {
             label: @tr("Stopped"); value: root.data.stopped;
             value_color: Theme.ink_3;
+            stat_w: root.stat_w;
+            compact: root.stat_compact;
+            pad: root.stat_pad;
+            slim: root.show_top4 == false;
         }
         StatBlock {
             label: @tr("Needs attention"); value: root.data.attention;
-            value_color: Theme.warn;
+            value_color: root.attention_color;
+            stat_w: root.stat_w;
+            compact: root.stat_compact;
+            pad: root.stat_pad;
+            slim: root.show_top4 == false;
+            show_divider: root.show_top4;
         }
 
         // CPU TOP4：standard 档起保留；本带被抽屉挤窄到放不下时整块隐藏
@@ -110,14 +152,14 @@ export component LedgerBand inherits Rectangle {
             height: 100%;
             clip: true;
             VCenterText {
-                x: 18px; width: 92px; height: 100%;
+                x: 14px; width: 86px; height: 100%;
                 text: @tr("CPU TOP");
                 font-size: Theme.fs_xs; color: Theme.ink_3;
             }
-            TopRow { x: 118px; y: 4px;  name: root.data.top_name1; pct: root.data.top_pct1; ratio: root.data.top_ratio1; }
-            TopRow { x: 118px; y: 19px; name: root.data.top_name2; pct: root.data.top_pct2; ratio: root.data.top_ratio2; }
-            TopRow { x: 118px; y: 34px; name: root.data.top_name3; pct: root.data.top_pct3; ratio: root.data.top_ratio3; }
-            TopRow { x: 118px; y: 49px; name: root.data.top_name4; pct: root.data.top_pct4; ratio: root.data.top_ratio4; }
+            TopRow { x: 104px; y: 4px;  name: root.data.top_name1; pct: root.data.top_pct1; ratio: root.data.top_ratio1; }
+            TopRow { x: 104px; y: 19px; name: root.data.top_name2; pct: root.data.top_pct2; ratio: root.data.top_ratio2; }
+            TopRow { x: 104px; y: 34px; name: root.data.top_name3; pct: root.data.top_pct3; ratio: root.data.top_ratio3; }
+            TopRow { x: 104px; y: 49px; name: root.data.top_name4; pct: root.data.top_pct4; ratio: root.data.top_ratio4; }
         }
     }
 }

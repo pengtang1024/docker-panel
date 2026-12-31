@@ -54,7 +54,7 @@ export component Chip inherits Rectangle {
 
     private property <bool> tip_hover: area.has_hover;
     changed tip_hover => {
-        if (root.tip_hover && root.tip != "") { Tip.text = root.tip; Tip.ax = area.absolute-position.x + area.width / 2; Tip.ay = area.absolute-position.y; }
+        if (root.tip_hover && root.tip != "") { Tip.text = root.tip; Tip.side = 0; Tip.ax = area.absolute-position.x + area.width / 2; Tip.ay = area.absolute-position.y; }
         else if (Tip.text == root.tip) { Tip.text = ""; }
     }
 }
@@ -91,4 +91,3 @@ export component MicroBar inherits Rectangle {
 // ============ 资源指标（图标 + 数值，异构垂直布局，独立）============
 // 注：台账（方向 A）改用 MicroBar + 右对齐数值后，图标式 Stat 已无引用，
 //     故本文件不再保留 Stat —— 组件库不留无人使用的导出组件。
-

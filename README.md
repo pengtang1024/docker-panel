@@ -52,14 +52,14 @@ Rust 单二进制 · Slint 原生 GUI · 纯软件渲染
 
 ### 2.1 统一列表布局 + 侧栏导航
 
-四个资源视图（容器 / 镜像 / 网络 / 卷）**全部是列表**；SSH 终端 / 文件 / 隧道在左侧「SSH 工作台」导航。左侧固定宽度**侧栏**统一承载：品牌与连接状态、多主机切换（当前在看哪台机器）、资源与工作台导航（含计数）、底部工具入口；窗口窄于 880px 时收成 64px 图标轨。内容区顶部为页面头部（标题 + 当前主机 + 搜索/多选/刷新/拉取等动作）；搜索覆盖容器 / 镜像 / 网络 / 卷，占位符随视图切换。
+四个资源视图（容器 / 镜像 / 网络 / 卷）**全部是列表**；SSH 终端 / 文件 / 隧道在左侧「SSH 工作台」导航。左侧固定宽度**侧栏**统一承载：品牌与连接状态、多主机切换（当前在看哪台机器）、资源与工作台导航（含计数）、底部工具入口；窗口窄于 880px 时收成 64px 图标轨——只保留主机状态点、4 个资源视图与「设置 / 更多」入口，SSH 工作台折叠为一个入口并向右浮出子菜单，「更多」里放主题 / 检查更新 / 清理，图标轨内所有按钮单轴居中、悬停显示右侧 tooltip。内容区顶部为页面头部（标题 + 当前主机 + 搜索/多选/刷新/拉取等动作）；窗口窄于 640px 时页头改为两行（标题与动作一行、搜索独占一行），窗口窄于 520px 时容器筛选条把三段状态 chip 收成单个过滤按钮并浮出菜单；≥520px 用一体式分段筛选 + 幽灵排序按钮；列表区收进一张圆角数据面板（左右与页头对齐），概览带始终一行四列，无 TOP4 时四列按宽度平分；镜像 / 网络 / 卷表格在窄窗依次隐去创建时间（<640px）与子网 / 挂载点（<760px），把宽度让给名称列。搜索覆盖容器 / 镜像 / 网络 / 卷，占位符随视图切换。
 
 | 视图 | 布局 | 列 |
 |------|------|-----|
 | **容器** | 密集台账：页头 → 概览带 → 筛选/排序 → 表头 → 34px 虚拟化行 | 状态点 · 容器名 · CPU（微条 + %）· 内存（微条 + 容量）· 磁盘 · 镜像（≥1320px）· 端口（≥1100px）· 行内操作 |
-| **镜像** | 表格列表（精简列 + 表头可排序） | `repo:tag` · 大小 · 创建时间 |
-| **网络** | 同上 | 名称 · driver · 子网 |
-| **卷** | 同上 | 名称 · 大小 · 挂载点 |
+| **镜像** | 表格列表（精简列 + 表头可排序） | `repo:tag` · 大小 · 创建时间（<640px 隐） |
+| **网络** | 同上 | 名称 · driver · 子网（<760px 隐） |
+| **卷** | 同上 | 名称 · 大小 · 挂载点（<760px 隐） |
 
 界面按窗口宽度切换内容形态，最小可缩到 400×300 的桌面插件态（侧栏 / 页头 / 底栏 / 筛选栏 / 台账 / 抽屉 / 弹窗各自分档）。
 
@@ -337,10 +337,16 @@ docker-panel/
 │   ├── theme.slint         # 浅/深双套色板（石墨分层 + 钴蓝强调，含 surface/field/accent 等令牌）+ 字号/间距，theme_mode 三态
 │   ├── material-theme.slint # M3 色板映射：Theme.* → MaterialScheme（@material 的 ScrollView/ListView 跟随应用主题）
 │   ├── models.slint        # ContainerRow / ImageRow / NetworkRow / VolumeRow / DetailPair / LogRow / LedgerSummary struct
-│   ├── sidebar.slint       # 侧栏：品牌/连接 + 主机区 + 资源/SSH 工作台导航 + 底部工具（主题/设置/更新/清理）
-│   ├── page-header.slint   # 页面头部：标题/主机上下文 + 搜索(Ctrl+K) + 清空 + 多选/刷新/拉取
+│   ├── sidebar.slint       # 宽屏侧栏（236px）：品牌/连接 + 主机区 + 资源/SSH 工作台导航 + 底部工具（主题/设置/更新/清理）
+│   ├── sidebar-rail.slint  # 窄屏图标轨（64px）：主机点 + 4 个资源视图 + 设置/更多；SSH 与工具入口收进浮出菜单
+│   ├── sidebar-parts.slint # 侧栏条目组件：NavItem / HostItem（含图标轨右侧 tooltip）
+│   ├── rail-menu.slint     # 窄屏图标轨浮出菜单：SSH 工作台 / 更多（主题·检查更新·清理）+ 全窗口浮层宿主
+│   ├── rail-menu-state.slint # 浮出菜单状态与锚点 global（RailMenu）
+│   ├── page-header.slint   # 页面头部：标题/主机上下文 + 搜索 + 多选/刷新/拉取；<640px 两行式（标题/动作 + 搜索独立一行）
+│   ├── page-header-search.slint # 搜索框组件：放大镜 + 占位/输入 + 清空 + Ctrl+K 徽标（宽/窄页头共用）
 │   ├── ssh-guard.slint     # 本机主机下 SSH 工作台引导页（需要 SSH 主机 + 添加主机按钮）
-│   ├── sub-bar.slint       # 容器筛选/排序条：状态分段 chips + 排序（仅容器视图）
+│   ├── sub-bar.slint       # 容器筛选/排序条：状态分段 chips + 排序（仅容器视图）；窄条收成过滤按钮（浮出 FilterMenu）
+│   ├── filter-menu.slint   # 容器状态筛选浮出菜单：全部 / 运行中 / 已停止 + 计数
 │   ├── list-area.slint     # 资源列表区：容器视图走台账，镜像/网络/卷走表格列表（含空状态与背景点击层）
 │   ├── ledger.slint        # 容器台账区：列宽计算 + 表头 + @material ListView 虚拟化台账行
 │   ├── ledger-row.slint    # 台账行 delegate（34px）：状态轨 / 勾选框 / 微条 / 行内操作
@@ -365,7 +371,7 @@ docker-panel/
 │   ├── settings-dialog.slint # 设置弹窗（外观三选 + 自动更新三个开关）
 │   ├── settings-state.slint # 设置弹窗开关 global
 │   ├── menu-layers.slint   # 浮动菜单层：排序菜单 + 行「···」菜单（须在列表区之后渲染）
-│   ├── components-*.slint  # 原子组件库按职能拆分：interact / nav / form / chip / align / state / empty / feedback / dialog
+│   ├── components-*.slint  # 原子组件库按职能拆分：interact / tip / nav / form / chip / align / state / empty / feedback / dialog
 │   ├── prototype.html      # HTML 视觉原型（可运行的交互/视觉演示，非上线产物）
 │   └── PROTOTYPE_SPEC.md   # 原型设计定稿：Slint 落地的唯一视觉与交互规范源（对应 prototype.html）
 │

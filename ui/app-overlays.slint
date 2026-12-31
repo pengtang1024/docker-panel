@@ -7,12 +7,18 @@ import { AppActions } from "app-actions.slint";
 import { Overlays } from "overlays.slint";
 
 export component AppOverlays inherits Rectangle {
+    in property <int> view: 0;
+    in property <string> filter: "all";
     // —— 排序菜单 ——
     in-out property <bool> sort_open: false;
     in property <length> menu_x: 0;
     in property <length> menu_y: 0;
     in property <int> sort_field: 0;
     in property <bool> sort_desc: true;
+    // —— 容器状态筛选菜单（窄条 SubBar）——
+    in-out property <bool> filter_open: false;
+    in property <length> filter_x: 0;
+    in property <length> filter_y: 0;
     // —— 拉取弹窗 ——
     in-out property <bool> pull_open: false;
     in-out property <string> pull_input: "";
@@ -49,11 +55,16 @@ export component AppOverlays inherits Rectangle {
     height: 100%;
 
     Overlays {
+        view: root.view;
+        filter: root.filter;
         sort_open <=> root.sort_open;
         menu_x: root.menu_x;
         menu_y: root.menu_y;
         sort_field: root.sort_field;
         sort_desc: root.sort_desc;
+        filter_open <=> root.filter_open;
+        filter_x: root.filter_x;
+        filter_y: root.filter_y;
         pull_open <=> root.pull_open;
         pull_input <=> root.pull_input;
         pull_busy <=> root.pull_busy;
@@ -83,6 +94,7 @@ export component AppOverlays inherits Rectangle {
         confirm_cancel_label <=> root.confirm_cancel_label;
         confirm_destructive <=> root.confirm_destructive;
         sort_pick(f) => { AppActions.set_sort(f); }
+        filter_pick(f) => { AppActions.set_filter(f); }
         card_stop(id) => { AppActions.container_toggle(id); }
         card_shell(id) => { AppActions.container_shell(id); }
         card_logs(id) => { AppActions.container_logs(id); }
@@ -126,6 +138,10 @@ export component AppOverlays inherits Rectangle {
         host_menu_edit(id) => { AppActions.host_edit_open(id); }
         host_menu_remove(id) => { AppActions.host_remove(id); }
         host_candidates_refresh => { AppActions.host_candidates_refresh(); }
+        rail_set_view(v) => { AppActions.set_view(v); }
+        rail_theme => { AppActions.toggle_theme(); }
+        rail_update => { AppActions.update_check(); }
+        rail_cleanup => { AppActions.cleanup(); }
         ssh_prompt_confirm => { AppActions.ssh_prompt_confirm(); }
         ssh_prompt_cancel => { AppActions.ssh_prompt_cancel(); }
         confirm_confirm => { AppActions.confirm_confirm(); }

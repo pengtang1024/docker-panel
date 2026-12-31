@@ -1,0 +1,35 @@
+// components-tip.slint — Tooltip 泡泡层（全局唯一渲染入口，见 overlays.slint）。
+import { Theme } from "theme.slint";
+import { Tip, VCenterText } from "components-align.slint";
+
+// 默认在按钮上方（箭头朝下），flip=true 时在按钮下方（箭头朝上）；
+// side=1 时在按钮右侧（窄屏图标轨，不画箭头）——坐标由 overlays.slint 按此计算。
+export component TipLayer inherits Rectangle {
+    width: row.preferred-width;
+    height: row.preferred-height;
+    in-out property <bool> flip: false;
+    background: Theme.tip_bg;
+    border-radius: Theme.r_xs;
+    opacity: Tip.text == "" ? 0.0 : 1.0;
+    animate opacity { duration: 120ms; delay: Tip.text == "" ? 0ms : 300ms; easing: ease-out; }
+
+    row := HorizontalLayout {
+        padding-left: 9px; padding-right: 9px; padding-top: 5px; padding-bottom: 5px;
+        VCenterText { text: Tip.text; color: Theme.tip_ink; font-size: Theme.fs_sm; font-weight: 500; }
+    }
+    // 箭头：8px 宽 × 4px 高的等腰三角形（对应 prototype .tip::after）
+    Path {
+        x: (parent.width - 8px) / 2;
+        y: flip ? -4px : parent.height;
+        width: 8px;
+        height: 4px;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 8;
+        viewbox-height: 4;
+        commands: flip ? "M 0 4 L 8 4 L 4 0 Z" : "M 0 0 L 8 0 L 4 4 Z";
+        fill: Theme.tip_bg;
+        // 右侧气泡不画箭头
+        visible: Tip.side == 0;
+    }
+}

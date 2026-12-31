@@ -1,0 +1,89 @@
+// filter-menu.slint — 容器状态筛选浮出菜单（窄条 SubBar 的紧凑过滤器）。
+// 桌面宽条用三段 chip；内容宽度 < 440px 时 chip 放不下，收成单个触发按钮 + 本菜单。
+import { Theme } from "theme.slint";
+import { VCenterText } from "components-align.slint";
+import { Dropdown } from "components-interact.slint";
+import { IconPaths } from "icon-paths.slint";
+import { UiState } from "ui-state.slint";
+
+component FilterRow inherits Rectangle {
+    in property <string> label: "";
+    in property <int> count: 0;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 34px;
+    border-radius: Theme.r_sm;
+    background: root.active ? Theme.accent_soft : touch.has-hover ? Theme.row_hover : transparent;
+
+    touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+        VCenterText {
+            horizontal-stretch: 1;
+            text: root.label;
+            font-size: Theme.fs;
+            font-weight: root.active ? 600 : 500;
+            color: root.active ? Theme.accent : Theme.ink_2;
+        }
+        VCenterText {
+            text: root.count;
+            font-size: Theme.fs_xs;
+            font-family: Theme.mono;
+            color: root.active ? Theme.accent : Theme.ink_3;
+        }
+        if root.active : Rectangle {
+            width: 12px;
+            height: 100%;
+            Path {
+                width: 10px;
+                height: 10px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                commands: IconPaths.check;
+                viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+                stroke: Theme.accent;
+                stroke-width: 1.8px;
+                stroke-line-cap: round;
+                stroke-line-join: round;
+                fill: transparent;
+            }
+        }
+    }
+}
+
+export component FilterMenu inherits Dropdown {
+    in property <string> filter: "all";
+    callback pick(string);
+
+    dw: 168px;
+
+    FilterRow {
+        label: @tr("All");
+        count: UiState.chip_total;
+        active: root.filter == "all";
+        clicked => { root.pick("all"); }
+    }
+    FilterRow {
+        label: @tr("Running");
+        count: UiState.chip_running;
+        active: root.filter == "running";
+        clicked => { root.pick("running"); }
+    }
+    FilterRow {
+        label: @tr("Stopped");
+        count: UiState.chip_total - UiState.chip_running;
+        active: root.filter == "stopped";
+        clicked => { root.pick("stopped"); }
+    }
+}

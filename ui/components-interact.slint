@@ -4,41 +4,6 @@ import { Tip, CenterText, VCenterText } from "components-align.slint";
 import { StateArea } from "components-state.slint";
 import { IconPaths } from "icon-paths.slint";
 
-// ============ Tooltip 泡泡层 ============
-// 默认向上弹出（箭头朝下），flip=true 时向下弹出（箭头朝上，用于 TopBar 顶部按钮等）
-export component TipLayer inherits Rectangle {
-    width: row.preferred-width;
-    height: row.preferred-height;
-    in-out property <bool> flip: false;
-    background: Theme.tip_bg;
-    border-radius: Theme.r_xs;
-    // // drop-shadow-color: Theme.shadow;  // SOFTWARE_RENDERER
-    // // drop-shadow-blur: 12px;  // SOFTWARE_RENDERER
-    // // drop-shadow-offset-y: 4px;  // SOFTWARE_RENDERER
-    opacity: Tip.text == "" ? 0.0 : 1.0;
-    animate opacity { duration: 120ms; delay: Tip.text == "" ? 0ms : 300ms; easing: ease-out; }
-
-    row := HorizontalLayout {
-        padding-left: 9px; padding-right: 9px; padding-top: 5px; padding-bottom: 5px;
-        VCenterText { text: Tip.text; color: Theme.tip_ink; font-size: Theme.fs_sm; font-weight: 500; }
-    }
-    // 箭头：flip=false 时朝下（正常向上弹），flip=true 时朝上（向下弹）
-    // prototype: .tip::after { border: 4px solid transparent; border-top-color: var(--tip-arrow); bottom: -4px; }
-    // 对应 Slint Path：8px 宽 × 4px 高的等腰三角形
-    Path {
-        x: (parent.width - 8px) / 2;
-        y: flip ? -4px : parent.height;
-        width: 8px;
-        height: 4px;
-        viewbox-x: 0;
-        viewbox-y: 0;
-        viewbox-width: 8;
-        viewbox-height: 4;
-        commands: flip ? "M 0 4 L 8 4 L 4 0 Z" : "M 0 0 L 8 0 L 4 4 Z";
-        fill: Theme.tip_bg;
-    }
-}
-
 // ============ IconBtn — SVG Path 图标按钮（用 LucidePath 替代 unicode glyph）============
 // icon_name 映射到 prototype.html ICONS 对象里的 Lucide path
 export component IconBtn inherits Rectangle {
@@ -54,6 +19,8 @@ export component IconBtn inherits Rectangle {
     in-out property <length> size: 32px;
     in-out property <length> icon_size: 16px;
     in-out property <string> tip: "";
+    /// 0=气泡在按钮上方/下方；1=气泡在按钮右侧（窄屏图标轨）
+    in-out property <int> tip_side: 0;
     callback clicked();
 
     width: root.size;
@@ -148,7 +115,15 @@ export component IconBtn inherits Rectangle {
     changed hovered => {
         // btn_h 必须来自当前按钮：TipLayer 在上方空间不够时会把气泡翻到按钮下方，
         // 此时气泡的箭头要贴在按钮底边 —— 高度写死会让箭头与按钮脱节。
-        if (hovered && root.tip != "") { Tip.text = root.tip; Tip.ax = area.absolute-position.x + area.width / 2; Tip.ay = area.absolute-position.y; Tip.btn_h = root.size; }
+        if (hovered && root.tip != "") {
+            Tip.text = root.tip;
+            Tip.side = root.tip_side;
+            Tip.ax = root.tip_side == 1
+                ? area.absolute-position.x + area.width
+                : area.absolute-position.x + area.width / 2;
+            Tip.ay = area.absolute-position.y;
+            Tip.btn_h = root.tip_side == 1 ? area.height : root.size;
+        }
         else if (Tip.text == root.tip) { Tip.text = ""; }
     }
 
@@ -218,7 +193,7 @@ export component Dot inherits Rectangle {
     touch := TouchArea { width: 100%; height: 100%; }
     private property <bool> tip_hover: touch.has-hover;
     changed tip_hover => {
-        if (root.tip_hover && root.tip != "") { Tip.text = root.tip; Tip.ax = touch.absolute-position.x + touch.width / 2; Tip.ay = touch.absolute-position.y; Tip.btn_h = root.dot_size; }
+        if (root.tip_hover && root.tip != "") { Tip.text = root.tip; Tip.side = 0; Tip.ax = touch.absolute-position.x + touch.width / 2; Tip.ay = touch.absolute-position.y; Tip.btn_h = root.dot_size; }
         else if (Tip.text == root.tip) { Tip.text = ""; }
     }
 }

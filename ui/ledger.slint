@@ -39,6 +39,7 @@ component HeadCell inherits Rectangle {
     changed tip_hover => {
         if (root.tip_hover && root.tip != "") {
             Tip.text = root.tip;
+            Tip.side = 0;
             Tip.ax = area.absolute-position.x + area.width / 2;
             Tip.ay = area.absolute-position.y;
             Tip.btn_h = area.height;
@@ -146,7 +147,7 @@ export component LedgerArea inherits Rectangle {
         Rectangle {
             vertical-stretch: 0;
             height: 28px;
-            background: Theme.bg;
+            background: transparent;
             Rectangle {
                 y: parent.height - 1px;
                 width: 100%; height: 1px;

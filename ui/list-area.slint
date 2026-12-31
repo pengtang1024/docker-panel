@@ -3,7 +3,10 @@
 // 容器视图走**密集台账**（方向 A：概览带 + 表头 + 30px 虚拟化行 + 内联树，
 //   见 ledger.slint）；镜像 / 网络 / 卷走各自的表格列表（表头可点排序）。
 // 空数据显示 EmptyState，首次拉取期间显示骨架屏。
+// 布局：列表内容收进一张圆角面板（左右内边距与页头 / 筛选条对齐），
+//   与背景层形成「页头控制区 → 数据面板」的分层；面板外空白点击收起菜单。
 import { Theme } from "theme.slint";
+import { Layout } from "layout.slint";
 import { CardMenu } from "components-align.slint";
 import { EmptyState } from "components-empty.slint";
 import { UiState } from "ui-state.slint";
@@ -69,6 +72,11 @@ export component ListArea inherits Rectangle {
         : root.view == 2 ? UiState.network_rows.length
         : UiState.volume_rows.length;
 
+    /// 面板左右内边距与页头 / 筛选条一致（12 / 16 / 24），圆角 16px 与描边在背景上成层
+    private property <length> panel_x: Layout.micro ? 12px : Layout.narrow ? 16px : 24px;
+    private property <length> panel_top: Layout.micro ? 4px : 8px;
+    private property <length> panel_bottom: Layout.micro ? 8px : 12px;
+
     // 单实例菜单总线：点自己收起、点别的卡片改写锚点（id 必须最后写，
     // 否则 id 先变会让菜单带着旧锚点先渲染一帧）
     menu_toggle(id, kind, can_stop, mx, my) => {
@@ -84,94 +92,107 @@ export component ListArea inherits Rectangle {
     }
 
     // 空白区点击兜底：点卡片以外区域应收起「···」菜单
-    // （置于最底层：行 / 空白态在源码顺序上后绘，命中优先于本层，不影响行交互）
+    // （置于最底层：面板 / 行 / 空白态在源码顺序上后绘，命中优先于本层，不影响行交互）
     TouchArea {
         width: 100%;
         height: 100%;
         clicked => { CardMenu.close(); }
     }
 
-    // loading 骨架屏（首次数据拉取期间）：按视图切换形态，加载态与实际列结构连续
-    //   kind=0 台账列结构（LedgerCols）；kind=1/2/3 镜像/网络/卷三段表格列（ListCols）
-    if UiState.loading : TableSkeleton { width: 100%; height: 100%; kind: root.view; }
-    // 空状态（prototype .empty：无数据 / 无匹配）
-    if UiState.loading == false && root.n == 0 : EmptyState {
-        width: 100%;
-        height: 100%;
-        icon_name: "";
-        title: root.view == 0 ? @tr("No matching containers")
-            : root.view == 1 ? @tr("No matching images")
-            : root.view == 2 ? @tr("No matching networks")
-            : @tr("No matching volumes");
-        desc: root.view == 0 ? @tr("Try adjusting filters or keywords")
-            : root.view == 1 ? @tr("Pull new image or adjust search")
-            : "";
-    }
+    // 数据面板：统一承载概览带 / 表头 / 列表 / 空态 / 骨架；子视图背景透明或同色卡片
+    panel := Rectangle {
+        x: root.panel_x;
+        y: root.panel_top;
+        width: root.width - root.panel_x * 2;
+        height: root.height - root.panel_top - root.panel_bottom;
+        background: Theme.card;
+        border-width: 1px;
+        border-color: Theme.line;
+        border-radius: Theme.r;
+        clip: true;
 
-    // 容器视图：密集台账（方向 A）
-    if UiState.loading == false && root.view == 0 && root.n > 0 : LedgerArea {
-        width: 100%;
-        height: 100%;
-        sel_mode: UiState.sel_mode;
-        containers: UiState.container_rows;
-        summary: UiState.ledger_summary;
-        sort_field <=> root.sort_field;
-        c_select(id) => { root.c_select(id); }
-        c_toggle(id) => { root.c_toggle(id); }
-        c_restart(id) => { root.c_restart(id); }
-        c_logs(id) => { root.c_logs(id); }
-        c_remove(id) => { root.c_remove(id); }
-        c_box(id) => { root.c_box(id); }
-        menu_toggle(id, kind, can_stop, mx, my) => {
-            root.menu_toggle(id, kind, can_stop, mx, my);
+        // loading 骨架屏（首次数据拉取期间）：按视图切换形态，加载态与实际列结构连续
+        //   kind=0 台账列结构（LedgerCols）；kind=1/2/3 镜像/网络/卷三段表格列（ListCols）
+        if UiState.loading : TableSkeleton { width: 100%; height: 100%; kind: root.view; }
+        // 空状态（prototype .empty：无数据 / 无匹配）
+        if UiState.loading == false && root.n == 0 : EmptyState {
+            width: 100%;
+            height: 100%;
+            icon_name: "";
+            title: root.view == 0 ? @tr("No matching containers")
+                : root.view == 1 ? @tr("No matching images")
+                : root.view == 2 ? @tr("No matching networks")
+                : @tr("No matching volumes");
+            desc: root.view == 0 ? @tr("Try adjusting filters or keywords")
+                : root.view == 1 ? @tr("Pull new image or adjust search")
+                : "";
         }
-        sort_pick(f) => { root.sort_pick(f); }
-        tree_toggle(k) => { root.tree_toggle(k); }
-        g_start(k) => { root.g_start(k); }
-        g_restart(k) => { root.g_restart(k); }
-        g_logs(k) => { root.g_logs(k); }
-    }
 
-    // 镜像视图：表格列表
-    if UiState.loading == false && root.view == 1 && root.n > 0 : ImageList {
-        width: 100%;
-        height: 100%;
-        rows: UiState.image_rows;
-        sel_mode: UiState.sel_mode;
-        sort_field: SortCodec.field_of(UiState.sort_images);
-        sort_desc: SortCodec.desc_of(UiState.sort_images);
-        sort_pick(f) => { root.sort_images_pick(f); }
-        select(id) => { root.i_select(id); }
-        run(id) => { root.i_run(id); }
-        box(id) => { root.i_box(id); }
-        menu_toggle(id, kind, can_stop, mx, my) => {
-            root.menu_toggle(id, kind, can_stop, mx, my);
+        // 容器视图：密集台账（方向 A）
+        if UiState.loading == false && root.view == 0 && root.n > 0 : LedgerArea {
+            width: 100%;
+            height: 100%;
+            sel_mode: UiState.sel_mode;
+            containers: UiState.container_rows;
+            summary: UiState.ledger_summary;
+            sort_field <=> root.sort_field;
+            c_select(id) => { root.c_select(id); }
+            c_toggle(id) => { root.c_toggle(id); }
+            c_restart(id) => { root.c_restart(id); }
+            c_logs(id) => { root.c_logs(id); }
+            c_remove(id) => { root.c_remove(id); }
+            c_box(id) => { root.c_box(id); }
+            menu_toggle(id, kind, can_stop, mx, my) => {
+                root.menu_toggle(id, kind, can_stop, mx, my);
+            }
+            sort_pick(f) => { root.sort_pick(f); }
+            tree_toggle(k) => { root.tree_toggle(k); }
+            g_start(k) => { root.g_start(k); }
+            g_restart(k) => { root.g_restart(k); }
+            g_logs(k) => { root.g_logs(k); }
         }
-    }
 
-    // 网络视图：表格列表
-    if UiState.loading == false && root.view == 2 && root.n > 0 : NetworkList {
-        width: 100%;
-        height: 100%;
-        rows: UiState.network_rows;
-        sel_mode: UiState.sel_mode;
-        sort_field: SortCodec.field_of(UiState.sort_networks);
-        sort_desc: SortCodec.desc_of(UiState.sort_networks);
-        sort_pick(f) => { root.sort_networks_pick(f); }
-        select(id) => { root.n_select(id); }
-        box(id) => { root.n_box(id); }
-    }
+        // 镜像视图：表格列表
+        if UiState.loading == false && root.view == 1 && root.n > 0 : ImageList {
+            width: 100%;
+            height: 100%;
+            rows: UiState.image_rows;
+            sel_mode: UiState.sel_mode;
+            sort_field: SortCodec.field_of(UiState.sort_images);
+            sort_desc: SortCodec.desc_of(UiState.sort_images);
+            sort_pick(f) => { root.sort_images_pick(f); }
+            select(id) => { root.i_select(id); }
+            run(id) => { root.i_run(id); }
+            box(id) => { root.i_box(id); }
+            menu_toggle(id, kind, can_stop, mx, my) => {
+                root.menu_toggle(id, kind, can_stop, mx, my);
+            }
+        }
 
-    // 卷视图：表格列表
-    if UiState.loading == false && root.view == 3 && root.n > 0 : VolumeList {
-        width: 100%;
-        height: 100%;
-        rows: UiState.volume_rows;
-        sel_mode: UiState.sel_mode;
-        sort_field: SortCodec.field_of(UiState.sort_volumes);
-        sort_desc: SortCodec.desc_of(UiState.sort_volumes);
-        sort_pick(f) => { root.sort_volumes_pick(f); }
-        select(id) => { root.v_select(id); }
-        box(id) => { root.v_box(id); }
+        // 网络视图：表格列表
+        if UiState.loading == false && root.view == 2 && root.n > 0 : NetworkList {
+            width: 100%;
+            height: 100%;
+            rows: UiState.network_rows;
+            sel_mode: UiState.sel_mode;
+            sort_field: SortCodec.field_of(UiState.sort_networks);
+            sort_desc: SortCodec.desc_of(UiState.sort_networks);
+            sort_pick(f) => { root.sort_networks_pick(f); }
+            select(id) => { root.n_select(id); }
+            box(id) => { root.n_box(id); }
+        }
+
+        // 卷视图：表格列表
+        if UiState.loading == false && root.view == 3 && root.n > 0 : VolumeList {
+            width: 100%;
+            height: 100%;
+            rows: UiState.volume_rows;
+            sel_mode: UiState.sel_mode;
+            sort_field: SortCodec.field_of(UiState.sort_volumes);
+            sort_desc: SortCodec.desc_of(UiState.sort_volumes);
+            sort_pick(f) => { root.sort_volumes_pick(f); }
+            select(id) => { root.v_select(id); }
+            box(id) => { root.v_box(id); }
+        }
     }
 }

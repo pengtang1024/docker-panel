@@ -3,6 +3,7 @@
 // 精简列：名称（+ tag 芯片）· 大小 · 创建时间
 // 列起点固定：表头与行共用 TableShell 下发的 name_w（规范 #20）。
 import { Theme } from "theme.slint";
+import { Layout } from "layout.slint";
 import { VCenterText, RightText, CardMenu } from "components-align.slint";
 import { IconBtn, CheckCell } from "components-interact.slint";
 import { ListCols, TableShell } from "components-list.slint";
@@ -18,6 +19,7 @@ component ImageRowView inherits Rectangle {
     in property <length> size_w: 96px;
     in property <length> created_w: 110px;
     in property <length> act_w: 56px;
+    in property <bool> show_created: true;
 
     callback select(string);
     callback run(string);
@@ -54,10 +56,10 @@ component ImageRowView inherits Rectangle {
         cross-axis-alignment: center;
 
         // 多选 checkbox
-        Rectangle {
-            width: 18px; height: 18px;
-            if root.sel_mode : CheckCell {
-                width: 18px; height: 18px;
+        if root.sel_mode : Rectangle {
+            width: ListCols.check_w; height: 18px;
+            CheckCell {
+                width: ListCols.check_w; height: 18px;
                 box: 18px;
                 checked: root.data.is_selected;
                 toggled => { root.box(root.data.id); }
@@ -87,8 +89,8 @@ component ImageRowView inherits Rectangle {
             overflow: elide;
         }
 
-        // 创建时间
-        RightText {
+        // 创建时间（<640 隐去，把宽度让给名称列）
+        if root.show_created : RightText {
             text: root.data.created;
             width: root.created_w; horizontal-stretch: 0;
             font-size: Theme.fs_sm;
@@ -134,7 +136,6 @@ component ImageRowView inherits Rectangle {
 
 export component ImageList inherits TableShell {
     in-out property <[ImageRow]> rows: [];
-    in property <bool> sel_mode: false;
 
     callback select(string);
     callback run(string);
@@ -149,6 +150,8 @@ export component ImageList inherits TableShell {
     col3_w: 110px;
     col3_right: true;
     act_w: 56px;
+    private property <bool> show_created: Layout.at-least-tight;
+    col3_visible: root.show_created;
 
     // 行列表（虚拟化：只渲染视口内的行）
     list := ListView {
@@ -168,6 +171,7 @@ export component ImageList inherits TableShell {
             size_w: root.col2_w;
             created_w: root.col3_w;
             act_w: root.act_w;
+            show_created: root.show_created;
             select(id) => { root.select(id); }
             run(id) => { root.run(id); }
             box(id) => { root.box(id); }

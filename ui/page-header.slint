@@ -1,10 +1,40 @@
 // page-header.slint — 页面头部：标题/上下文 + 搜索 + 次要/主要动作。
+// 窗口 <640（micro/mini）：标题与动作一行、搜索独占一行；
+// 窗口 >=640：单行（标题 · 搜索 · 动作）；另按 Layout.short 收紧高度。
 import { Theme } from "theme.slint";
 import { Layout } from "layout.slint";
 import { UiState } from "ui-state.slint";
-import { IconPaths } from "icon-paths.slint";
-import { IconBtn, TextButton } from "components-interact.slint";
+import { IconBtn, TextButton, Dot } from "components-interact.slint";
 import { VCenterText } from "components-align.slint";
+import { SearchField } from "page-header-search.slint";
+
+// 标题 + 当前主机（状态点 + 主机名；宽/窄只是副标题字号不同，标题统一 fs_xl）
+component TitleBlock inherits VerticalLayout {
+    in property <string> title: "";
+    in property <string> subtitle: "";
+    in property <bool> compact: false;
+
+    spacing: root.compact ? 1px : 3px;
+    VCenterText {
+        text: root.title;
+        font-size: Theme.fs_xl;
+        font-weight: 700;
+        color: Theme.ink;
+        overflow: elide;
+    }
+    HorizontalLayout {
+        spacing: 5px;
+        cross-axis-alignment: center;
+        Dot { on: UiState.docker_ok; dot_size: 5px; }
+        VCenterText {
+            text: root.subtitle;
+            horizontal-stretch: 1;
+            font-size: root.compact ? Theme.fs_xs : Theme.fs_sm;
+            color: Theme.ink_3;
+            overflow: elide;
+        }
+    }
+}
 
 export component PageHeader inherits Rectangle {
     in-out property <string> title: "";
@@ -22,135 +52,51 @@ export component PageHeader inherits Rectangle {
     callback refresh();
     callback pull();
 
-    height: Layout.short ? 64px : 82px;
+    // micro/mini（内容宽 ≤ 576）：搜索与动作放不进一行 → 两行式页头
+    private property <bool> two_row: Layout.micro || Layout.mini;
+    private property <length> head_pad: root.two_row
+        ? (Layout.micro ? 12px : 16px)
+        : (Layout.narrow ? 16px : 24px);
+
+    height: root.two_row
+        ? (root.show_search
+            ? (Layout.short ? 90px : 108px)
+            : (Layout.short ? 52px : 64px))
+        : (Layout.short ? 64px : 82px);
     background: Theme.bg;
 
-    changed focus_tick => { search_input.focus(); }
-
-    HorizontalLayout {
+    // —— 宽屏 / 平板单行 ——
+    if root.two_row == false : HorizontalLayout {
         width: 100%;
         height: 100%;
-        padding-left: Layout.narrow ? 16px : 24px;
-        padding-right: Layout.narrow ? 16px : 24px;
-        spacing: 12px;
+        padding-left: root.head_pad;
+        padding-right: root.head_pad;
+        spacing: 10px;
         cross-axis-alignment: center;
 
-        VerticalLayout {
-            spacing: 3px;
-            VerticalLayout {
-                spacing: 3px;
-                VCenterText {
-                    text: root.title;
-                    font-size: Theme.fs_xl;
-                    font-weight: 700;
-                    color: Theme.ink;
-                    overflow: elide;
-                }
-                VCenterText {
-                    text: root.subtitle;
-                    font-size: Theme.fs_sm;
-                    color: Theme.ink_3;
-                    overflow: elide;
-                }
-            }
+        TitleBlock {
+            title: root.title;
+            subtitle: root.subtitle;
+            min-width: 0px;
         }
 
         Rectangle { horizontal-stretch: 1; }
 
-        // 搜索：始终实例化以支持 Ctrl+K，非搜索视图用 0 宽 + 不可见收起。
-        Rectangle {
-            width: root.show_search ? (Layout.narrow ? 200px : 320px) : 0px;
+        if root.show_search : SearchField {
+            width: Layout.narrow ? 200px : 320px;
             height: 36px;
-            border-radius: Theme.r_md;
-            background: search_input.has-focus ? Theme.card : Theme.field_bg;
-            border-width: 1px;
-            border-color: search_input.has-focus ? Theme.accent : Theme.line;
-            clip: true;
-            opacity: root.show_search ? 1.0 : 0.0;
-
-            HorizontalLayout {
-                width: 100%;
-                height: 100%;
-                padding-left: 12px;
-                padding-right: 10px;
-                spacing: 8px;
-                cross-axis-alignment: center;
-
-                Rectangle {
-                    width: 15px;
-                    height: 15px;
-                    background: transparent;
-                    Path {
-                        width: 15px;
-                        height: 15px;
-                        commands: IconPaths.search;
-                        viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
-                        stroke: search_input.has-focus ? Theme.accent : Theme.ink_3;
-                        stroke-width: 1.6px;
-                        stroke-line-cap: round;
-                        stroke-line-join: round;
-                        fill: transparent;
-                    }
-                }
-                Rectangle {
-                    horizontal-stretch: 1;
-                    height: 100%;
-                    VCenterText {
-                        width: 100%;
-                        height: 100%;
-                        visible: search_input.text == "";
-                        text: root.placeholder;
-                        color: Theme.ink_4;
-                        font-size: Theme.fs;
-                    }
-                    search_input := TextInput {
-                        width: 100%;
-                        height: 100%;
-                        vertical-alignment: center;
-                        text <=> root.search_q;
-                        color: Theme.ink;
-                        font-size: Theme.fs;
-                        enabled: root.show_search;
-                        accepted() => { root.search(root.search_q); }
-                        edited() => { root.search(root.search_q); }
-                    }
-                }
-                if root.search_q != "" : IconBtn {
-                    icon_name: "x";
-                    size: 22px;
-                    icon_size: 11px;
-                    flat: true;
-                    tip: @tr("Clear");
-                    clicked => {
-                        root.search_q = "";
-                        root.search("");
-                        search_input.focus();
-                    }
-                }
-                if Layout.narrow == false && root.show_search : Rectangle {
-                    width: 44px;
-                    height: 22px;
-                    border-radius: Theme.r_xs;
-                    border-width: 1px;
-                    border-color: Theme.line;
-                    VerticalLayout {
-                        width: 100%;
-                        height: 100%;
-                        alignment: center;
-                        VCenterText {
-                            text: "Ctrl+K";
-                            font-size: Theme.fs_xs;
-                            font-family: Theme.mono;
-                            color: Theme.ink_3;
-                        }
-                    }
-                }
-            }
+            query <=> root.search_q;
+            placeholder: root.placeholder;
+            focus_tick: root.focus_tick;
+            show_shortcut: Layout.narrow == false;
+            edited(v) => { root.search(v); }
+            submitted(v) => { root.search(v); }
         }
 
         if root.show_select : IconBtn {
             icon_name: UiState.sel_mode ? "x" : "check-square";
             icon_size: 16px;
+            flat: true;
             active: UiState.sel_mode;
             tip: UiState.sel_mode ? @tr("Exit select") : @tr("Select");
             clicked => { root.select_toggle(); }
@@ -158,6 +104,7 @@ export component PageHeader inherits Rectangle {
         if root.show_refresh : IconBtn {
             icon_name: "refresh";
             icon_size: 16px;
+            flat: true;
             tip: @tr("Refresh");
             clicked => { root.refresh(); }
         }
@@ -165,6 +112,63 @@ export component PageHeader inherits Rectangle {
             label: @tr("Pull");
             filled: true;
             clicked => { root.pull(); }
+        }
+    }
+
+    // —— 窄窗两行：第一行标题 + 动作，第二行搜索 ——
+    if root.two_row : VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: root.head_pad;
+        padding-right: root.head_pad;
+        padding-top: Layout.short ? 8px : 12px;
+        padding-bottom: Layout.short ? 8px : 12px;
+        spacing: Layout.short ? 6px : 8px;
+
+        HorizontalLayout {
+            width: 100%;
+            height: Layout.short ? 36px : 40px;
+            spacing: 6px;
+            cross-axis-alignment: center;
+
+            TitleBlock {
+                title: root.title;
+                subtitle: root.subtitle;
+                compact: true;
+                horizontal-stretch: 1;
+                min-width: 0px;
+            }
+            if root.show_select : IconBtn {
+                icon_name: UiState.sel_mode ? "x" : "check-square";
+                icon_size: 16px;
+                flat: true;
+                active: UiState.sel_mode;
+                tip: UiState.sel_mode ? @tr("Exit select") : @tr("Select");
+                clicked => { root.select_toggle(); }
+            }
+            if root.show_refresh : IconBtn {
+                icon_name: "refresh";
+                icon_size: 16px;
+                flat: true;
+                tip: @tr("Refresh");
+                clicked => { root.refresh(); }
+            }
+            if root.show_pull : TextButton {
+                label: @tr("Pull");
+                filled: true;
+                clicked => { root.pull(); }
+            }
+        }
+
+        if root.show_search : SearchField {
+            width: 100%;
+            height: Layout.short ? 32px : 36px;
+            query <=> root.search_q;
+            placeholder: root.placeholder;
+            focus_tick: root.focus_tick;
+            show_shortcut: false;
+            edited(v) => { root.search(v); }
+            submitted(v) => { root.search(v); }
         }
     }
 }

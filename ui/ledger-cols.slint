@@ -9,7 +9,7 @@ export global LedgerCols {
     // 间距 / 内边距跟随 Layout 档位（micro·mini 4/8px、tight·compact 6/10px、
     // standard 及以上 10/14px）→ 窄窗口自动压缩；表头 / 行 / 分组带共享同一组值（规范 #20）。
     out property <length> gap: Layout.gap;
-    out property <length> pad_x: Layout.narrow ? 16px : 24px;
+    out property <length> pad_x: Layout.micro ? 12px : Layout.narrow ? 16px : 24px;
     out property <length> dot_w: 18px;    // 状态点 / 勾选框
     /// 台账行高，与 ListCols.row_h 对齐
     out property <length> row_h: 34px;

@@ -3,6 +3,7 @@
 // 精简列：名称 · 大小 · 挂载点
 // 列起点固定：表头与行共用 TableShell 下发的 name_w（规范 #20）。
 import { Theme } from "theme.slint";
+import { Layout } from "layout.slint";
 import { VCenterText, RightText } from "components-align.slint";
 import { CheckCell } from "components-interact.slint";
 import { ListCols, TableShell } from "components-list.slint";
@@ -16,6 +17,7 @@ component VolumeRowView inherits Rectangle {
     in property <length> name_w: 200px;
     in property <length> size_w: 96px;
     in property <length> mount_w: 320px;
+    in property <bool> show_mount: true;
 
     callback select(string);
     callback box(string);
@@ -40,10 +42,10 @@ component VolumeRowView inherits Rectangle {
         cross-axis-alignment: center;
 
         // 多选 checkbox
-        Rectangle {
-            width: 18px; height: 18px;
-            if root.sel_mode : CheckCell {
-                width: 18px; height: 18px;
+        if root.sel_mode : Rectangle {
+            width: ListCols.check_w; height: 18px;
+            CheckCell {
+                width: ListCols.check_w; height: 18px;
                 box: 18px;
                 checked: root.data.is_selected;
                 toggled => { root.box(root.data.name); }
@@ -70,8 +72,8 @@ component VolumeRowView inherits Rectangle {
             overflow: elide;
         }
 
-        // 挂载点
-        VCenterText {
+        // 挂载点（<760 隐去，名称 + 大小优先）
+        if root.show_mount : VCenterText {
             text: root.data.mountpoint;
             width: root.mount_w; horizontal-stretch: 0;
             font-size: Theme.fs_sm; font-family: Theme.mono;
@@ -83,7 +85,6 @@ component VolumeRowView inherits Rectangle {
 
 export component VolumeList inherits TableShell {
     in-out property <[VolumeRow]> rows: [];
-    in property <bool> sel_mode: false;
 
     callback select(string);
     callback box(string);
@@ -94,6 +95,8 @@ export component VolumeList inherits TableShell {
     col2_right: true;
     col3_label: @tr("Mountpoint");
     col3_w: 320px;
+    private property <bool> show_mount: Layout.at-least-compact;
+    col3_visible: root.show_mount;
 
     // 行列表（虚拟化：只渲染视口内的行）
     list := ListView {
@@ -111,6 +114,7 @@ export component VolumeList inherits TableShell {
             name_w: root.name_w;
             size_w: root.col2_w;
             mount_w: root.col3_w;
+            show_mount: root.show_mount;
             select(id) => { root.select(id); }
             box(id) => { root.box(id); }
         }

@@ -3,6 +3,7 @@
 // 精简列：名称 · driver · 子网
 // 列起点固定：表头与行共用 TableShell 下发的 name_w（规范 #20）。
 import { Theme } from "theme.slint";
+import { Layout } from "layout.slint";
 import { VCenterText } from "components-align.slint";
 import { CheckCell } from "components-interact.slint";
 import { ListCols, TableShell } from "components-list.slint";
@@ -16,6 +17,7 @@ component NetworkRowView inherits Rectangle {
     in property <length> name_w: 200px;
     in property <length> driver_w: 130px;
     in property <length> subnet_w: 200px;
+    in property <bool> show_subnet: true;
 
     callback select(string);
     callback box(string);
@@ -40,10 +42,10 @@ component NetworkRowView inherits Rectangle {
         cross-axis-alignment: center;
 
         // 多选 checkbox
-        Rectangle {
-            width: 18px; height: 18px;
-            if root.sel_mode : CheckCell {
-                width: 18px; height: 18px;
+        if root.sel_mode : Rectangle {
+            width: ListCols.check_w; height: 18px;
+            CheckCell {
+                width: ListCols.check_w; height: 18px;
                 box: 18px;
                 checked: root.data.is_selected;
                 toggled => { root.box(root.data.id); }
@@ -79,8 +81,8 @@ component NetworkRowView inherits Rectangle {
             overflow: elide;
         }
 
-        // 子网
-        VCenterText {
+        // 子网（<760 隐去，名称 + driver 优先）
+        if root.show_subnet : VCenterText {
             text: root.data.subnet;
             width: root.subnet_w; horizontal-stretch: 0;
             font-size: Theme.fs_sm; font-family: Theme.mono;
@@ -92,7 +94,6 @@ component NetworkRowView inherits Rectangle {
 
 export component NetworkList inherits TableShell {
     in-out property <[NetworkRow]> rows: [];
-    in property <bool> sel_mode: false;
 
     callback select(string);
     callback box(string);
@@ -102,6 +103,8 @@ export component NetworkList inherits TableShell {
     col2_w: 130px;
     col3_label: @tr("Subnet");
     col3_w: 200px;
+    private property <bool> show_subnet: Layout.at-least-compact;
+    col3_visible: root.show_subnet;
 
     // 行列表（虚拟化：只渲染视口内的行）
     list := ListView {
@@ -119,6 +122,7 @@ export component NetworkList inherits TableShell {
             name_w: root.name_w;
             driver_w: root.col2_w;
             subnet_w: root.col3_w;
+            show_subnet: root.show_subnet;
             select(id) => { root.select(id); }
             box(id) => { root.box(id); }
         }

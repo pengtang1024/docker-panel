@@ -1,0 +1,11 @@
+// rail-menu-state.slint — 窄屏图标轨浮出菜单的状态与锚点总线。
+// 图标轨本身在内容布局里，浮出菜单必须画在窗口浮层（Overlays）中，
+// 两者跨组件通信走 global（与 CardMenu / Tip 同一模式）。
+export global RailMenu {
+    /// 0=关闭 1=SSH 工作台 2=更多（主题 / 检查更新 / 清理）
+    in-out property <int> kind: 0;
+    /// 菜单锚点：图标按钮右边缘 x、按钮顶部 y（窗口绝对坐标）
+    in-out property <length> ax: 0;
+    in-out property <length> ay: 0;
+    public function close() { kind = 0; }
+}

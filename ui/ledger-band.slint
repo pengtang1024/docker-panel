@@ -5,6 +5,9 @@
 //
 // 数字口径 = **当前筛选后的列表**（与台账行一致），与筛选栏芯片的
 // 全量计数不同 —— 选中「运行中」时这里显示的是筛选后的数。
+//
+// 布局：始终一行四列（不再折成 2×2）。没有 TOP4 时四列按本带宽度平分占满；
+// 有 TOP4 时统计块固定 120px + 右侧 TOP4（见 show_top4 阈值）。
 import { Theme } from "theme.slint";
 import { Layout } from "layout.slint";
 import { VCenterText, RightText } from "components-align.slint";
@@ -16,13 +19,14 @@ component StatBlock inherits Rectangle {
     in property <string> label: "";
     in property <string> value: "";
     in property <color> value_color: Theme.ink;
-    /// narrow 档四列平分占满宽度（无 TOP4 时避免右侧空白）；宽度由父级算好下发
+    /// 宽度由父级算好下发（TOP4 显示时 120px；否则 = 本带宽度 / 4）
     in property <length> stat_w: 120px;
+    /// 窄列紧凑字号（数值 fs_xl，否则 fs_2xl）
     in property <bool> compact: false;
     in property <bool> show_divider: true;
+    in property <length> pad: 16px;
     width: root.stat_w;
     height: 100%;
-    property <length> pad: root.compact ? 12px : 16px;
     Rectangle {
         x: parent.width - 1px; y: 12px;
         width: 1px; height: parent.height - 24px;
@@ -30,36 +34,16 @@ component StatBlock inherits Rectangle {
         visible: root.show_divider;
     }
     VCenterText {
-        x: root.pad; y: 14px; width: parent.width - root.pad - 10px; height: 12px;
+        x: root.pad; y: 14px; width: parent.width - root.pad - 8px; height: 12px;
         text: root.label;
         font-size: Theme.fs_xs; color: Theme.ink_3;
         overflow: elide;
     }
     VCenterText {
-        x: root.pad; y: 27px; width: parent.width - root.pad - 10px; height: 24px;
+        x: root.pad; y: 27px; width: parent.width - root.pad - 8px; height: 24px;
         text: root.value;
-        font-size: Theme.fs_2xl; font-weight: 600; font-family: Theme.mono;
-        color: root.value_color;
-    }
-}
-
-// ============ 紧凑统计格（<640 两行两列：标签在上、数值在下）============
-component StatGridCell inherits Rectangle {
-    in property <string> label: "";
-    in property <string> value: "";
-    in property <color> value_color: Theme.ink;
-    height: 38px;
-    horizontal-stretch: 1;
-    VCenterText {
-        x: 0px; y: 0px; width: 100%; height: 12px;
-        text: root.label;
-        font-size: Theme.fs_xs; color: Theme.ink_3;
-        overflow: elide;
-    }
-    VCenterText {
-        x: 0px; y: 12px; width: 100%; height: 24px;
-        text: root.value;
-        font-size: Theme.fs_xl; font-weight: 600; font-family: Theme.mono;
+        font-size: root.compact ? Theme.fs_xl : Theme.fs_2xl;
+        font-weight: 600; font-family: Theme.mono;
         color: root.value_color;
     }
 }
@@ -101,15 +85,13 @@ export component LedgerBand inherits Rectangle {
     // 4×120(统计块) + 118+416(TOP 行) = 1014px，留 6px 余量取 1020px，
     // 不够就整块隐藏并把四列统计块按宽度平分占满（避免半截溢出与右侧大片空白）。
     private property <bool> show_top4: Layout.narrow == false && root.width >= 1020px;
-    // micro/mini（<640）：4 列挤不下长标签 → 2×2 网格；narrow（640-879）四列平分；
-    // standard 起保持 4×120 + TOP4。
-    private property <bool> grid: Layout.micro || Layout.mini;
     private property <length> stat_w: root.show_top4 ? 120px : root.width / 4;
-    private property <length> grid_pad: Layout.micro ? 12px : 16px;
+    private property <length> stat_pad: Layout.micro ? 9px : Layout.narrow ? 12px : 16px;
+    private property <bool> stat_compact: Layout.micro || Layout.mini;
     // 语义色：只有非零才高亮，0 用中性灰（避免大片警示色）
     private property <color> active_color: root.data.running > 0 ? Theme.ok : Theme.ink_3;
     private property <color> attention_color: root.data.attention > 0 ? Theme.warn : Theme.ink_3;
-    height: root.grid ? 95px : 66px;
+    height: 66px;
     background: Theme.card;
     Rectangle {
         y: parent.height - 1px;
@@ -117,42 +99,7 @@ export component LedgerBand inherits Rectangle {
         background: Theme.line;
     }
 
-    if root.grid : VerticalLayout {
-        width: 100%; height: 100%;
-        padding-left: root.grid_pad;
-        padding-right: root.grid_pad;
-        padding-top: 9px;
-        padding-bottom: 9px;
-        spacing: 0px;
-
-        HorizontalLayout {
-            width: 100%; height: 38px;
-            spacing: 12px;
-            cross-axis-alignment: center;
-            StatGridCell {
-                label: @tr("Containers"); value: root.data.total; value_color: Theme.ink;
-            }
-            Rectangle { width: 1px; height: 24px; background: Theme.line_2; }
-            StatGridCell {
-                label: @tr("Active"); value: root.data.running; value_color: root.active_color;
-            }
-        }
-        Rectangle { width: 100%; height: 1px; background: Theme.line_2; }
-        HorizontalLayout {
-            width: 100%; height: 38px;
-            spacing: 12px;
-            cross-axis-alignment: center;
-            StatGridCell {
-                label: @tr("Stopped"); value: root.data.stopped; value_color: Theme.ink_3;
-            }
-            Rectangle { width: 1px; height: 24px; background: Theme.line_2; }
-            StatGridCell {
-                label: @tr("Needs attention"); value: root.data.attention; value_color: root.attention_color;
-            }
-        }
-    }
-
-    if root.grid == false : HorizontalLayout {
+    HorizontalLayout {
         width: 100%; height: 100%;
         spacing: 0px;
         cross-axis-alignment: center;
@@ -161,25 +108,29 @@ export component LedgerBand inherits Rectangle {
             label: @tr("Containers"); value: root.data.total;
             value_color: Theme.ink;
             stat_w: root.stat_w;
-            compact: Layout.narrow;
+            compact: root.stat_compact;
+            pad: root.stat_pad;
         }
         StatBlock {
             label: @tr("Active"); value: root.data.running;
             value_color: root.active_color;
             stat_w: root.stat_w;
-            compact: Layout.narrow;
+            compact: root.stat_compact;
+            pad: root.stat_pad;
         }
         StatBlock {
             label: @tr("Stopped"); value: root.data.stopped;
             value_color: Theme.ink_3;
             stat_w: root.stat_w;
-            compact: Layout.narrow;
+            compact: root.stat_compact;
+            pad: root.stat_pad;
         }
         StatBlock {
             label: @tr("Needs attention"); value: root.data.attention;
             value_color: root.attention_color;
             stat_w: root.stat_w;
-            compact: Layout.narrow;
+            compact: root.stat_compact;
+            pad: root.stat_pad;
             show_divider: root.show_top4;
         }
 

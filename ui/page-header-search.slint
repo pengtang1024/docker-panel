@@ -19,6 +19,8 @@ export component SearchField inherits Rectangle {
     background: input.has-focus ? Theme.card : Theme.field_bg;
     border-width: 1px;
     border-color: input.has-focus ? Theme.accent : Theme.line;
+    animate background { duration: 160ms; easing: ease-out; }
+    animate border-color { duration: 160ms; easing: ease-out; }
     clip: true;
 
     changed focus_tick => { input.focus(); }

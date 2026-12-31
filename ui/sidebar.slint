@@ -152,7 +152,9 @@ export component Sidebar inherits Rectangle {
             }
         }
 
-        Rectangle { height: 12px; }
+        Rectangle { height: 8px; }
+        Rectangle { height: 1px; background: Theme.line_2; }
+        Rectangle { height: 8px; }
 
         HorizontalLayout {
             height: 26px;
@@ -170,7 +172,9 @@ export component Sidebar inherits Rectangle {
         NavItem { label: @tr("Networks"); icon_path: IconPaths.network; count: UiState.total_networks; idx: 2; active: root.view == 2; clicked(i) => { root.set_view(i); } }
         NavItem { label: @tr("Volumes"); icon_path: IconPaths.volume; count: UiState.total_volumes; idx: 3; active: root.view == 3; clicked(i) => { root.set_view(i); } }
 
-        Rectangle { height: 12px; }
+        Rectangle { height: 8px; }
+        Rectangle { height: 1px; background: Theme.line_2; }
+        Rectangle { height: 8px; }
 
         HorizontalLayout {
             height: 26px;
@@ -188,6 +192,8 @@ export component Sidebar inherits Rectangle {
         NavItem { label: @tr("Tunnels"); icon_path: IconPaths.globe; idx: 6; active: root.view == 6; clicked(i) => { root.set_view(i); } }
 
         Rectangle { vertical-stretch: 1; }
+        Rectangle { height: 8px; }
+        Rectangle { height: 1px; background: Theme.line_2; }
 
         HorizontalLayout {
             width: 100%;

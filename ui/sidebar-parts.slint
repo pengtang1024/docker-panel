@@ -17,6 +17,7 @@ export component NavItem inherits Rectangle {
     height: 38px;
     border-radius: root.compact ? 10px : Theme.r_sm;
     background: root.active ? Theme.accent_soft : touch.has-hover ? Theme.row_hover : transparent;
+    animate background { duration: 140ms; easing: ease-out; }
 
     touch := TouchArea {
         width: 100%;
@@ -95,6 +96,7 @@ export component HostItem inherits Rectangle {
     height: root.compact ? 36px : 44px;
     border-radius: root.compact ? 10px : Theme.r_sm;
     background: root.active ? Theme.accent_soft : touch.has-hover ? Theme.row_hover : transparent;
+    animate background { duration: 140ms; easing: ease-out; }
 
     touch := TouchArea {
         width: 100%;

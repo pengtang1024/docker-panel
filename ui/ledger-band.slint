@@ -97,14 +97,14 @@ component TopRow inherits Rectangle {
 export component LedgerBand inherits Rectangle {
     in property <LedgerSummary> data;
     // CPU TOP4 显隐：档位到 standard（non-narrow，即 Layout.narrow == false）起保留，
-    // 同时用本带自身宽度兜底 —— 抽屉打开时本带被挤窄，TOP4 内容需要
-    // 4×88(统计块) + 96+416(TOP 行) = 864px，不够就整块隐藏，避免半截溢出。
-    // 864 精确等于内容宽度：standard 档无抽屉时本带 880px 稳定显示，抽屉挤窄才隐藏。
-    private property <bool> show_top4: Layout.narrow == false && root.width >= 900px;
+    // 同时用本带自身宽度兜底 —— 抽屉打开 / 窗口较窄时本带被挤窄，TOP4 需要
+    // 4×120(统计块) + 118+416(TOP 行) = 1014px，留 6px 余量取 1020px，
+    // 不够就整块隐藏并把四列统计块按宽度平分占满（避免半截溢出与右侧大片空白）。
+    private property <bool> show_top4: Layout.narrow == false && root.width >= 1020px;
     // micro/mini（<640）：4 列挤不下长标签 → 2×2 网格；narrow（640-879）四列平分；
     // standard 起保持 4×120 + TOP4。
     private property <bool> grid: Layout.micro || Layout.mini;
-    private property <length> stat_w: Layout.narrow ? root.width / 4 : 120px;
+    private property <length> stat_w: root.show_top4 ? 120px : root.width / 4;
     private property <length> grid_pad: Layout.micro ? 12px : 16px;
     // 语义色：只有非零才高亮，0 用中性灰（避免大片警示色）
     private property <color> active_color: root.data.running > 0 ? Theme.ok : Theme.ink_3;
@@ -180,7 +180,7 @@ export component LedgerBand inherits Rectangle {
             value_color: root.attention_color;
             stat_w: root.stat_w;
             compact: Layout.narrow;
-            show_divider: Layout.narrow == false;
+            show_divider: root.show_top4;
         }
 
         // CPU TOP4：standard 档起保留；本带被抽屉挤窄到放不下时整块隐藏

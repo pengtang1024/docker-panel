@@ -19,6 +19,7 @@ component StatBlock inherits Rectangle {
     /// narrow 档四列平分占满宽度（无 TOP4 时避免右侧空白）；宽度由父级算好下发
     in property <length> stat_w: 120px;
     in property <bool> compact: false;
+    in property <bool> show_divider: true;
     width: root.stat_w;
     height: 100%;
     property <length> pad: root.compact ? 12px : 16px;
@@ -26,6 +27,7 @@ component StatBlock inherits Rectangle {
         x: parent.width - 1px; y: 12px;
         width: 1px; height: parent.height - 24px;
         background: Theme.line_2;
+        visible: root.show_divider;
     }
     VCenterText {
         x: root.pad; y: 14px; width: parent.width - root.pad - 10px; height: 12px;
@@ -46,7 +48,7 @@ component StatGridCell inherits Rectangle {
     in property <string> label: "";
     in property <string> value: "";
     in property <color> value_color: Theme.ink;
-    height: 34px;
+    height: 38px;
     horizontal-stretch: 1;
     VCenterText {
         x: 0px; y: 0px; width: 100%; height: 12px;
@@ -55,7 +57,7 @@ component StatGridCell inherits Rectangle {
         overflow: elide;
     }
     VCenterText {
-        x: 0px; y: 12px; width: 100%; height: 22px;
+        x: 0px; y: 12px; width: 100%; height: 24px;
         text: root.value;
         font-size: Theme.fs_xl; font-weight: 600; font-family: Theme.mono;
         color: root.value_color;
@@ -103,7 +105,11 @@ export component LedgerBand inherits Rectangle {
     // standard 起保持 4×120 + TOP4。
     private property <bool> grid: Layout.micro || Layout.mini;
     private property <length> stat_w: Layout.narrow ? root.width / 4 : 120px;
-    height: root.grid ? 94px : 66px;
+    private property <length> grid_pad: Layout.micro ? 12px : 16px;
+    // 语义色：只有非零才高亮，0 用中性灰（避免大片警示色）
+    private property <color> active_color: root.data.running > 0 ? Theme.ok : Theme.ink_3;
+    private property <color> attention_color: root.data.attention > 0 ? Theme.warn : Theme.ink_3;
+    height: root.grid ? 95px : 66px;
     background: Theme.card;
     Rectangle {
         y: parent.height - 1px;
@@ -113,30 +119,35 @@ export component LedgerBand inherits Rectangle {
 
     if root.grid : VerticalLayout {
         width: 100%; height: 100%;
-        padding-left: 16px;
-        padding-right: 16px;
-        padding-top: 10px;
-        padding-bottom: 10px;
-        spacing: 6px;
+        padding-left: root.grid_pad;
+        padding-right: root.grid_pad;
+        padding-top: 9px;
+        padding-bottom: 9px;
+        spacing: 0px;
 
         HorizontalLayout {
-            width: 100%; height: 34px;
-            spacing: 16px;
+            width: 100%; height: 38px;
+            spacing: 12px;
+            cross-axis-alignment: center;
             StatGridCell {
                 label: @tr("Containers"); value: root.data.total; value_color: Theme.ink;
             }
+            Rectangle { width: 1px; height: 24px; background: Theme.line_2; }
             StatGridCell {
-                label: @tr("Active"); value: root.data.running; value_color: Theme.ok;
+                label: @tr("Active"); value: root.data.running; value_color: root.active_color;
             }
         }
+        Rectangle { width: 100%; height: 1px; background: Theme.line_2; }
         HorizontalLayout {
-            width: 100%; height: 34px;
-            spacing: 16px;
+            width: 100%; height: 38px;
+            spacing: 12px;
+            cross-axis-alignment: center;
             StatGridCell {
                 label: @tr("Stopped"); value: root.data.stopped; value_color: Theme.ink_3;
             }
+            Rectangle { width: 1px; height: 24px; background: Theme.line_2; }
             StatGridCell {
-                label: @tr("Needs attention"); value: root.data.attention; value_color: Theme.warn;
+                label: @tr("Needs attention"); value: root.data.attention; value_color: root.attention_color;
             }
         }
     }
@@ -154,7 +165,7 @@ export component LedgerBand inherits Rectangle {
         }
         StatBlock {
             label: @tr("Active"); value: root.data.running;
-            value_color: Theme.ok;
+            value_color: root.active_color;
             stat_w: root.stat_w;
             compact: Layout.narrow;
         }
@@ -166,9 +177,10 @@ export component LedgerBand inherits Rectangle {
         }
         StatBlock {
             label: @tr("Needs attention"); value: root.data.attention;
-            value_color: Theme.warn;
+            value_color: root.attention_color;
             stat_w: root.stat_w;
             compact: Layout.narrow;
+            show_divider: Layout.narrow == false;
         }
 
         // CPU TOP4：standard 档起保留；本带被抽屉挤窄到放不下时整块隐藏

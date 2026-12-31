@@ -2,6 +2,7 @@
 // ≤880px 时侧栏只剩 64px：只平铺最常用的 4 个资源视图；SSH 工作台与
 // 主题/更新/清理收进浮出菜单（RailMenu），避免竖向堆满 13 个无标签图标。
 import { Theme } from "theme.slint";
+import { Layout } from "layout.slint";
 import { HostsState } from "hosts-state.slint";
 import { UiState } from "ui-state.slint";
 import { UpdateState } from "update-state.slint";
@@ -59,6 +60,8 @@ export component NarrowRail inherits Rectangle {
                     height: 30px;
                     border-radius: Theme.r_md;
                     background: Theme.accent;
+                    border-width: 1px;
+                    border-color: rgba(255,255,255,0.18);
                     Path {
                         width: 18px;
                         height: 18px;
@@ -119,6 +122,12 @@ export component NarrowRail inherits Rectangle {
         NavItem { label: @tr("Volumes"); icon_path: IconPaths.volume; count: UiState.total_volumes; idx: 3; active: root.view == 3; compact: true; tip: @tr("Volumes"); clicked(i) => { root.set_view(i); } }
 
         Rectangle { height: 8px; }
+        if Layout.short == false : HorizontalLayout {
+            width: 100%;
+            height: 1px;
+            alignment: center;
+            Rectangle { width: 24px; height: 1px; background: Theme.line; }
+        }
 
         // SSH 工作台：折叠成一个入口，点击浮出 Terminal / Files / Tunnels
         ssh_item := NavItem {
@@ -134,6 +143,13 @@ export component NarrowRail inherits Rectangle {
         }
 
         Rectangle { vertical-stretch: 1; }
+
+        if Layout.short == false : HorizontalLayout {
+            width: 100%;
+            height: 1px;
+            alignment: center;
+            Rectangle { width: 24px; height: 1px; background: Theme.line; }
+        }
 
         // 设置（高频，直接入口；整行居中）
         HorizontalLayout {

@@ -4,11 +4,11 @@
 import { Theme } from "theme.slint";
 import { Layout } from "layout.slint";
 import { UiState } from "ui-state.slint";
-import { IconBtn, TextButton } from "components-interact.slint";
+import { IconBtn, TextButton, Dot } from "components-interact.slint";
 import { VCenterText } from "components-align.slint";
 import { SearchField } from "page-header-search.slint";
 
-// 标题 + 当前主机（宽屏字号 / 窄屏一键收小，保证行高对板）
+// 标题 + 当前主机（状态点 + 主机名；宽/窄只是副标题字号不同，标题统一 fs_xl）
 component TitleBlock inherits VerticalLayout {
     in property <string> title: "";
     in property <string> subtitle: "";
@@ -17,16 +17,22 @@ component TitleBlock inherits VerticalLayout {
     spacing: root.compact ? 1px : 3px;
     VCenterText {
         text: root.title;
-        font-size: root.compact ? Theme.fs_lg : Theme.fs_xl;
+        font-size: Theme.fs_xl;
         font-weight: 700;
         color: Theme.ink;
         overflow: elide;
     }
-    VCenterText {
-        text: root.subtitle;
-        font-size: root.compact ? Theme.fs_xs : Theme.fs_sm;
-        color: Theme.ink_3;
-        overflow: elide;
+    HorizontalLayout {
+        spacing: 5px;
+        cross-axis-alignment: center;
+        Dot { on: UiState.docker_ok; dot_size: 5px; }
+        VCenterText {
+            text: root.subtitle;
+            horizontal-stretch: 1;
+            font-size: root.compact ? Theme.fs_xs : Theme.fs_sm;
+            color: Theme.ink_3;
+            overflow: elide;
+        }
     }
 }
 
@@ -54,8 +60,8 @@ export component PageHeader inherits Rectangle {
 
     height: root.two_row
         ? (root.show_search
-            ? (Layout.short ? 90px : 102px)
-            : (Layout.short ? 52px : 60px))
+            ? (Layout.short ? 90px : 108px)
+            : (Layout.short ? 52px : 64px))
         : (Layout.short ? 64px : 82px);
     background: Theme.bg;
 
@@ -65,7 +71,7 @@ export component PageHeader inherits Rectangle {
         height: 100%;
         padding-left: root.head_pad;
         padding-right: root.head_pad;
-        spacing: 12px;
+        spacing: 10px;
         cross-axis-alignment: center;
 
         TitleBlock {
@@ -78,6 +84,7 @@ export component PageHeader inherits Rectangle {
 
         if root.show_search : SearchField {
             width: Layout.narrow ? 200px : 320px;
+            height: 36px;
             query <=> root.search_q;
             placeholder: root.placeholder;
             focus_tick: root.focus_tick;
@@ -89,6 +96,7 @@ export component PageHeader inherits Rectangle {
         if root.show_select : IconBtn {
             icon_name: UiState.sel_mode ? "x" : "check-square";
             icon_size: 16px;
+            flat: true;
             active: UiState.sel_mode;
             tip: UiState.sel_mode ? @tr("Exit select") : @tr("Select");
             clicked => { root.select_toggle(); }
@@ -96,6 +104,7 @@ export component PageHeader inherits Rectangle {
         if root.show_refresh : IconBtn {
             icon_name: "refresh";
             icon_size: 16px;
+            flat: true;
             tip: @tr("Refresh");
             clicked => { root.refresh(); }
         }
@@ -112,14 +121,14 @@ export component PageHeader inherits Rectangle {
         height: 100%;
         padding-left: root.head_pad;
         padding-right: root.head_pad;
-        padding-top: Layout.short ? 8px : 10px;
-        padding-bottom: Layout.short ? 8px : 10px;
-        spacing: 6px;
+        padding-top: Layout.short ? 8px : 12px;
+        padding-bottom: Layout.short ? 8px : 12px;
+        spacing: Layout.short ? 6px : 8px;
 
         HorizontalLayout {
             width: 100%;
             height: Layout.short ? 36px : 40px;
-            spacing: 8px;
+            spacing: 6px;
             cross-axis-alignment: center;
 
             TitleBlock {
@@ -132,6 +141,7 @@ export component PageHeader inherits Rectangle {
             if root.show_select : IconBtn {
                 icon_name: UiState.sel_mode ? "x" : "check-square";
                 icon_size: 16px;
+                flat: true;
                 active: UiState.sel_mode;
                 tip: UiState.sel_mode ? @tr("Exit select") : @tr("Select");
                 clicked => { root.select_toggle(); }
@@ -139,6 +149,7 @@ export component PageHeader inherits Rectangle {
             if root.show_refresh : IconBtn {
                 icon_name: "refresh";
                 icon_size: 16px;
+                flat: true;
                 tip: @tr("Refresh");
                 clicked => { root.refresh(); }
             }

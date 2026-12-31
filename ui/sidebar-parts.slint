@@ -15,7 +15,7 @@ export component NavItem inherits Rectangle {
     callback clicked(int);
 
     height: 38px;
-    border-radius: Theme.r_sm;
+    border-radius: root.compact ? 10px : Theme.r_sm;
     background: root.active ? Theme.accent_soft : touch.has-hover ? Theme.row_hover : transparent;
 
     touch := TouchArea {
@@ -93,7 +93,7 @@ export component HostItem inherits Rectangle {
     callback menu(length, length);
 
     height: root.compact ? 36px : 44px;
-    border-radius: Theme.r_sm;
+    border-radius: root.compact ? 10px : Theme.r_sm;
     background: root.active ? Theme.accent_soft : touch.has-hover ? Theme.row_hover : transparent;
 
     touch := TouchArea {

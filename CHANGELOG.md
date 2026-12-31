@@ -18,6 +18,7 @@
 ### 变更
 
 - **窄屏图标轨精简**：64px 图标轨不再平铺全部导航与工具——只保留主机状态点、4 个资源视图（容器 / 镜像 / 网络 / 卷）与「设置 / 更多」入口；SSH 工作台折叠为单入口，点击向右浮出 Terminal / Files / Tunnels；「更多」浮出主题（带当前模式）/ 检查更新（更新徽标点提升到入口）/ 清理。浮出菜单渲染在窗口级浮层，做窗口边界收敛，点击菜单外任意处或按 Esc 关闭。
+- **窄屏视觉精修**：页头动作改为无边框幽灵图标、标题区加连接状态点、搜索框补 Ctrl+K 徽标底色；筛选 / 排序改为 32px 幽灵工具栏按钮（筛选加漏斗图标，非「全部」筛选时以强调色高亮）；概览带 2×2 网格补细分隔线，0 值不再使用警示色；图标轨加分组细线与 10px 圆角活动磁贴。
 - 拆分：`components-tip.slint` 承接 TipLayer；新增 `sidebar-rail.slint`（窄屏图标轨）、`rail-menu.slint`（浮出菜单）、`rail-menu-state.slint`（浮出菜单状态与锚点 global）。
 - 拆分：新增 `page-header-search.slint`（搜索框组件）、`filter-menu.slint`（容器状态筛选浮出菜单）；`SubBar` / `TableShell` / `LedgerBand` / 资源列表与骨架屏按 Layout 档位响应式适配。
 
